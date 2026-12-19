@@ -1,0 +1,175 @@
+{
+  "schema": 1,
+  "published": "2026-12-17",
+  "assistance": {
+    "phone": "01 55 93 14 14",
+    "email": "contact@almapro.org"
+  },
+  "references": {
+    "cryptolibMin": "5.2",
+    "cryptolibRecommended": "5.2.7",
+    "almaproMinForApCV": "4.4.0.9",
+    "bcbWarnAgeDays": 45,
+    "bcbProblemAgeDays": 90,
+    "antivirusDefsWarnDays": 3,
+    "antivirusDefsProblemDays": 7,
+    "diskWearWarnPercent": 90,
+    "diskErrorsWarnCount": 3,
+    "diskErrorsWindowDays": 7,
+    "remoteLatencyWarnMs": 180,
+    "remoteLatencyProblemMs": 400,
+    "timeServersByRegion": {
+      "reunion": [
+        "3.africa.pool.ntp.org",
+        "re.pool.ntp.org"
+      ],
+      "mayotte": [
+        "3.africa.pool.ntp.org",
+        "yt.pool.ntp.org"
+      ],
+      "antilles": [
+        "north-america.pool.ntp.org"
+      ],
+      "guyane": [
+        "south-america.pool.ntp.org"
+      ],
+      "pacifique": [
+        "oceania.pool.ntp.org"
+      ]
+    },
+    "configFiles": [
+      {
+        "name": "MedicalProject.ini",
+        "location": "C:\\Windows\\",
+        "role": "Configuration réseau et version d'AlmaPro",
+        "editable": true
+      },
+      {
+        "name": "almaver.ini",
+        "location": "dossier AlmaPro",
+        "role": "Version du programme installé",
+        "editable": false
+      },
+      {
+        "name": "annuaire.ini",
+        "location": "dossier AlmaPro",
+        "role": "Date de mise à jour de l'annuaire d'AlmaPro",
+        "editable": false
+      },
+      {
+        "name": "dmpconnect_params.ini",
+        "location": "dossier AlmaPro",
+        "role": "Dossier des traces du connecteur DMP",
+        "editable": false
+      },
+      {
+        "name": "paramprescription.ini",
+        "location": "C:\\Windows\\",
+        "role": "Chemin des posologies personnelles (CheminMED)",
+        "editable": true
+      },
+      {
+        "name": "api_lec.ini",
+        "location": "dossier AlmaPro",
+        "role": "Lecteur de cartes utilisé par AlmaPro",
+        "editable": true
+      },
+      {
+        "name": "galss.ini",
+        "location": "C:\\Windows\\",
+        "role": "Ancien gestionnaire de lecteurs (GALSS)",
+        "editable": true
+      },
+      {
+        "name": "my.ini",
+        "location": "dossier de MySQL (détecté)",
+        "role": "Configuration de la base AlmaPro",
+        "editable": false
+      },
+      {
+        "name": "hosts",
+        "location": "C:\\Windows\\System32\\drivers\\etc\\",
+        "role": "Correspondance entre noms et adresses",
+        "editable": false
+      },
+      {
+        "name": "config.xml",
+        "location": "dossier AlmaPro",
+        "role": "Réglages du connecteur DMP, dont le serveur d'heure",
+        "editable": true
+      },
+      {
+        "name": "sedica.ini",
+        "location": "dossier AlmaPro",
+        "role": "Lecteurs déclarés par leurs ressources GALSS",
+        "editable": false
+      },
+      {
+        "name": "alma_params.ini",
+        "location": "dossier AlmaPro",
+        "role": "Fonctions en essai de la bêta",
+        "editable": false
+      }
+    ],
+    "links": {
+      "almapro": "https://www.almapro.org/",
+      "manuelDepannage": "https://www.almapro.org/infotheque/manuel/Export_HTML_Depannage/table_des_matieres.html",
+      "installerBcb": "https://www.almapro.org/infotheque/manuel/Export_HTML/installer_la_bcb.html",
+      "cryptolib": "https://esante.gouv.fr/ens/offre/socle-technique-cps/cryptolib-cps-version-5",
+      "tailscale": "https://tailscale.com/download/windows"
+    },
+    "controlManualNums": {
+      "ALM-01": "2.40.1",
+      "ALM-02": "2.1.2",
+      "ALM-03": "2.1.2",
+      "ALM-04": "2.1.2",
+      "ALM-05": "2.5.3",
+      "ALM-06": "2.5.1",
+      "ALM-08": "2.2.4",
+      "ALM-09": "2.22.2",
+      "ALM-10": "2.5.3",
+      "ALM-11": "2.21.21",
+      "ALM-12": "2.4.2",
+      "ALM-13": "2.20.9",
+      "ALM-14": "1.12.2",
+      "TEL-01": "2.42.19",
+      "TEL-02": "2.42.13",
+      "TEL-03": "2.7.5",
+      "NET-02": "2.1.2",
+      "NET-03": "2.1.5",
+      "NET-04": "2.1.15",
+      "NET-06": "2.1.4",
+      "NET-07": "2.1.10",
+      "NET-08": "2.1.7",
+      "NET-09": "2.1.13",
+      "NET-10": "2.1.2",
+      "TSN-07": "2.1.13",
+      "SEC-01": "2.5.2",
+      "SEC-06": "1.12.2",
+      "BPR-03": "2.1.13",
+      "SAV-01": "2.48.2",
+      "SAV-02": "2.48.1",
+      "SAV-03": "2.48.1",
+      "SAV-05": "2.48.1",
+      "SAV-06": "2.48.2",
+      "SAV-08": "2.48.1",
+      "CAR-02": "2.15.1",
+      "CAR-04": "2.14.2",
+      "BCB-01": "2.13.10",
+      "BCB-02": "2.13.25",
+      "BCB-03": "2.13.4",
+      "BCB-04": "2.13.2",
+      "BCB-05": "2.13.24",
+      "BCB-06": "2.13.24"
+    }
+  },
+  "contacts": {
+    "resip": {
+      "phone": "03 21 10 34 00",
+      "email": "bcb@resip.fr",
+      "site": "https://www.claudebernard.fr/",
+      "clientArea": "https://bcb.fr/base-de-donnees-medicaments.jsp#espaceclient"
+    }
+  },
+  "entries": []
+}

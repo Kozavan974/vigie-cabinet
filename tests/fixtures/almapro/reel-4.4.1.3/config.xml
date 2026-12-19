@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config>
+
+    <service>
+        <!-- DmpConnect-JSON log levels:
+            1 FATAL      
+            2 CRITICAL   
+            3 ERROR      
+            4 WARNING    
+            5 NOTICE     
+            6 INFORMATION
+            7 DEBUG      
+        -->
+        <log_level>1</log_level>
+    </service>
+
+    <dmpconnect>
+        <!-- DmpConnect log levels:
+            0 Disabled      
+            1 Fatal   
+            2 Errors      
+            3 Warnings    
+            4 Infos     
+            5 Dev      
+        -->
+        <log_level>0</log_level>
+		<assets_directory>.\assets</assets_directory>
+        <!-- DMP frame dump directory (directory must exist) -->
+        <transactionDumpDirectory>TransactionJS</transactionDumpDirectory>
+    </dmpconnect>
+
+    <!-- If empty, DmpConnect-JSON will use the default settings -->
+    <proxy>
+        <server/>
+        <port/>
+        <login/>
+        <password/>
+    </proxy>
+    
+    <!-- If empty, DmpConnect-JSON will use the default settings -->
+    <ntp>
+        <server/>
+        <port/>
+    </ntp>
+
+
+	<psc>
+	<client_id></client_id>
+	<client_secret></client_secret>
+	<redirect_uri></redirect_uri>
+	<client_id_ciba></client_id_ciba>
+	<client_secret_ciba></client_secret_ciba>
+	</psc>
+
+</config>

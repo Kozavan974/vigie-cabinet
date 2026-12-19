@@ -1,0 +1,8 @@
+Relevé du 12 décembre 2026, poste sous Windows 11 avec AlmaPro 4.4.1.3 (anonymisé)
+AlmaProV4.exe : 64 bits
+C:\almapro\PatchBCB\bcb64.dll | 5644800 octets | version 5.2.1.3 | 64 bits
+C:\Windows\System32\bcb64.dll | 5650944 octets | version 5.2.1.5 | 64 bits
+C:\Windows\SysWOW64\BCB16.dll | 419248 octets | version 3, 6, 8, 0 | ni 32 ni 64 bits (ancien format 16 bits)
+C:\Windows\SysWOW64\BCB32.dll | 3712000 octets | version 5, 2, 1, 5 | 32 bits
+Tables C:\bcb\*.DAT (dates affichées par PowerShell au format mois/jour/année) : la plus ancienne 02/01/2026 11:35:46 (1er février 2026), la plus récente 03/08/2026 17:56:18 (8 mars 2026)
+Date de la base affichée par BCBUpdate : 01/02/2026 (1er février 2026) ; pas de mise à jour depuis

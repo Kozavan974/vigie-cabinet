@@ -1,0 +1,620 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vigie-cabinet/vigie/knowledge/schema.json",
+  "title": "Fichier publié des pannes connues de Vigie (pannes-connues.json)",
+  "description": "Données seulement, jamais de code. Cahier des charges, sections 10 et 11. Le fichier publié ne dépasse pas 2 Mo. knowledge/manuel.json se valide contre #/$defs/manuel.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "published",
+    "entries"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "published": {
+      "$ref": "#/$defs/date"
+    },
+    "assistance": {
+      "description": "Coordonnées de l'assistance AlmaPro, valeurs par défaut du contact de la maintenance (section 13).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "^[^@\\s]+@[^@\\s]+$"
+        }
+      }
+    },
+    "references": {
+      "description": "Valeurs de référence lues par les contrôles (section 11, tableau « Le fichier peut »).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cryptolibMin": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "CAR-04 : version minimale de la Cryptolib CPS (5.2)."
+        },
+        "cryptolibRecommended": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "CAR-04 et fiche « Que faire ? » : version conseillée (5.2.7, correctif des cartes CPx après une veille)."
+        },
+        "almaproMinForApCV": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "TEL-03 : version minimale d'AlmaPro pour l'application carte Vitale (4.4.0.9)."
+        },
+        "tailscaleMin": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "TSN : version minimale conseillée de Tailscale ; absente = pas de minimum."
+        },
+        "bcbWarnAgeDays": {
+          "description": "BCB-04 : « À surveiller » au-delà de cet âge de la base (jours), 45 par défaut.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "bcbProblemAgeDays": {
+          "description": "BCB-04 : « Problème » au-delà de cet âge de la base (jours), 90 par défaut.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "antivirusDefsWarnDays": {
+          "description": "SEC-01 : « À surveiller » quand les définitions de virus ont plus de jours que cette valeur, 3 par défaut.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "antivirusDefsProblemDays": {
+          "description": "SEC-01 : « Problème » au-delà, 7 par défaut.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90
+        },
+        "diskWearWarnPercent": {
+          "description": "SYS-14 : « À surveiller » à partir de cette usure du disque (%), 90 par défaut.",
+          "type": "integer",
+          "minimum": 50,
+          "maximum": 100
+        },
+        "diskErrorsWarnCount": {
+          "description": "SYS-14 : « À surveiller » à partir de ce nombre d'erreurs disque dans le journal sur la période, 3 par défaut.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "diskErrorsWindowDays": {
+          "description": "SYS-14 : période de comptage des erreurs disque (jours), 7 par défaut.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "remoteLatencyWarnMs": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 2000,
+          "description": "TSN-05 : « À surveiller » au-delà de ce temps d'aller-retour vers le serveur (ms), 180 par défaut."
+        },
+        "remoteLatencyProblemMs": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 5000,
+          "description": "TSN-05 : « Problème » au-delà (ms), 400 par défaut."
+        },
+        "timeServersByRegion": {
+          "type": "object",
+          "description": "Serveurs d'heure conseillés pour TEL-02, par région (reunion, mayotte, antilles, guyane, pacifique), déduite du décalage horaire du cabinet, dans l'ordre de préférence ; Vigie conseille le plus rapide qui répond. Ex. « reunion » : [\"3.africa.pool.ntp.org\", \"re.pool.ntp.org\"].",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9.-]+$"
+            }
+          }
+        },
+        "configFiles": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "location",
+              "role",
+              "editable"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "location": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "role": {
+                "type": "string",
+                "maxLength": 160
+              },
+              "editable": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "links": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/allowedUrl"
+          }
+        },
+        "controlManualNums": {
+          "description": "Page du manuel de chaque contrôle (colonne « Manuel » du catalogue), retrouvée dans manuel.json par son numéro.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)*$"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/controlCode"
+          }
+        }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "manuel": {
+      "$ref": "#/$defs/manuel"
+    },
+    "contacts": {
+      "description": "Autres contacts affichés par Vigie (section 10) : Claude Bernard (RESIP), éditeur de la BCB. La clé reste « resip ».",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "resip": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "phone": {
+              "type": "string",
+              "maxLength": 30
+            },
+            "email": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[^@\\s]+@[^@\\s]+$"
+            },
+            "site": {
+              "$ref": "#/$defs/allowedUrl"
+            },
+            "clientArea": {
+              "description": "Espace client de la BCB (bcb.fr).",
+              "$ref": "#/$defs/allowedUrl"
+            }
+          }
+        }
+      }
+    },
+    "versions": {
+      "description": "Dernière version publiée de Vigie (section 12) : l'empreinte doit concorder avec l'installateur téléchargé.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "installers"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "channel": {
+          "enum": [
+            "stable",
+            "test"
+          ]
+        },
+        "installers": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x64": {
+              "$ref": "#/$defs/installer"
+            },
+            "arm64": {
+              "$ref": "#/$defs/installer"
+            }
+          }
+        }
+      }
+    },
+    "finDeVie": {
+      "description": "Annonce d'arrêt du projet (section 11) : affichée dans tous les cabinets.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "message"
+      ],
+      "properties": {
+        "message": {
+          "$ref": "#/$defs/text"
+        },
+        "guide": {
+          "$ref": "#/$defs/allowedUrl"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "controlCode": {
+      "type": "string",
+      "pattern": "^(ALM|TEL|NET|TSN|SEC|BPR|SAV|SYS|CAR|BCB|CAB)-\\d{2}$"
+    },
+    "allowedUrl": {
+      "description": "https seulement, et seulement les domaines autorisés par le code de Vigie (section 16, règle 4). Le fichier ne peut pas en ajouter.",
+      "type": "string",
+      "maxLength": 400,
+      "pattern": "^https://(www\\.)?(almapro\\.org|esante\\.gouv\\.fr|status\\.esante\\.gouv\\.fr|sesam-vitale\\.fr|industriels\\.sesam-vitale\\.fr|resip\\.fr|claudebernard\\.fr|bcb\\.fr|tailscale\\.com|github\\.com/vigie-cabinet|vigie-cabinet\\.github\\.io)/"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "^[^<>]*$"
+    },
+    "simpleAction": {
+      "description": "Seules les neuf réparations simples peuvent être proposées par le fichier (section 9, « Identifiants des réparations »).",
+      "enum": [
+        "alm.start_mysql",
+        "card.start_scard",
+        "card.restart_detection",
+        "card.disable_usb_power_saving",
+        "time.sync",
+        "time.start_service_and_sync",
+        "print.restart_spooler",
+        "dmp.set_time_server",
+        "net.wifi_autoconnect"
+      ]
+    },
+    "fact": {
+      "description": "Liste fermée des faits déjà collectés par l'agent (section 11).",
+      "type": "string",
+      "pattern": "^(windows\\.version|windows\\.build|windows\\.updates|almapro\\.version|apps\\.installed|defender\\.detections|file\\.exists|file\\.version|service\\.state|cabinet\\.timezone|role|check\\.(ALM|TEL|NET|TSN|SEC|BPR|SAV|SYS|CAR|BCB|CAB)-\\d{2})$"
+    },
+    "leaf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact",
+        "op",
+        "value"
+      ],
+      "properties": {
+        "fact": {
+          "$ref": "#/$defs/fact"
+        },
+        "op": {
+          "enum": [
+            "eq",
+            "gte",
+            "lte",
+            "contains",
+            "in"
+          ]
+        },
+        "arg": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "value": {}
+      }
+    },
+    "condition": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/leaf"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "all"
+          ],
+          "properties": {
+            "all": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "$ref": "#/$defs/condition"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "any"
+          ],
+          "properties": {
+            "any": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "$ref": "#/$defs/condition"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "not"
+          ],
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/condition"
+            }
+          }
+        }
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "level",
+        "role",
+        "when",
+        "message",
+        "why",
+        "steps",
+        "added"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-[a-z0-9-]{3,60}$"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "level": {
+          "enum": [
+            "problem",
+            "warning",
+            "info"
+          ]
+        },
+        "role": {
+          "enum": [
+            "all",
+            "server",
+            "client"
+          ],
+          "description": "server = serveur du cabinet et poste unique ; client = tout autre poste (poste du cabinet, poste à distance par Tailscale, poste en accès distant d'AlmaPro) ; all = tous."
+        },
+        "when": {
+          "$ref": "#/$defs/condition"
+        },
+        "message": {
+          "$ref": "#/$defs/text"
+        },
+        "why": {
+          "$ref": "#/$defs/text"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "action": {
+          "$ref": "#/$defs/simpleAction"
+        },
+        "related": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/controlCode"
+          }
+        },
+        "manual": {
+          "$ref": "#/$defs/allowedUrl"
+        },
+        "added": {
+          "$ref": "#/$defs/date"
+        },
+        "expires": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "manuel": {
+      "description": "Base de recherche « Décrivez ce qui ne va pas » (section 10), exportée par l'atelier (knowledge/manuel.json).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "genere",
+        "source",
+        "entrees"
+      ],
+      "properties": {
+        "schema": {
+          "const": "vigie-manuel/1"
+        },
+        "genere": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "source": {
+          "$ref": "#/$defs/allowedUrl"
+        },
+        "synonymes": {
+          "type": "object",
+          "maxProperties": 500,
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{1,30}$"
+          }
+        },
+        "entrees": {
+          "type": "array",
+          "maxItems": 1500,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "num",
+              "titre",
+              "url",
+              "rubrique",
+              "priorite",
+              "erreurs",
+              "relu"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]+\\.html$",
+                "maxLength": 260
+              },
+              "num": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)*$"
+              },
+              "titre": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "url": {
+                "$ref": "#/$defs/allowedUrl"
+              },
+              "rubrique": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "groupe": {
+                "enum": [
+                  "alm",
+                  "tel",
+                  "net",
+                  "tsn",
+                  "sec",
+                  "sav",
+                  "sys",
+                  "car",
+                  "bcb",
+                  null
+                ]
+              },
+              "priorite": {
+                "enum": [
+                  1,
+                  2,
+                  3
+                ]
+              },
+              "erreurs": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "relu": {
+                "type": "boolean"
+              },
+              "resume": {
+                "type": "string",
+                "maxLength": 240
+              },
+              "symptomes": {
+                "type": "array",
+                "maxItems": 12,
+                "items": {
+                  "type": "string",
+                  "maxLength": 160
+                }
+              },
+              "motsCles": {
+                "type": "array",
+                "maxItems": 15,
+                "items": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "controles": {
+                "type": "array",
+                "maxItems": 6,
+                "items": {
+                  "$ref": "#/$defs/controlCode"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "installer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "sha256"
+      ],
+      "properties": {
+        "url": {
+          "$ref": "#/$defs/allowedUrl"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

@@ -413,6 +413,9 @@
           "Microsoft.Extensions.Hosting.WindowsServices": "[10.0.16, )",
           "Vigie.Core": "[1.0.0, )"
         }
+      },
+      "vigie.texts": {
+        "type": "Project"
       }
     },
     "net10.0-windows7.0/win-arm64": {

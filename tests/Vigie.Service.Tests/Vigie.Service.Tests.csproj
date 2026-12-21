@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Vigie.Service\Vigie.Service.csproj" />
     <ProjectReference Include="..\..\src\Vigie.Core\Vigie.Core.csproj" />
+    <ProjectReference Include="..\..\src\Vigie.Texts\Vigie.Texts.csproj" />
   </ItemGroup>
 
 </Project>

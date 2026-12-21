@@ -428,6 +428,7 @@ Méthode : `knowledge/controles-lot-b.md`.
 | `extinction.bouton.annuler` | Pas ce soir |
 | `icone.menu.ouvrir` | Ouvrir Vigie |
 | `icone.menu.verifier` | Vérifier ce poste |
+| `icone.service_absent` | Vigie ne surveille plus ce poste |
 | `extinction.menu.eteindre` | Éteindre ce poste proprement |
 | `extinction.menu.pas_ce_soir` | Ne pas éteindre ce soir |
 | `extinction.jamais` | Ne jamais éteindre ce poste |

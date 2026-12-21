@@ -79,4 +79,16 @@
   <data name="etat.non_verifie_distance" xml:space="preserve">
     <value>À vérifier sur le poste lui-même</value>
   </data>
+  <data name="accueil.tout_va_bien" xml:space="preserve">
+    <value>Tout fonctionne normalement sur ce poste.</value>
+  </data>
+  <data name="icone.menu.ouvrir" xml:space="preserve">
+    <value>Ouvrir Vigie</value>
+  </data>
+  <data name="icone.menu.verifier" xml:space="preserve">
+    <value>Vérifier ce poste</value>
+  </data>
+  <data name="icone.service_absent" xml:space="preserve">
+    <value>Vigie ne surveille plus ce poste</value>
+  </data>
 </root>

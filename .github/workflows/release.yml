@@ -166,6 +166,12 @@ jobs:
       - name: Tests
         run: dotnet test Vigie.slnx -c Release --no-restore -p:Version=$env:VIGIE_VERSION -p:VigieEstVersionDeTest=$env:VIGIE_TEST
 
+      # Depuis .NET 6, Crossgen2 n'est restaure que si PublishReadyToRun=true.
+      # -r est omis ici : les fichiers de verrouillage enregistrent win-x64 et win-arm64,
+      # et une restauration verrouillee d'un seul RID echoue (NU1004).
+      - name: Restauration verrouillee ReadyToRun win-x64
+        run: dotnet restore Vigie.slnx --locked-mode -p:SelfContained=true -p:PublishReadyToRun=true
+
       - name: Publication autonome win-x64
         shell: pwsh
         run: |
@@ -179,6 +185,9 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
+      - name: Restauration verrouillee ReadyToRun win-arm64
+        run: dotnet restore Vigie.slnx --locked-mode -p:SelfContained=true -p:PublishReadyToRun=true
+
       - name: Publication autonome win-arm64
         shell: pwsh
         run: |
@@ -191,6 +200,9 @@ jobs:
             dotnet publish $projet -c Release -r win-arm64 --self-contained true -p:PublishReadyToRun=true -o $sortie --no-restore -p:Version=$env:VIGIE_VERSION -p:VigieEstVersionDeTest=$env:VIGIE_TEST
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+
+      - name: Restauration verrouillee ReadyToRun Vigie.Releve
+        run: dotnet restore Vigie.slnx --locked-mode -p:SelfContained=true -p:PublishReadyToRun=true
 
       - name: Artefact labo Vigie.Releve win-x64
         shell: pwsh

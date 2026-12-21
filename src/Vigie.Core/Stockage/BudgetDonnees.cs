@@ -1,4 +1,5 @@
 using System.Globalization;
+using Vigie.Core.Budget;
 
 namespace Vigie.Core.Stockage;
 
@@ -64,32 +65,7 @@ internal sealed class BudgetDonnees
         return new ResultatBudget(taille, seuilAtteint: true, information, effacements);
     }
 
-    public long Mesurer()
-    {
-        if (!Directory.Exists(_chemins.Racine))
-        {
-            return 0;
-        }
-
-        long total = 0;
-        foreach (var fichier in Directory.EnumerateFiles(_chemins.Racine, "*", SearchOption.AllDirectories))
-        {
-            if (CheminsStockage.EstRegistre(fichier))
-            {
-                continue;
-            }
-
-            try
-            {
-                total += new FileInfo(fichier).Length;
-            }
-            catch (Exception)
-            {
-            }
-        }
-
-        return total;
-    }
+    public long Mesurer() => MesureDonnees.Mesurer(_chemins.Racine);
 
     private void EffacerJournaux(List<string> effacements)
     {

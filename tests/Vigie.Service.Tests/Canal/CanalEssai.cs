@@ -1,6 +1,7 @@
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
+using Vigie.Core.Budget;
 using Vigie.Core.Canal;
 using Vigie.Service.Canal;
 
@@ -15,7 +16,8 @@ internal sealed class CanalEssai : IDisposable
         IVerificateurIdentite? identite = null,
         ISondeElevation? elevation = null,
         string? dossierInstallation = null,
-        TimeProvider? horloge = null)
+        TimeProvider? horloge = null,
+        ReleveBudget? budget = null)
     {
         Nom = "VigieEssai" + Guid.NewGuid().ToString("N");
         Horloge = horloge ?? TimeProvider.System;
@@ -37,7 +39,8 @@ internal sealed class CanalEssai : IDisposable
                     _journal.Add(message);
                 }
             },
-            Horloge);
+            Horloge,
+            lireBudget: () => budget);
         _serveur.Demarrer();
     }
 

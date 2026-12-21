@@ -1,6 +1,7 @@
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
+using Vigie.Core.Budget;
 using Vigie.Core.Canal;
 using Vigie.Service.Canal;
 
@@ -29,6 +30,30 @@ public sealed class ServeurCanalTests
         Assert.Equal(JsonValueKind.String, nomCabinet.ValueKind);
         Assert.True(reponse.Donnees.TryGetProperty("verificationInstallation", out var verification));
         Assert.Equal(JsonValueKind.Null, verification.ValueKind);
+        Assert.True(reponse.Donnees.TryGetProperty("budget", out var budget));
+        Assert.False(budget.GetProperty("disponible").GetBoolean());
+    }
+
+    [Fact]
+    public void Etat_lire_expose_le_budget_quand_un_releve_existe()
+    {
+        var faits = new FaitsBudget(
+            DateTimeOffset.Now,
+            new FaitsProcessusBudget(1, 10_000_000, 9_000_000, 8_000_000, TimeSpan.Zero, MethodeMemoireBudget.PrivateWorkingSet, true),
+            null,
+            false,
+            2_000_000,
+            2);
+        var releve = EvaluateurBudget.Evaluer(faits, null);
+        using var canal = new CanalEssai(new IdentiteEssai(), budget: releve);
+        using var client = canal.Connecter();
+        var reponse = client.Echanger(CanalEssai.DemandeEtat());
+
+        Assert.NotNull(reponse);
+        var budget = reponse.Donnees.GetProperty("budget");
+        Assert.True(budget.GetProperty("disponible").GetBoolean());
+        Assert.Equal("privateWorkingSet", budget.GetProperty("methodeMemoire").GetString());
+        Assert.Equal(JsonValueKind.Null, budget.GetProperty("memoireIconeMo").ValueKind);
     }
 
     [Fact]

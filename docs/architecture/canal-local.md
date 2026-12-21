@@ -164,6 +164,18 @@ Demande : `donnees` = `{}`.
     "points": [
       { "cle": "verif.veille", "niveau": "enOrdre" }
     ]
+  },
+  "budget": {
+    "disponible": true,
+    "methodeMemoire": "privateWorkingSet",
+    "memoireServiceMo": 28,
+    "memoireIconeMo": 12,
+    "processeurPourcent": 0.05,
+    "disqueDonneesMo": 12,
+    "etatMemoireService": "ok",
+    "etatMemoireIcone": "ok",
+    "etatDisque": "ok",
+    "etatProcesseur": "inconnu"
   }
 }
 ```
@@ -177,6 +189,11 @@ toujours vrai sur le serveur et les postes seuls.
 `verificationInstallation` : dernier résultat de la vérification d’installation
 (`ok`, `horodatage`, `points` avec `cle` de `Vigie.Texts` et `niveau` du schéma).
 `null` tant qu’aucune vérification n’a été faite. Lecture de niveau 1.
+`budget` : dernier relevé de ressources, en mémoire seulement. `disponible` faux
+tant qu’aucun relevé n’a été fait (délai de 2 minutes au démarrage).
+`methodeMemoire` : `privateWorkingSet` ou `repliPrivateBytes`. Mémoire en Mo
+binaires. `memoireIconeMo` : `null` si l’icône n’est pas en cours. Les nombres
+de l’exemple sont une illustration.
 
 #### `postes.lire.reponse`
 

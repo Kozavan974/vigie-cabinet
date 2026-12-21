@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/tools/">
+    <Project Path="tools/Vigie.Releve/Vigie.Releve.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Vigie.Actions/Vigie.Actions.csproj" />
     <Project Path="src/Vigie.App/Vigie.App.csproj" />

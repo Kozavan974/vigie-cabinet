@@ -1,5 +1,7 @@
+using Vigie.Core.Budget;
 using Vigie.Core.Stockage;
 using Vigie.Service;
+using Vigie.Service.Budget;
 
 namespace Vigie.Service.Tests;
 
@@ -74,6 +76,24 @@ internal sealed class CapacitesFixes : ICapacitesVeille
     }
 }
 
+internal sealed class SondeBudgetCalme : ISondeMetriquesBudget
+{
+    public FaitsBudget Lire() => new(
+        DateTimeOffset.Now,
+        new FaitsProcessusBudget(
+            1,
+            8 * 1_048_576,
+            8 * 1_048_576,
+            8 * 1_048_576,
+            TimeSpan.Zero,
+            MethodeMemoireBudget.PrivateWorkingSet,
+            true),
+        icone: null,
+        iconePresente: false,
+        disqueDonneesOctets: 1_048_576,
+        processeursLogiques: 2);
+}
+
 internal static class FabriqueService
 {
     public static CoordinateurService Creer(
@@ -91,7 +111,8 @@ internal static class FabriqueService
             delai ?? TimeSpan.Zero,
             lecteurEffectif,
             capacites ?? new CapacitesFixes(false),
-            observateurEffectif);
+            observateurEffectif,
+            sondeBudget: new SondeBudgetCalme());
     }
 
     public static IReadOnlyList<LigneHistorique> Historique(string racine)

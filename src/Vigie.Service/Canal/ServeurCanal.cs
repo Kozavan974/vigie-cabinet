@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
+using Vigie.Core.Budget;
 using Vigie.Core.Canal;
 using Vigie.Core.Stockage;
 using Vigie.Service.Reseau;
@@ -26,6 +27,7 @@ public sealed class ServeurCanal : IDisposable
     private readonly OptionsCanal _options;
     private readonly Func<EtatPoste?> _lireEtat;
     private readonly Func<ISourcePresenceLocale?> _lirePresence;
+    private readonly Func<ReleveBudget?> _lireBudget;
     private readonly Action<string> _noter;
     private readonly TimeProvider _horloge;
     private readonly IVerificateurIdentite _identite;
@@ -43,11 +45,13 @@ public sealed class ServeurCanal : IDisposable
         Func<EtatPoste?> lireEtat,
         Action<string> noter,
         TimeProvider horloge,
-        Func<ISourcePresenceLocale?>? lirePresence = null)
+        Func<ISourcePresenceLocale?>? lirePresence = null,
+        Func<ReleveBudget?>? lireBudget = null)
     {
         _options = options;
         _lireEtat = lireEtat;
         _lirePresence = lirePresence ?? (() => null);
+        _lireBudget = lireBudget ?? (() => null);
         _noter = noter;
         _horloge = horloge;
         _identite = options.Identite ?? new IdentiteWindows(options.DossierInstallation);
@@ -274,7 +278,8 @@ public sealed class ServeurCanal : IDisposable
                     tuyau.DangerousGetHandle(),
                     _lireEtat(),
                     _lirePresence(),
-                    _horloge);
+                    _horloge,
+                    _lireBudget());
                 if (!EcrireMessage(tuyau, LecteurEnveloppe.Ecrire(reponse)))
                 {
                     return;

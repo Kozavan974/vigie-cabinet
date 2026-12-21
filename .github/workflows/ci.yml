@@ -28,6 +28,7 @@ jobs:
             'src/Vigie.Service/Vigie.Service.csproj',
             'src/Vigie.Tray/Vigie.Tray.csproj',
             'src/Vigie.App/Vigie.App.csproj',
+            'tools/Vigie.Releve/Vigie.Releve.csproj',
             'tests/Vigie.Core.Tests/Vigie.Core.Tests.csproj',
             'tests/Vigie.Service.Tests/Vigie.Service.Tests.csproj',
             'tests/Vigie.App.Tests/Vigie.App.Tests.csproj'
@@ -48,6 +49,7 @@ jobs:
             'src/Vigie.Service/Vigie.Service.csproj',
             'src/Vigie.Tray/Vigie.Tray.csproj',
             'src/Vigie.App/Vigie.App.csproj',
+            'tools/Vigie.Releve/Vigie.Releve.csproj',
             'tests/Vigie.Core.Tests/Vigie.Core.Tests.csproj',
             'tests/Vigie.Service.Tests/Vigie.Service.Tests.csproj',
             'tests/Vigie.App.Tests/Vigie.App.Tests.csproj'

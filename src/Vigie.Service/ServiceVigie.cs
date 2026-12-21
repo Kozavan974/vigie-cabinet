@@ -24,7 +24,8 @@ public sealed class ServiceVigie : BackgroundService
                 () => _coordinateur.Magasin?.Etat,
                 message => _coordinateur.Magasin?.Journal.Noter(message),
                 _horloge,
-                () => _coordinateur.Presence);
+                () => _coordinateur.Presence,
+                () => _coordinateur.DernierReleveBudget);
             canal.Demarrer();
             await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken).ConfigureAwait(false);
         }

@@ -103,6 +103,10 @@ depuis `Vigie.Texts` à partir du code et du niveau.
 Les rapports dans `Documents\Vigie\Rapports` et `rapports-registre.json` sont à part
 du budget de 100 Mo (section 3 et section 10).
 
+Le relevé de mémoire, de processeur et de taille des données n’est pas écrit dans
+`etat.json`. Il reste en mémoire du service et se lit par `etat.lire`. La taille
+des données réutilise la mesure de `BudgetDonnees` (registre des rapports exclu).
+
 ### `etat.json`
 
 Un seul fichier par poste. Il porte les réglages, le rôle, l’appairage, la fenêtre

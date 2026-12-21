@@ -1,6 +1,8 @@
 using System.Security.Cryptography.X509Certificates;
+using Vigie.Core.Budget;
 using Vigie.Core.Securite;
 using Vigie.Core.Stockage;
+using Vigie.Service.Budget;
 using Vigie.Service.Installation;
 using Vigie.Service.Reseau;
 
@@ -20,6 +22,8 @@ public sealed class CoordinateurService : IDisposable
     private readonly ILecteurDemarrage _lecteurDemarrage;
     private readonly ICapacitesVeille _capacitesVeille;
     private readonly ObservateurAlimentation _observateur;
+    private readonly ISondeMetriquesBudget? _sondeBudget;
+    private readonly TimeSpan _intervalleBudget;
     private readonly object _verrou = new();
     private CancellationTokenSource? _annulationDelai;
     private Task? _tacheDelai;
@@ -34,6 +38,7 @@ public sealed class CoordinateurService : IDisposable
     private VerificationInstallation? _verification;
     private CancellationTokenSource? _annulationVerification;
     private Task? _tacheVerification;
+    private CollecteurBudget? _collecteurBudget;
     private bool _demarre;
     private bool _dispose;
 
@@ -44,7 +49,9 @@ public sealed class CoordinateurService : IDisposable
         ILecteurDemarrage lecteurDemarrage,
         ICapacitesVeille capacitesVeille,
         ObservateurAlimentation observateur,
-        VerificationInstallation? verification = null)
+        VerificationInstallation? verification = null,
+        ISondeMetriquesBudget? sondeBudget = null,
+        TimeSpan? intervalleBudget = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(racine);
         _racine = racine;
@@ -54,6 +61,8 @@ public sealed class CoordinateurService : IDisposable
         _capacitesVeille = capacitesVeille;
         _observateur = observateur;
         _verification = verification;
+        _sondeBudget = sondeBudget;
+        _intervalleBudget = intervalleBudget ?? LimitesBudget.IntervalleService;
     }
 
     public MagasinVigie? Magasin { get; private set; }
@@ -69,6 +78,8 @@ public sealed class CoordinateurService : IDisposable
     public ISourcePresenceLocale? Presence { get; private set; }
 
     public TimeProvider Horloge => _horloge;
+
+    public ReleveBudget? DernierReleveBudget => _collecteurBudget?.DernierReleve;
 
     public void Demarrer()
     {
@@ -104,6 +115,7 @@ public sealed class CoordinateurService : IDisposable
             ExecuterVerificationInstallation();
             DemarrerVerificationQuotidienne();
             DemarrerDelai();
+            DemarrerCollecteurBudget();
         }
         catch (Exception)
         {
@@ -150,6 +162,7 @@ public sealed class CoordinateurService : IDisposable
         _annulationDelai?.Dispose();
         _annulationVerification?.Cancel();
         _annulationVerification?.Dispose();
+        _collecteurBudget?.Dispose();
         try
         {
             _clientPresence?.Dispose();
@@ -416,6 +429,30 @@ public sealed class CoordinateurService : IDisposable
         }
         catch (OperationCanceledException) when (jeton.IsCancellationRequested)
         {
+        }
+    }
+
+    private void DemarrerCollecteurBudget()
+    {
+        if (Magasin is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var sonde = _sondeBudget ?? new SondeMetriquesWindows(_racine, _horloge);
+            _collecteurBudget = new CollecteurBudget(
+                sonde,
+                Magasin,
+                _horloge,
+                _delaiTravailLourd,
+                _intervalleBudget);
+            _collecteurBudget.Demarrer();
+        }
+        catch (Exception)
+        {
+            Magasin.Journal.Noter("Collecteur budget non demarre.");
         }
     }
 

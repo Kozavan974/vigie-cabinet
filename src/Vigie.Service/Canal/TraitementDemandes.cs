@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Vigie.Core;
+using Vigie.Core.Budget;
 using Vigie.Core.Canal;
 using Vigie.Core.Protocole;
 using Vigie.Core.Stockage;
@@ -53,7 +54,8 @@ internal static class TraitementDemandes
         nint handleCanal,
         EtatPoste? etat,
         ISourcePresenceLocale? presence = null,
-        TimeProvider? horloge = null)
+        TimeProvider? horloge = null,
+        ReleveBudget? budget = null)
     {
         if (TypesCanal.EstNiveau3(demande.Type))
         {
@@ -83,7 +85,7 @@ internal static class TraitementDemandes
 
         if (demande.Type == TypesCanal.EtatLire)
         {
-            return ReponseEtat(demande, etat, presence);
+            return ReponseEtat(demande, etat, presence, budget);
         }
 
         if (demande.Type == TypesCanal.PostesLire)
@@ -150,7 +152,8 @@ internal static class TraitementDemandes
     private static EnveloppeCanal ReponseEtat(
         EnveloppeCanal demande,
         EtatPoste? etat,
-        ISourcePresenceLocale? presence)
+        ISourcePresenceLocale? presence,
+        ReleveBudget? budget)
     {
         var nom = NomPoste(etat);
         var role = Role(etat);
@@ -170,6 +173,7 @@ internal static class TraitementDemandes
             ["serviceJoignable"] = true,
             ["serveurJoignable"] = serveurJoignable,
             ["verificationInstallation"] = VerificationInstallationPourCanal(etat),
+            ["budget"] = BudgetPourCanal.Depuis(budget),
         });
         return EnveloppeCanal.Reponse(TypesCanal.EtatLireReponse, demande.Id, donnees);
     }

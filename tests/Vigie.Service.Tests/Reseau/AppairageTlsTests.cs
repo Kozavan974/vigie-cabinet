@@ -28,12 +28,36 @@ public sealed class AppairageTlsTests
             env.Autorite.ChargerAutorite());
         Assert.True(ok, client.MotifRefus);
         Assert.NotNull(client.CertificatPoste);
+        Assert.NotNull(client.CertificatAutorite);
 
         // Après appairage, la fenêtre peut rester ouverte : on la ferme pour forcer
         // le TLS mutuel (certificat client exigé).
         env.Fenetre.Fermer();
         var mutuel = await client.ConnecterMutuelAsync("127.0.0.1", serveur.PortLocal);
         Assert.True(mutuel, client.MotifRefus ?? "mutuel sans motif");
+    }
+
+    [Fact]
+    public async Task Appairage_sans_autorite_connue_lit_la_chaine_tls()
+    {
+        using var env = new EnvironnementReseauEssai();
+        env.Fenetre.OuvrirAjoutPoste();
+        using var serveur = new ServeurTcpCabinet(env.Options);
+        serveur.Demarrer();
+
+        using var clientCles = new MagasinClesEssai();
+        using var client = new ClientTcpCabinet(clientCles);
+        var ok = await client.AppairerAsync(
+            "127.0.0.1",
+            serveur.PortLocal,
+            env.CodeCabinet,
+            "Accueil",
+            "posteCabinet");
+        Assert.True(ok, client.MotifRefus);
+        Assert.NotNull(client.CertificatAutorite);
+        Assert.Equal(
+            env.Autorite.ChargerAutorite().RawData,
+            client.CertificatAutorite!.RawData);
     }
 
     [Fact]

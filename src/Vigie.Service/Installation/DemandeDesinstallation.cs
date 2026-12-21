@@ -16,4 +16,10 @@ public sealed class DemandeDesinstallation
     public string? CodeProtection { get; init; }
 
     public bool ProtectionActive { get; init; }
+
+    /// <summary>
+    /// Faux quand Inno Setup retire ensuite le dossier du programme.
+    /// Vrai dans le test « aucune trace ».
+    /// </summary>
+    public bool SupprimerDossierProgrammes { get; init; } = true;
 }

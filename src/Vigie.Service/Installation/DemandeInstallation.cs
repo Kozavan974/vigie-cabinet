@@ -16,6 +16,8 @@ public sealed class DemandeInstallation
 
     public string? DossierSauvegardeAlmapro { get; init; }
 
+    public bool? ServeurAussiPosteDeTravail { get; init; }
+
     public required string DossierProgramme { get; init; }
 
     public required string RacineDonnees { get; init; }

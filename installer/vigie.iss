@@ -1,0 +1,143 @@
+; Installateur Vigie — un exe par architecture.
+; Compiler :
+;   ISCC /DARCH=x64 /DPubDir=..\artifacts\publish\win-x64 installer\vigie.iss
+;   ISCC /DARCH=arm64 /DPubDir=..\artifacts\publish\win-arm64 installer\vigie.iss
+
+#ifndef ARCH
+  #define ARCH "x64"
+#endif
+#ifndef PubDir
+  #if ARCH == "arm64"
+    #define PubDir "..\artifacts\publish\win-arm64"
+  #else
+    #define PubDir "..\artifacts\publish\win-x64"
+  #endif
+#endif
+
+#define MyAppName "Vigie"
+#define MyAppVersion "0.1.0"
+#define MyAppPublisher "Dr L. Cruanes"
+#define MyAppContact "laurent.cruanes@gmail.com"
+#define MyAppURL "https://github.com/Kozavan974/vigie-cabinet"
+
+[Setup]
+AppId={{B4E8C1A2-7D93-4F10-A6B5-2C9E8D4F1A70}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+AppPublisherURL={#MyAppURL}
+AppSupportURL={#MyAppURL}
+AppUpdatesURL={#MyAppURL}
+AppContact={#MyAppContact}
+DefaultDirName={autopf}\Vigie
+DefaultGroupName=Vigie
+DisableProgramGroupPage=yes
+DisableWelcomePage=yes
+DisableDirPage=yes
+DisableReadyPage=yes
+DisableFinishedPage=yes
+PrivilegesRequired=admin
+#if ARCH == "arm64"
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+OutputBaseFilename=Vigie-{#MyAppVersion}-win-arm64
+#else
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+OutputBaseFilename=Vigie-{#MyAppVersion}-win-x64
+#endif
+OutputDir=..\artifacts\installateur
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+CloseApplications=yes
+CloseApplicationsFilter=Vigie.App.exe,Vigie.Tray.exe,Vigie.Service.exe
+RestartApplications=no
+UninstallDisplayName=Vigie
+UninstallDisplayIcon={app}\Vigie.App.exe
+SetupLogging=no
+MinVersion=10.0
+UsedUserAreasWarning=no
+
+[Languages]
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+
+[Files]
+Source: "{#PubDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{autoprograms}\Vigie"; Filename: "{app}\Vigie.App.exe"; WorkingDir: "{app}"
+
+[Code]
+function Parametre(Nom: String): String;
+begin
+  Result := ExpandConstant('{param:' + Nom + '|}');
+end;
+
+function ArgumentsInstallation: String;
+var
+  Code: String;
+begin
+  Result := '--installer';
+  if WizardSilent then
+  begin
+    Result := Result + ' /SILENT /ACCEPTE';
+    Code := Parametre('CODE');
+    if Code <> '' then
+      Result := Result + ' /CODE=' + Code;
+  end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+  AppExe: String;
+begin
+  Result := '';
+  NeedsRestart := False;
+  AppExe := ExpandConstant('{app}\Vigie.App.exe');
+  if FileExists(AppExe) then
+    Exec(AppExe, '--preparer-fichiers', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
+  Mode: Integer;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    if WizardSilent then
+      Mode := SW_HIDE
+    else
+      Mode := SW_SHOWNORMAL;
+    if not Exec(ExpandConstant('{app}\Vigie.App.exe'), ArgumentsInstallation, '', Mode, ewWaitUntilTerminated, ResultCode) then
+      Abort;
+    if ResultCode <> 0 then
+      Abort;
+  end;
+end;
+
+function InitializeUninstall(): Boolean;
+var
+  ResultCode: Integer;
+  Params: String;
+  Mode: Integer;
+begin
+  Result := True;
+  Params := '--desinstaller';
+  if UninstallSilent then
+  begin
+    Params := Params + ' /SILENT';
+    if Parametre('PROTECTION') <> '' then
+      Params := Params + ' /PROTECTION=' + Parametre('PROTECTION');
+  end;
+  if UninstallSilent then
+    Mode := SW_HIDE
+  else
+    Mode := SW_SHOWNORMAL;
+  if not Exec(ExpandConstant('{app}\Vigie.App.exe'), Params, '', Mode, ewWaitUntilTerminated, ResultCode) then
+    Result := False
+  else if ResultCode <> 0 then
+    Result := False;
+end;

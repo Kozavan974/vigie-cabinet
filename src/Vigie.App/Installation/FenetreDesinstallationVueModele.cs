@@ -1,0 +1,187 @@
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Windows.Input;
+using Vigie.Core.Stockage;
+using Vigie.Service.Installation;
+using Vigie.Texts;
+
+namespace Vigie.App.Installation;
+
+public sealed class FenetreDesinstallationVueModele : INotifyPropertyChanged
+{
+    private readonly FabriqueInstallation? _fabrique;
+    private readonly ArgumentsLancement _arguments;
+    private readonly bool _aDesFichiers;
+    private readonly bool _estServeur;
+    private ChoixFichiersMisDeCote _choix = ChoixFichiersMisDeCote.Garder;
+    private string _compteRendu = "";
+
+    public FenetreDesinstallationVueModele(
+        ArgumentsLancement arguments,
+        bool aDesFichiers,
+        bool estServeur,
+        FabriqueInstallation? fabrique = null)
+    {
+        _arguments = arguments;
+        _aDesFichiers = aDesFichiers;
+        _estServeur = estServeur;
+        _fabrique = fabrique;
+        Lancer = new CommandeSimple(() => Executer());
+        Garder = new CommandeSimple(() => Choix = ChoixFichiersMisDeCote.Garder);
+        Supprimer = new CommandeSimple(() => Choix = ChoixFichiersMisDeCote.Supprimer);
+    }
+
+    public static FenetreDesinstallationVueModele CreerProduction(
+        FabriqueInstallation fabrique,
+        ArgumentsLancement arguments)
+    {
+        var serveur = false;
+        try
+        {
+            if (File.Exists(Path.Combine(MagasinVigie.RacineParDefaut, "etat.json")))
+            {
+                serveur = MagasinVigie.Ouvrir(MagasinVigie.RacineParDefaut).Etat.Role == "serveur";
+            }
+        }
+        catch (Exception)
+        {
+        }
+
+        return new FenetreDesinstallationVueModele(
+            arguments,
+            fabrique.MisDeCote.ADesFichiers(),
+            serveur,
+            fabrique);
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public ICommand Lancer { get; }
+
+    public ICommand Garder { get; }
+
+    public ICommand Supprimer { get; }
+
+    public int CodeSortie { get; private set; } = 1;
+
+    public string Titre => Textes.Lire("desinstall.titre");
+
+    public string Resume => Textes.Lire("desinstall.resume");
+
+    public string Retire => Textes.Lire("desinstall.retire");
+
+    public string Conserve => Textes.Lire("desinstall.conserve");
+
+    public string Rapports => Textes.Lire("desinstall.rapports");
+
+    public string Reglages => Textes.Lire("desinstall.reglages_restent");
+
+    public string AvertissementServeur => Textes.Lire("desinstall.serveur");
+
+    public string LibelleGarder => Textes.Lire("desinstall.garder");
+
+    public string LibelleSupprimer => Textes.Lire("desinstall.supprimer");
+
+    public string RemettreIndisponible => Textes.Lire("desinstall.remettre_indisponible");
+
+    public string LibelleLancer => Textes.Lire("desinstall.lancer");
+
+    public string LibelleAnnuler => Textes.Lire("desinstall.annuler");
+
+    public bool AfficherServeur => _estServeur;
+
+    public bool AfficherFichiers => _aDesFichiers;
+
+    public bool RemettreDisponible => false;
+
+    public ChoixFichiersMisDeCote Choix
+    {
+        get => _choix;
+        private set
+        {
+            _choix = value == ChoixFichiersMisDeCote.Remettre ? ChoixFichiersMisDeCote.Garder : value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(GarderCoche));
+            OnPropertyChanged(nameof(SupprimerCoche));
+        }
+    }
+
+    public bool GarderCoche => Choix == ChoixFichiersMisDeCote.Garder;
+
+    public bool SupprimerCoche => Choix == ChoixFichiersMisDeCote.Supprimer;
+
+    public string CompteRendu
+    {
+        get => _compteRendu;
+        private set
+        {
+            _compteRendu = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool Executer()
+    {
+        if (!string.IsNullOrWhiteSpace(_arguments.CodeProtection))
+        {
+            // Jalon 3 : vérification réelle. Pour l’instant, le moteur refuse si la protection est active.
+        }
+
+        if (_fabrique is null)
+        {
+            CompteRendu = Textes.Lire("desinstall.termine");
+            CodeSortie = 0;
+            return true;
+        }
+
+        var programme = LimitesInstallation.DossierProgrammeParDefaut;
+        var resultat = _fabrique.Desinstallation.Executer(new DemandeDesinstallation
+        {
+            DossierProgramme = programme,
+            RacineDonnees = MagasinVigie.RacineParDefaut,
+            ChoixFichiers = Choix,
+            CodeProtection = _arguments.CodeProtection,
+            ProtectionActive = ProtectionEstActive(),
+            SupprimerDossierProgrammes = false,
+        });
+        if (!resultat.Ok && resultat.Motif == "nonEleve")
+        {
+            CompteRendu = Textes.Lire("desinstall.non_eleve");
+            CodeSortie = 2;
+            return false;
+        }
+
+        if (!resultat.Ok && resultat.Motif == "protectionIndisponible")
+        {
+            CompteRendu = Textes.Lire("desinstall.protection");
+            CodeSortie = 1;
+            return false;
+        }
+
+        CompteRendu = resultat.Ok ? Textes.Lire("desinstall.termine") : Textes.Lire("desinstall.interrompu");
+        CodeSortie = resultat.Ok ? 0 : 1;
+        return resultat.Ok;
+    }
+
+    private static bool ProtectionEstActive()
+    {
+        try
+        {
+            var chemin = Path.Combine(MagasinVigie.RacineParDefaut, "etat.json");
+            if (!File.Exists(chemin))
+            {
+                return false;
+            }
+
+            return MagasinVigie.Ouvrir(MagasinVigie.RacineParDefaut).Etat.Secrets.CodeProtection.Actif;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private void OnPropertyChanged([CallerMemberName] string? nom = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nom));
+}

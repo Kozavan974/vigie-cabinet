@@ -1,0 +1,48 @@
+<Window x:Class="Vigie.App.Installation.FenetreDesinstallation"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Titre}"
+        Height="560"
+        Width="680"
+        MinHeight="440"
+        MinWidth="600"
+        FontFamily="Segoe UI"
+        WindowStartupLocation="CenterScreen">
+    <DockPanel Margin="24">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Style="{StaticResource BoutonContour}"
+                    Content="{Binding LibelleAnnuler}"
+                    Click="Annuler_Click"
+                    AutomationProperties.Name="{Binding LibelleAnnuler}" />
+            <Button Style="{StaticResource BoutonPlein}"
+                    Content="{Binding LibelleLancer}"
+                    Command="{Binding Lancer}"
+                    AutomationProperties.Name="{Binding LibelleLancer}" />
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="{Binding Resume}" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,12" />
+                <TextBlock Text="{Binding Retire}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                <TextBlock Text="{Binding Conserve}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                <TextBlock Text="{Binding Rapports}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                <TextBlock Text="{Binding Reglages}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                <TextBlock Text="{Binding AvertissementServeur}" TextWrapping="Wrap" Margin="0,0,0,12"
+                           Visibility="{Binding AfficherServeur, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                <StackPanel Visibility="{Binding AfficherFichiers, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <TextBlock Text="{Binding RemettreIndisponible}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <RadioButton Content="{Binding LibelleGarder}"
+                                 IsChecked="{Binding GarderCoche}"
+                                 Command="{Binding Garder}"
+                                 MinHeight="44"
+                                 AutomationProperties.Name="{Binding LibelleGarder}" />
+                    <RadioButton Content="{Binding LibelleSupprimer}"
+                                 IsChecked="{Binding SupprimerCoche}"
+                                 Command="{Binding Supprimer}"
+                                 MinHeight="44"
+                                 AutomationProperties.Name="{Binding LibelleSupprimer}" />
+                </StackPanel>
+                <TextBlock Text="{Binding CompteRendu}" TextWrapping="Wrap" Margin="0,16,0,0" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

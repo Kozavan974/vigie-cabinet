@@ -11,4 +11,10 @@ public static class Textes
         ArgumentException.ThrowIfNullOrWhiteSpace(cle);
         return Ressources.GetString(cle) ?? throw new InvalidOperationException(cle);
     }
+
+    public static bool Existe(string cle)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(cle);
+        return Ressources.GetString(cle) is not null;
+    }
 }

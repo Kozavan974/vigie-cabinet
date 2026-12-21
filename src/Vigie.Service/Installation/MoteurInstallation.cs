@@ -105,6 +105,7 @@ public sealed class MoteurInstallation
             ? TimeZoneInfo.Local.Id
             : demande.Fuseau;
         etat.Cabinet.DossierSauvegardeAlmapro = demande.DossierSauvegardeAlmapro;
+        etat.ServeurAussiPosteDeTravail = demande.ServeurAussiPosteDeTravail;
         etat.Appairage.AdresseServeur = demande.AdresseServeur;
         magasin.EcrireEtat(etat);
         _etapes.Add("etat");
@@ -146,6 +147,7 @@ public sealed class MoteurInstallation
 
         _icone.Inscrire(demande.CheminTray);
         _raccourci.Creer(demande.CheminApp);
+        DemarrerIcone(demande.CheminTray);
         _etapes.Add("icone");
 
         var verification = _fabriqueVerification(magasin);
@@ -161,6 +163,27 @@ public sealed class MoteurInstallation
             Verification = resultatVerif,
             Etapes = _etapes.ToArray(),
         };
+    }
+
+    private static void DemarrerIcone(string cheminTray)
+    {
+        if (!File.Exists(cheminTray))
+        {
+            return;
+        }
+
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = cheminTray,
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(cheminTray) ?? "",
+            });
+        }
+        catch (Exception)
+        {
+        }
     }
 
     private ResultatInstallation Echec(string motif) => new()

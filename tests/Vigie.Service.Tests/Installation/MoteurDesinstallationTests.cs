@@ -79,6 +79,47 @@ public sealed class MoteurDesinstallationTests
     }
 
     [Fact]
+    public void Conserve_dossier_programme_si_inno_le_retire()
+    {
+        using var cles = new MagasinClesEssai();
+        var racine = Path.Combine(Path.GetTempPath(), "Vigie-des2-" + Guid.NewGuid().ToString("N"));
+        var programme = Path.Combine(racine, "prog");
+        var donnees = Path.Combine(racine, "donnees");
+        Directory.CreateDirectory(programme);
+        File.WriteAllText(Path.Combine(programme, "Vigie.App.exe"), "x");
+        Directory.CreateDirectory(donnees);
+
+        var moteur = new MoteurDesinstallation(
+            new ElevationFixe(true),
+            new ServiceMemoire(),
+            new IconeMemoire(),
+            new RaccourciMemoire(),
+            new GestionnairePareFeuMemoire(),
+            cles,
+            new MisDeCoteMemoire(Path.Combine(racine, "mis")),
+            new NotifierMemoire());
+        var resultat = moteur.Executer(new DemandeDesinstallation
+        {
+            DossierProgramme = programme,
+            RacineDonnees = donnees,
+            SupprimerDossierProgrammes = false,
+        });
+
+        Assert.True(resultat.Ok);
+        Assert.True(Directory.Exists(programme));
+        Assert.True(File.Exists(Path.Combine(programme, "Vigie.App.exe")));
+        Assert.False(Directory.Exists(donnees));
+
+        try
+        {
+            Directory.Delete(racine, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    [Fact]
     public void Protection_active_refuse_sans_j35()
     {
         using var cles = new MagasinClesEssai();

@@ -8,5 +8,13 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <Deterministic>true</Deterministic>
+    <Version>0.1.0</Version>
+    <Company>Dr L. Cruanes</Company>
+    <Authors>Dr L. Cruanes</Authors>
+    <Product>Vigie</Product>
+    <Copyright>Dr L. Cruanes</Copyright>
+    <Description>Vigie</Description>
+    <PackageProjectUrl>https://github.com/Kozavan974/vigie-cabinet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Kozavan974/vigie-cabinet</RepositoryUrl>
   </PropertyGroup>
 </Project>

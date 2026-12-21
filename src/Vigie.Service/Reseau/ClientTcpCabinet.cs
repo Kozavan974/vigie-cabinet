@@ -28,26 +28,74 @@ public sealed class ClientTcpCabinet : IDisposable
 
     public X509Certificate2? CertificatAutorite { get; private set; }
 
+    public void UtiliserCertificats(X509Certificate2 poste, X509Certificate2 autorite)
+    {
+        CertificatPoste = poste;
+        CertificatAutorite = autorite;
+    }
+
     public string? MotifRefus { get; private set; }
 
     /// <summary>
-    /// Appairage SRP. <paramref name="certificatAutoriteConnu"/> sert au HMAC client
-    /// (empreinte CA) avant <c>appairage.resultat</c>.
+    /// Appairage SRP. L’autorité vient de la chaîne TLS ; un certificat connu
+    /// n’est utilisé que par les essais déjà écrits.
     /// </summary>
-    public async Task<bool> AppairerAvecAutoriteAsync(
+    public Task<bool> AppairerAvecAutoriteAsync(
         string hote,
         int port,
         string codeCabinet,
         string nomPoste,
         X509Certificate2 certificatAutoriteConnu,
-        CancellationToken annulation = default)
+        CancellationToken annulation = default) =>
+        AppairerAsync(hote, port, codeCabinet, nomPoste, "posteCabinet", certificatAutoriteConnu, annulation);
+
+    public Task<bool> AppairerAsync(
+        string hote,
+        int port,
+        string codeCabinet,
+        string nomPoste,
+        string role,
+        CancellationToken annulation = default) =>
+        AppairerAsync(hote, port, codeCabinet, nomPoste, role, certificatAutoriteConnu: null, annulation);
+
+    private async Task<bool> AppairerAsync(
+        string hote,
+        int port,
+        string codeCabinet,
+        string nomPoste,
+        string role,
+        X509Certificate2? certificatAutoriteConnu,
+        CancellationToken annulation)
     {
         MotifRefus = null;
         using var tcp = new TcpClient();
         await tcp.ConnectAsync(hote, port, annulation).ConfigureAwait(false);
         await using var reseau = tcp.GetStream();
-        await using var ssl = new SslStream(reseau, leaveInnerStreamOpen: false, (_, cert, _, _) => cert is not null);
+        X509Certificate2? feuilleServeur = null;
+        var certificatsChaine = new List<X509Certificate2>();
+        await using var ssl = new SslStream(reseau, leaveInnerStreamOpen: false, (_, cert, chain, _) =>
+        {
+            if (cert is null)
+            {
+                return false;
+            }
 
+            feuilleServeur = cert as X509Certificate2
+                ?? X509CertificateLoader.LoadCertificate(cert.GetRawCertData());
+            if (chain is not null)
+            {
+                foreach (var element in chain.ChainElements)
+                {
+                    certificatsChaine.Add(new X509Certificate2(element.Certificate));
+                }
+            }
+
+            return true;
+        });
+
+        X509Certificate2? autoriteTls = null;
+        try
+        {
         await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
         {
             TargetHost = hote,
@@ -55,7 +103,17 @@ public sealed class ClientTcpCabinet : IDisposable
             CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
         }, annulation).ConfigureAwait(false);
 
+        autoriteTls = ExtraireAutorite(feuilleServeur, certificatsChaine, certificatAutoriteConnu);
+        if (autoriteTls is null
+            || feuilleServeur is null
+            || !ValidationCertificatCabinet.EstEmisParOuEstAutorite(feuilleServeur, autoriteTls))
+        {
+            MotifRefus = "preuveRefusee";
+            return false;
+        }
+
         var etat = EchangeSrp.CreerClient(codeCabinet);
+        var roleEnvoye = role is "posteADistance" ? "posteADistance" : "posteCabinet";
         var clientMsg = EnveloppeCanal.Demande(
             TypesProtocole.AppairageClient,
             JsonSerializer.SerializeToElement(new Dictionary<string, object?>
@@ -64,7 +122,7 @@ public sealed class ClientTcpCabinet : IDisposable
                 ["a"] = EchangeSrp.VersBase64(etat.A),
                 ["nomPoste"] = nomPoste,
                 ["nomWindows"] = Environment.MachineName,
-                ["role"] = "posteCabinet",
+                ["role"] = roleEnvoye,
             }));
         await FluxTrame.EcrireAsync(ssl, clientMsg, annulation).ConfigureAwait(false);
 
@@ -93,7 +151,7 @@ public sealed class ClientTcpCabinet : IDisposable
         var m1 = EchangeSrp.CalculerM1Client(etat, sel, b);
         var csr = _magasinCles.CreerDemandePkcs10(_nomConteneurPoste, nomPoste);
         var liaison = LiaisonCanalTls.LireLiaisonPointDeTerminaison(ssl);
-        var hmac = EchangeSrp.HmacClient(etat.CleSession!, liaison, certificatAutoriteConnu.RawData, csr);
+        var hmac = EchangeSrp.HmacClient(etat.CleSession!, liaison, autoriteTls.RawData, csr);
 
         var preuve = EnveloppeCanal.Demande(
             TypesProtocole.AppairagePreuve,
@@ -141,27 +199,59 @@ public sealed class ClientTcpCabinet : IDisposable
             return false;
         }
 
+        if (!autoriteTls.RawData.AsSpan().SequenceEqual(certAutoriteDer)
+            || !ValidationCertificatCabinet.EstEmisParOuEstAutorite(feuilleServeur, autoriteTls))
+        {
+            MotifRefus = "preuveRefusee";
+            return false;
+        }
+
         CertificatAutorite = X509CertificateLoader.LoadCertificate(certAutoriteDer);
+        AssocierCertificatPoste(certPosteDer);
+        return CertificatPoste is not null;
+        }
+        finally
+        {
+            autoriteTls?.Dispose();
+            feuilleServeur?.Dispose();
+            foreach (var cert in certificatsChaine)
+            {
+                cert.Dispose();
+            }
+        }
+    }
+
+    private void AssocierCertificatPoste(byte[] certPosteDer)
+    {
         var publicPoste = X509CertificateLoader.LoadCertificate(certPosteDer);
-        var cle = _magasinCles.OuvrirCle(_nomConteneurPoste);
+        using var cle = _magasinCles.OuvrirCle(_nomConteneurPoste);
         if (cle is null)
         {
             CertificatPoste = publicPoste;
-            return true;
+            return;
         }
 
         try
         {
             using var liee = publicPoste.CopyWithPrivateKey(cle);
+            // Essais (clé exportable) : PFX en mémoire seulement, jamais sur le disque.
             var pfx = liee.Export(X509ContentType.Pfx);
             CertificatPoste = X509CertificateLoader.LoadPkcs12(pfx, (string?)null);
+            publicPoste.Dispose();
         }
-        finally
+        catch (System.Security.Cryptography.CryptographicException)
         {
-            cle.Dispose();
-        }
+            publicPoste.Dispose();
+            var publicRelu = X509CertificateLoader.LoadCertificate(certPosteDer);
+            var cleRelue = _magasinCles.OuvrirCle(_nomConteneurPoste);
+            if (cleRelue is null)
+            {
+                CertificatPoste = publicRelu;
+                return;
+            }
 
-        return true;
+            CertificatPoste = publicRelu.CopyWithPrivateKey(cleRelue);
+        }
     }
 
     /// <summary>
@@ -330,6 +420,98 @@ public sealed class ClientTcpCabinet : IDisposable
             MotifRefus = "tls_refuse";
             return false;
         }
+    }
+
+    /// <summary>
+    /// Annonce le départ au serveur (meilleur effort, TLS mutuel).
+    /// </summary>
+    public async Task<bool> SignalerDepartAsync(
+        string hote,
+        int port,
+        string? nomPoste = null,
+        string? role = null,
+        CancellationToken annulation = default)
+    {
+        if (!await ConnecterMutuelAsync(hote, port, nomPoste: nomPoste, role: role, annulation: annulation)
+                .ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var tcp = new TcpClient();
+            await tcp.ConnectAsync(hote, port, annulation).ConfigureAwait(false);
+            await using var reseau = tcp.GetStream();
+            var autorite = CertificatAutorite!;
+            await using var ssl = new SslStream(reseau, leaveInnerStreamOpen: false, (_, cert, chain, errors) =>
+                ValidationCertificatCabinet.Valider(cert, chain, errors, autorite, revocation: null));
+            var clientCerts = new X509CertificateCollection { CertificatPoste! };
+            await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
+            {
+                TargetHost = hote,
+                ClientCertificates = clientCerts,
+                EnabledSslProtocols = LiaisonCanalTls.Protocoles,
+                CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
+            }, annulation).ConfigureAwait(false);
+
+            var ouverture = EnveloppeCanal.Demande(
+                TypesProtocole.Ouverture,
+                JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+                {
+                    ["versionProtocole"] = LimitesProtocole.VersionCourante,
+                    ["versionVigie"] = VersionVigie.Courante,
+                    ["nomPoste"] = nomPoste ?? Environment.MachineName,
+                    ["nomWindows"] = Environment.MachineName,
+                    ["role"] = role is "posteADistance" ? "posteADistance" : "posteCabinet",
+                }));
+            await FluxTrame.EcrireAsync(ssl, ouverture, annulation).ConfigureAwait(false);
+            var rejets = new CompteurRejetsLiaison();
+            var (issue, reponse) = await FluxTrame.LireMessageAsync(ssl, rejets, annulation).ConfigureAwait(false);
+            if (issue != IssueLectureTrame.Ok || reponse is null || reponse.Type != TypesProtocole.OuvertureReponse)
+            {
+                return false;
+            }
+
+            var depart = EnveloppeCanal.Demande(TypesProtocole.Depart, JsonSerializer.SerializeToElement(new Dictionary<string, object?>()));
+            await FluxTrame.EcrireAsync(ssl, depart, annulation).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static X509Certificate2? ExtraireAutorite(
+        X509Certificate2? feuille,
+        List<X509Certificate2> chaine,
+        X509Certificate2? connue)
+    {
+        if (feuille is null)
+        {
+            return connue is null ? null : new X509Certificate2(connue);
+        }
+
+        foreach (var candidat in chaine)
+        {
+            if (candidat.RawData.AsSpan().SequenceEqual(feuille.RawData))
+            {
+                continue;
+            }
+
+            if (ValidationCertificatCabinet.EstEmisParOuEstAutorite(feuille, candidat))
+            {
+                return new X509Certificate2(candidat);
+            }
+        }
+
+        if (connue is not null && ValidationCertificatCabinet.EstEmisParOuEstAutorite(feuille, connue))
+        {
+            return new X509Certificate2(connue);
+        }
+
+        return null;
     }
 
     public void Dispose()

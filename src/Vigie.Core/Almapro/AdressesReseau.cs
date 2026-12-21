@@ -3,7 +3,7 @@ using System.Net.Sockets;
 
 namespace Vigie.Core.Almapro;
 
-internal static class AdressesReseau
+public static class AdressesReseau
 {
     public static bool EstTailscale(IPAddress adresse)
     {

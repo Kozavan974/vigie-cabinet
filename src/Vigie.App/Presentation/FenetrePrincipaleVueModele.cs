@@ -235,7 +235,18 @@ public sealed class FenetrePrincipaleVueModele : INotifyPropertyChanged
             "bouton.verifier_ce_poste");
         Aide = new RubriqueSqueletteVueModele("rubrique.aide", "aide.squelette");
         Parametres = new RubriqueSqueletteVueModele("rubrique.parametres", "parametres.squelette");
-        APropos = new RubriqueSqueletteVueModele("rubrique.a_propos", "a_propos.squelette");
+        APropos = new RubriqueSqueletteVueModele(
+            "rubrique.a_propos",
+            "a_propos.squelette",
+            messageComplet: Textes.Lire("a_propos.squelette")
+                + Environment.NewLine
+                + Textes.Lire("a_propos.editeur")
+                + Environment.NewLine
+                + Textes.Lire("a_propos.contact")
+                + Environment.NewLine
+                + Textes.Lire("a_propos.depot")
+                + Environment.NewLine
+                + Textes.Lire("commun.independance"));
         Postes = new PostesCabinetVueModele(etat);
     }
 

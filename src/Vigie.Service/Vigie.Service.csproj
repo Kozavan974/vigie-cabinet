@@ -4,6 +4,8 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <RootNamespace>Vigie.Service</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <CsWin32PlatformTarget Condition="'$(RuntimeIdentifier)' == 'win-arm64'">arm64</CsWin32PlatformTarget>
+    <CsWin32PlatformTarget Condition="'$(RuntimeIdentifier)' != 'win-arm64'">x64</CsWin32PlatformTarget>
   </PropertyGroup>
 
   <ItemGroup>

@@ -223,4 +223,247 @@
   <data name="desinstall.rapports" xml:space="preserve">
     <value>Vos rapports restent dans Documents, Vigie, Rapports.</value>
   </data>
+  <data name="commun.avertissement" xml:space="preserve">
+    <value>Vigie est gratuit et open source. Il est fourni en l'état, sans garantie. Vous l'utilisez sous votre responsabilité. Il ne remplace ni un prestataire informatique, ni une sauvegarde, ni un antivirus.</value>
+  </data>
+  <data name="commun.independance" xml:space="preserve">
+    <value>Vigie est un projet indépendant, non maintenu par l'association ALMA.</value>
+  </data>
+  <data name="install.titre" xml:space="preserve">
+    <value>Installer Vigie</value>
+  </data>
+  <data name="install.bienvenue" xml:space="preserve">
+    <value>Vigie veille sur le réseau AlmaPro de votre cabinet. Il vous prévient quand quelque chose empêche AlmaPro de bien fonctionner, et vous aide à le corriger.</value>
+  </data>
+  <data name="install.autorisation" xml:space="preserve">
+    <value>Windows va vous demander l'autorisation : Vigie en a besoin pour veiller sur ce poste même quand personne n'est connecté. Cliquez sur « Oui ».</value>
+  </data>
+  <data name="install.jai_compris" xml:space="preserve">
+    <value>J'ai compris</value>
+  </data>
+  <data name="install.continuer" xml:space="preserve">
+    <value>Continuer l'installation</value>
+  </data>
+  <data name="install.non_eleve" xml:space="preserve">
+    <value>Vigie a besoin de l'autorisation de Windows pour s'installer. Relancez l'installateur, puis cliquez sur « Oui » quand Windows le demande. Rien n'a été modifié.</value>
+  </data>
+  <data name="install.role.serveur" xml:space="preserve">
+    <value>Ce poste est le serveur AlmaPro du cabinet.</value>
+  </data>
+  <data name="install.role.poste" xml:space="preserve">
+    <value>Ce poste utilise AlmaPro avec le serveur {0}.</value>
+  </data>
+  <data name="install.role.poste_simple" xml:space="preserve">
+    <value>Ce poste utilise AlmaPro avec le serveur du cabinet.</value>
+  </data>
+  <data name="install.role.poste_unique" xml:space="preserve">
+    <value>Ce poste utilise AlmaPro seul, sans serveur.</value>
+  </data>
+  <data name="install.role.acces_distant" xml:space="preserve">
+    <value>Ce poste se connecte au cabinet par l'accès distant d'AlmaPro. Vigie veillera sur ce poste seul, sans rien ouvrir sur Internet.</value>
+  </data>
+  <data name="install.role.question" xml:space="preserve">
+    <value>Ce poste est-il un poste du cabinet, relié au serveur {0} ?</value>
+  </data>
+  <data name="install.role.question_simple" xml:space="preserve">
+    <value>Quel est le rôle de ce poste dans le cabinet ?</value>
+  </data>
+  <data name="install.role.corriger" xml:space="preserve">
+    <value>Ce n'est pas le cas</value>
+  </data>
+  <data name="install.role.oui" xml:space="preserve">
+    <value>Oui, c'est un poste du cabinet</value>
+  </data>
+  <data name="install.role.non_serveur" xml:space="preserve">
+    <value>Non, c'est le serveur</value>
+  </data>
+  <data name="install.role.choisir_serveur" xml:space="preserve">
+    <value>C'est le serveur du cabinet</value>
+  </data>
+  <data name="install.role.choisir_poste" xml:space="preserve">
+    <value>C'est un poste du cabinet</value>
+  </data>
+  <data name="install.role.choisir_unique" xml:space="preserve">
+    <value>Ce poste travaille seul</value>
+  </data>
+  <data name="install.role.choisir_distant" xml:space="preserve">
+    <value>Ce poste travaille à distance</value>
+  </data>
+  <data name="install.role.choisir_acces" xml:space="preserve">
+    <value>Ce poste utilise l'accès distant d'AlmaPro</value>
+  </data>
+  <data name="install.nom_cabinet" xml:space="preserve">
+    <value>Nom du cabinet, tel que vous voulez le voir dans Vigie et dans les rapports. Par exemple : Cabinet des Lilas.</value>
+  </data>
+  <data name="install.heure_locale" xml:space="preserve">
+    <value>Heure locale du cabinet : {0}, il est {1}. Est-ce juste ?</value>
+  </data>
+  <data name="install.heure_oui" xml:space="preserve">
+    <value>Oui, c'est l'heure du cabinet</value>
+  </data>
+  <data name="install.nom_poste" xml:space="preserve">
+    <value>Comment appelez-vous ce poste au cabinet ? Par exemple : Accueil, Bureau Dr Martin.</value>
+  </data>
+  <data name="install.nom_poste.aide" xml:space="preserve">
+    <value>Utilisez au plus 40 caractères : lettres, chiffres, espaces ou tirets.</value>
+  </data>
+  <data name="install.nom_poste.a_corriger" xml:space="preserve">
+    <value>Ce nom ne peut pas être utilisé. Choisissez un nom plus simple, sans signe particulier.</value>
+  </data>
+  <data name="install.serveur_travail" xml:space="preserve">
+    <value>Utilise-t-on aussi ce serveur pour travailler (consultation, secrétariat) ?</value>
+  </data>
+  <data name="install.serveur_travail.oui" xml:space="preserve">
+    <value>Oui, on y consulte ou on y fait le secrétariat</value>
+  </data>
+  <data name="install.serveur_travail.non" xml:space="preserve">
+    <value>Non, il reste à l'écart</value>
+  </data>
+  <data name="install.sauvegarde" xml:space="preserve">
+    <value>Où AlmaPro range-t-il ses sauvegardes ? Vigie a trouvé : {0}.</value>
+  </data>
+  <data name="install.sauvegarde.inconnu" xml:space="preserve">
+    <value>Où AlmaPro range-t-il ses sauvegardes ?</value>
+  </data>
+  <data name="install.sauvegarde.je_ne_sais_pas" xml:space="preserve">
+    <value>Pas de problème : Vigie vous le rappellera, et votre maintenance pourra l'indiquer plus tard.</value>
+  </data>
+  <data name="install.sauvegarde.ignorer" xml:space="preserve">
+    <value>Je ne sais pas</value>
+  </data>
+  <data name="install.adresse_serveur" xml:space="preserve">
+    <value>Indiquez l'adresse du serveur du cabinet, si Vigie ne le trouve pas tout seul.</value>
+  </data>
+  <data name="install.code_cabinet" xml:space="preserve">
+    <value>Voici le code cabinet : {0}. Notez-le ou imprimez-le : il servira à relier chaque poste du cabinet. Il est valable pour relier des postes pendant 1 heure. Plus tard, cliquez sur « Ajouter un poste » ici.</value>
+  </data>
+  <data name="install.code.rappel" xml:space="preserve">
+    <value>Ne communiquez ce code qu'aux personnes du cabinet qui installent Vigie.</value>
+  </data>
+  <data name="install.code.copier" xml:space="preserve">
+    <value>Copier le code</value>
+  </data>
+  <data name="install.installer" xml:space="preserve">
+    <value>Installer Vigie sur ce poste</value>
+  </data>
+  <data name="install.en_cours" xml:space="preserve">
+    <value>Vigie s'installe sur ce poste. Cela peut prendre quelques instants.</value>
+  </data>
+  <data name="install.nom_cabinet.manquant" xml:space="preserve">
+    <value>Indiquez le nom du cabinet pour continuer.</value>
+  </data>
+  <data name="install.ferme" xml:space="preserve">
+    <value>Fermer cette fenêtre</value>
+  </data>
+  <data name="install.details" xml:space="preserve">
+    <value>Détails techniques</value>
+  </data>
+  <data name="relier.recherche" xml:space="preserve">
+    <value>Vigie cherche le serveur du cabinet…</value>
+  </data>
+  <data name="relier.trouve" xml:space="preserve">
+    <value>Serveur trouvé : {0}. Saisissez le code cabinet affiché sur le serveur.</value>
+  </data>
+  <data name="relier.plusieurs" xml:space="preserve">
+    <value>Vigie a trouvé plusieurs serveurs. Choisissez celui de votre cabinet : {0}.</value>
+  </data>
+  <data name="relier.introuvable" xml:space="preserve">
+    <value>Vigie ne trouve pas le serveur. Vérifiez que le serveur est allumé et que ce poste est branché au réseau du cabinet.</value>
+  </data>
+  <data name="relier.chercher" xml:space="preserve">
+    <value>Chercher à nouveau</value>
+  </data>
+  <data name="relier.distance" xml:space="preserve">
+    <value>Vigie cherche le serveur par Tailscale…</value>
+  </data>
+  <data name="relier.distance.trouve" xml:space="preserve">
+    <value>Serveur trouvé par Tailscale : {0}. Saisissez le code cabinet affiché sur le serveur.</value>
+  </data>
+  <data name="relier.distance.introuvable" xml:space="preserve">
+    <value>Vigie ne trouve pas le serveur par Tailscale. Vérifiez que Tailscale est connecté sur ce poste et sur le serveur.</value>
+  </data>
+  <data name="relier.saisir_nom" xml:space="preserve">
+    <value>Saisir le nom du serveur</value>
+  </data>
+  <data name="relier.code" xml:space="preserve">
+    <value>Code cabinet</value>
+  </data>
+  <data name="relier.relier" xml:space="preserve">
+    <value>Relier ce poste au cabinet</value>
+  </data>
+  <data name="relier.code_faux" xml:space="preserve">
+    <value>Ce code ne correspond pas. Vérifiez-le sur le serveur (Paramètres, Code cabinet) et saisissez-le à nouveau.</value>
+  </data>
+  <data name="relier.essais_epuises" xml:space="preserve">
+    <value>Trop d'essais. Sur le serveur, cliquez sur « Ajouter un poste », puis saisissez le code ici.</value>
+  </data>
+  <data name="relier.fenetre_fermee" xml:space="preserve">
+    <value>L'ajout de postes n'est plus ouvert. Sur le serveur, cliquez sur « Ajouter un poste », puis saisissez le code ici.</value>
+  </data>
+  <data name="relier.reussi" xml:space="preserve">
+    <value>Ce poste est relié au cabinet. Vigie fait une première vérification…</value>
+  </data>
+  <data name="relier.plus_tard" xml:space="preserve">
+    <value>Vous pourrez relier ce poste plus tard : Paramètres, « Relier ce poste au cabinet ».</value>
+  </data>
+  <data name="relier.continuer_sans" xml:space="preserve">
+    <value>Continuer sans relier ce poste</value>
+  </data>
+  <data name="verif.details.technique" xml:space="preserve">
+    <value>Résultat de la vérification d'installation, pour la maintenance.</value>
+  </data>
+  <data name="desinstall.titre" xml:space="preserve">
+    <value>Retirer Vigie</value>
+  </data>
+  <data name="desinstall.resume" xml:space="preserve">
+    <value>Vigie va être retiré de ce poste. Vos dossiers patients et AlmaPro ne sont pas touchés.</value>
+  </data>
+  <data name="desinstall.retire" xml:space="preserve">
+    <value>Sera retiré : la veille de Vigie, l'icône, et les données de Vigie sur ce poste.</value>
+  </data>
+  <data name="desinstall.conserve" xml:space="preserve">
+    <value>Sera conservé : vos rapports, et les réglages faits pour AlmaPro.</value>
+  </data>
+  <data name="desinstall.reglages_restent" xml:space="preserve">
+    <value>Ces réglages faits pour AlmaPro restent en place, car AlmaPro en a besoin : réseau Privé, découverte du réseau, autorisations d'AlmaPro, exclusions de l'antivirus, heure locale.</value>
+  </data>
+  <data name="desinstall.serveur" xml:space="preserve">
+    <value>Ce poste est le serveur du cabinet. Si vous retirez Vigie ici, les autres postes ne seront plus reliés. Il faudra retirer Vigie partout, ou l'installer sur un nouveau serveur et relier à nouveau les postes.</value>
+  </data>
+  <data name="desinstall.garder" xml:space="preserve">
+    <value>Garder les fichiers mis de côté</value>
+  </data>
+  <data name="desinstall.supprimer" xml:space="preserve">
+    <value>Supprimer les fichiers mis de côté</value>
+  </data>
+  <data name="desinstall.remettre_indisponible" xml:space="preserve">
+    <value>La remise en place de ces fichiers n'est pas encore proposée. Vous pouvez les garder pour votre maintenance.</value>
+  </data>
+  <data name="desinstall.lancer" xml:space="preserve">
+    <value>Retirer Vigie de ce poste</value>
+  </data>
+  <data name="desinstall.non_eleve" xml:space="preserve">
+    <value>Vigie a besoin de l'autorisation de Windows pour être retiré. Relancez la désinstallation, puis cliquez sur « Oui ». Rien n'a été modifié.</value>
+  </data>
+  <data name="desinstall.protection" xml:space="preserve">
+    <value>Un code de protection est demandé. Cette vérification n'est pas encore disponible dans cette version. Votre maintenance peut retirer Vigie plus tard.</value>
+  </data>
+  <data name="desinstall.termine" xml:space="preserve">
+    <value>Vigie a été retiré de ce poste. Vos rapports et les réglages d'AlmaPro sont toujours là.</value>
+  </data>
+  <data name="desinstall.interrompu" xml:space="preserve">
+    <value>Vigie n'a pas pu être retiré complètement. Votre maintenance peut vous aider.</value>
+  </data>
+  <data name="desinstall.annuler" xml:space="preserve">
+    <value>Ne rien retirer</value>
+  </data>
+  <data name="a_propos.editeur" xml:space="preserve">
+    <value>Éditeur : Dr L. Cruanes</value>
+  </data>
+  <data name="a_propos.contact" xml:space="preserve">
+    <value>Contact : laurent.cruanes@gmail.com</value>
+  </data>
+  <data name="a_propos.depot" xml:space="preserve">
+    <value>Code source : github.com/Kozavan974/vigie-cabinet</value>
+  </data>
 </root>

@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Vigie.Core\Vigie.Core.csproj" />
+    <ProjectReference Include="..\Vigie.Service\Vigie.Service.csproj" />
     <ProjectReference Include="..\Vigie.Texts\Vigie.Texts.csproj" />
   </ItemGroup>
 

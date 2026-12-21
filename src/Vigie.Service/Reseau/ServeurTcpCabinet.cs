@@ -122,9 +122,13 @@ public sealed class ServeurTcpCabinet : IDisposable
                 var autorite = _options.Autorite.ChargerAutorite();
 
                 await using var ssl = new SslStream(reseau, leaveInnerStreamOpen: false);
+                var chaineServeur = new X509Certificate2Collection { autorite };
                 var optionsServeur = new SslServerAuthenticationOptions
                 {
-                    ServerCertificate = certServeur,
+                    ServerCertificateContext = SslStreamCertificateContext.Create(
+                        certServeur,
+                        chaineServeur,
+                        offline: true),
                     // Toujours demander un certificat (pour le TLS mutuel) ; l'absence
                     // n'est tolérée que si la fenêtre d'appairage est ouverte.
                     ClientCertificateRequired = !fenetreOuverteAuHandshake,

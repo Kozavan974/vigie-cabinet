@@ -76,6 +76,7 @@ public sealed class GestionnaireServiceWindows : IGestionnaireServiceWindows
         AvecService(PInvoke.SERVICE_STOP | PInvoke.SERVICE_QUERY_STATUS, service =>
         {
             PInvoke.ControlService(service, PInvoke.SERVICE_CONTROL_STOP, out _);
+            AttendreArret(service);
         });
     }
 
@@ -84,6 +85,7 @@ public sealed class GestionnaireServiceWindows : IGestionnaireServiceWindows
         AvecService(PInvoke.SERVICE_ALL_ACCESS, service =>
         {
             PInvoke.ControlService(service, PInvoke.SERVICE_CONTROL_STOP, out _);
+            AttendreArret(service);
             PInvoke.DeleteService(service);
         }, ignorerAbsent: true);
     }
@@ -321,6 +323,21 @@ public sealed class GestionnaireServiceWindows : IGestionnaireServiceWindows
         }
 
         throw new InvalidOperationException("Demarrage du service trop long.");
+    }
+
+    private static void AttendreArret(CloseServiceHandleSafeHandle service)
+    {
+        var limite = TimeProvider.System.GetUtcNow().AddSeconds(30);
+        while (TimeProvider.System.GetUtcNow() < limite)
+        {
+            var etat = LireStatut(service);
+            if (etat == SERVICE_STATUS_CURRENT_STATE.SERVICE_STOPPED)
+            {
+                return;
+            }
+
+            Thread.Sleep(200);
+        }
     }
 
     private static SERVICE_STATUS_CURRENT_STATE LireStatut(CloseServiceHandleSafeHandle service)

@@ -4,10 +4,14 @@ namespace Vigie.App.Presentation;
 
 public sealed class RubriqueSqueletteVueModele
 {
-    public RubriqueSqueletteVueModele(string cleTitre, string cleMessage, string? cleBoutonPlein = null)
+    public RubriqueSqueletteVueModele(
+        string cleTitre,
+        string cleMessage,
+        string? cleBoutonPlein = null,
+        string? messageComplet = null)
     {
         Titre = Textes.Lire(cleTitre);
-        Message = Textes.Lire(cleMessage);
+        Message = messageComplet ?? Textes.Lire(cleMessage);
         if (cleBoutonPlein is not null)
         {
             LibelleBoutonPlein = Textes.Lire(cleBoutonPlein);

@@ -67,6 +67,7 @@ public sealed class MoteurDesinstallation
         }
 
         _service.Arreter();
+        FermetureProgrammesVigie.DemanderFermeture();
         _service.Supprimer();
         _icone.Retirer();
         _raccourci.Retirer();
@@ -79,7 +80,10 @@ public sealed class MoteurDesinstallation
         _magasinCles.SupprimerCle(AutoriteCabinet.NomConteneurPoste);
 
         SupprimerDossier(demande.RacineDonnees);
-        SupprimerDossier(demande.DossierProgramme);
+        if (demande.SupprimerDossierProgrammes)
+        {
+            SupprimerDossier(demande.DossierProgramme);
+        }
 
         // Documents\Vigie\Rapports : jamais touché.
         _ = demande.DossierRapports;

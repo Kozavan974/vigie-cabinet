@@ -1,4 +1,5 @@
 using Vigie.Core.Stockage;
+using Vigie.Service.Reseau;
 
 namespace Vigie.Service;
 
@@ -19,6 +20,8 @@ public sealed class CoordinateurService : IDisposable
     private readonly object _verrou = new();
     private CancellationTokenSource? _annulationDelai;
     private Task? _tacheDelai;
+    private IGestionnairePareFeu? _pareFeu;
+    private FenetreAppairageService? _fenetreAppairage;
     private bool _demarre;
     private bool _dispose;
 
@@ -78,6 +81,7 @@ public sealed class CoordinateurService : IDisposable
                 VeilleModerne
                     ? "Veille moderne detectee."
                     : "Veille moderne non detectee.");
+            RestaurerFenetreAppairage();
             DemarrerDelai();
         }
         catch (Exception)
@@ -122,6 +126,33 @@ public sealed class CoordinateurService : IDisposable
         _dispose = true;
         _annulationDelai?.Cancel();
         _annulationDelai?.Dispose();
+        try
+        {
+            _pareFeu?.RetirerRegleAppairage();
+        }
+        catch (Exception)
+        {
+            Magasin?.Journal.Noter("Regle d'appairage non retiree a l'arret.");
+        }
+    }
+
+    private void RestaurerFenetreAppairage()
+    {
+        if (Magasin is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _pareFeu = new GestionnairePareFeuWindows();
+            _fenetreAppairage = new FenetreAppairageService(Magasin, _pareFeu, _horloge);
+            _fenetreAppairage.RestaurerApresDemarrage();
+        }
+        catch (Exception)
+        {
+            Magasin.Journal.Noter("Restauration de la fenetre d'appairage incomplete.");
+        }
     }
 
     private void NoterDemarrage()

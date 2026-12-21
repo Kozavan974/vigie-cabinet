@@ -12,6 +12,7 @@ internal sealed class CheminsStockage
         Copies = Path.Combine(Racine, "copies");
         Journaux = Path.Combine(Racine, "journaux");
         Secrets = Path.Combine(Racine, "secrets");
+        Autorite = Path.Combine(Racine, "autorite");
         Registre = Path.Combine(Racine, "rapports-registre.json");
     }
 
@@ -29,6 +30,8 @@ internal sealed class CheminsStockage
 
     public string Secrets { get; }
 
+    public string Autorite { get; }
+
     public string Registre { get; }
 
     public static string RacineParDefaut { get; } = Path.Combine(
@@ -43,6 +46,7 @@ internal sealed class CheminsStockage
         Directory.CreateDirectory(Copies);
         Directory.CreateDirectory(Journaux);
         Directory.CreateDirectory(Secrets);
+        Directory.CreateDirectory(Autorite);
     }
 
     public string ResultatsDuPoste(string nomPoste) =>

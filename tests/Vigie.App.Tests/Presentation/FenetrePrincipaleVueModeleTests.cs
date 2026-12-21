@@ -1,5 +1,6 @@
 using Vigie.App.Presentation;
 using Vigie.App.Services;
+using Vigie.Core;
 using Vigie.Texts;
 
 namespace Vigie.App.Tests.Presentation;
@@ -131,6 +132,30 @@ public sealed class FenetrePrincipaleVueModeleTests
         Assert.False(modele.ServiceAbsent);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_propos_affiche_la_version_sans_jargon(bool estVersionDeTest)
+    {
+        var identite = new IdentiteEssai("0.2.0-essai", estVersionDeTest);
+        var modele = new FenetrePrincipaleVueModele(
+            new LecteurFactice(new EtatLocalLu { ServiceJoignable = true, NomPoste = "Cabinet" }),
+            identite);
+
+        Assert.Contains("Version 0.2.0-essai", modele.APropos.Message, StringComparison.Ordinal);
+        Assert.Contains(Textes.Lire("a_propos.editeur"), modele.APropos.Message, StringComparison.Ordinal);
+        Assert.Contains(Textes.Lire("commun.avertissement"), modele.APropos.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("0.1.0", modele.APropos.Message, StringComparison.Ordinal);
+        if (estVersionDeTest)
+        {
+            Assert.Contains(Textes.Lire("verif.version_test"), modele.APropos.Message, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.DoesNotContain(Textes.Lire("verif.version_test"), modele.APropos.Message, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void Toutes_les_cles_texts_utilisees_existent()
     {
@@ -144,5 +169,12 @@ public sealed class FenetrePrincipaleVueModeleTests
     private sealed class LecteurFactice(EtatLocalLu etat) : ILecteurEtatLocal
     {
         public EtatLocalLu Lire() => etat;
+    }
+
+    private sealed class IdentiteEssai(string version, bool estVersionDeTest) : IIdentiteFabricationVigie
+    {
+        public string Version { get; } = version;
+
+        public bool EstVersionDeTest { get; } = estVersionDeTest;
     }
 }

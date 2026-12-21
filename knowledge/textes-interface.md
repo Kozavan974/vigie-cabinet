@@ -484,6 +484,7 @@ Méthode : `knowledge/controles-lot-b.md`.
 | `aide.squelette` | L'aide et la recherche s'afficheront ici. |
 | `parametres.squelette` | Les réglages de ce poste et du cabinet s'afficheront ici. |
 | `a_propos.squelette` | La version de Vigie et les informations sur le projet s'afficheront ici. |
+| `a_propos.version` | Version {0} |
 | `sauvegarde.acces_distant` | La sauvegarde se fait au cabinet : Vigie ne peut pas la voir d'ici. (première ligne de l'Accueil du poste en accès distant) |
 | `bpr14.essai.reglage` | Essai des comptes Windows sans mot de passe |
 | `bpr14.essai.explication` | Une fois par semaine, Vigie essaie d'ouvrir chaque compte de ce poste avec un mot de passe vide, sans jamais ouvrir de session. Un antivirus d'entreprise peut prendre cet essai pour une attaque : prévenez d'abord votre prestataire s'il surveille vos postes. Désactivé par défaut. |

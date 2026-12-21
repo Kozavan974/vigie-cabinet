@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/vigie-cabinet/vigie/knowledge/schema.json",
+  "$id": "https://github.com/Kozavan974/vigie-cabinet/knowledge/schema.json",
   "title": "Fichier publié des pannes connues de Vigie (pannes-connues.json)",
   "description": "Données seulement, jamais de code. Cahier des charges, sections 10 et 11. Le fichier publié ne dépasse pas 2 Mo. knowledge/manuel.json se valide contre #/$defs/manuel.",
   "type": "object",

@@ -187,6 +187,9 @@
   <data name="a_propos.squelette" xml:space="preserve">
     <value>La version de Vigie et les informations sur le projet s'afficheront ici.</value>
   </data>
+  <data name="a_propos.version" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
   <data name="verif.titre_ok" xml:space="preserve">
     <value>Installation vérifiée.</value>
   </data>

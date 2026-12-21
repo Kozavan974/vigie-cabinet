@@ -12,10 +12,10 @@ Les écrans (avertissement, rôle, nom du cabinet, code, vérification) sont ceu
 dotnet publish src/Vigie.Service/Vigie.Service.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -o artifacts/publish/win-x64
 dotnet publish src/Vigie.Tray/Vigie.Tray.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -o artifacts/publish/win-x64
 dotnet publish src/Vigie.App/Vigie.App.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -o artifacts/publish/win-x64
-ISCC /DARCH=x64 /DPubDir=..\artifacts\publish\win-x64 installer\vigie.iss
+ISCC /DARCH=x64 /DPubDir=..\artifacts\publish\win-x64 /DAppVersion=0.1.0 /DAppVersionNumeric=0.1.0.0 installer\vigie.iss
 ```
 
-Même suite pour `win-arm64`.
+Même suite pour `win-arm64`. `AppVersion` est la chaîne affichée (y compris un suffixe `-alpha.1`). `AppVersionNumeric` est le numéro `X.Y.Z.0` exigé par Inno Setup. Sans ces paramètres, l’installateur reprend `0.1.0` et `0.1.0.0`.
 
 Droits d’administrateur exigés (`PrivilegesRequired=admin`). Un identifiant d’application stable (`AppId`) permet la mise à jour sans doublon.
 

@@ -4,13 +4,16 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   fabrication:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
 
@@ -59,6 +62,9 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
+      - name: Compilation version signee (indicateur false)
+        run: dotnet build src/Vigie.Core/Vigie.Core.csproj -c Release -r win-x64 --no-restore -p:VigieEstVersionDeTest=false
+
       - name: Tests
         run: dotnet test Vigie.slnx -c Release --no-restore
 
@@ -92,25 +98,45 @@ jobs:
         shell: pwsh
         run: |
           $iscc = @(
-            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-            "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
             "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
-            "$env:ProgramFiles\Inno Setup 7\ISCC.exe"
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
           ) | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $iscc) {
-            Write-Host "Inno Setup absent : compilation de l'installateur ignoree."
-            exit 0
+            Write-Host "Inno Setup absent de l'image : installation de la version 7.1.1 epinglee."
+            $installeur = Join-Path $env:RUNNER_TEMP 'innosetup-7.1.1-x64.exe'
+            Invoke-WebRequest -Uri 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe' -OutFile $installeur
+            $empreinte = (Get-FileHash -Path $installeur -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($empreinte -ne '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0') {
+              Write-Error "Empreinte Inno Setup inattendue : $empreinte"
+              exit 1
+            }
+            $signature = Get-AuthenticodeSignature -FilePath $installeur
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Pyrsys B\.V\.') {
+              Write-Error "Signature Inno Setup refusee."
+              exit 1
+            }
+            Start-Process -FilePath $installeur -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait
+            $iscc = @(
+              "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
+              "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe"
+            ) | Where-Object { Test-Path $_ } | Select-Object -First 1
           }
-          & $iscc /DARCH=x64 /DPubDir=..\artifacts\publish\win-x64 installer\vigie.iss
+          if (-not $iscc) {
+            Write-Error "ISCC.exe introuvable apres verification."
+            exit 1
+          }
+          & $iscc /DARCH=x64 /DPubDir=..\artifacts\publish\win-x64 /DAppVersion=0.1.0 /DAppVersionNumeric=0.1.0.0 installer\vigie.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $iscc /DARCH=arm64 /DPubDir=..\artifacts\publish\win-arm64 installer\vigie.iss
+          & $iscc /DARCH=arm64 /DPubDir=..\artifacts\publish\win-arm64 /DAppVersion=0.1.0 /DAppVersionNumeric=0.1.0.0 installer\vigie.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Inventaire des paquets
         shell: pwsh
         run: dotnet list Vigie.slnx package --include-transitive | Out-File -FilePath inventaire-paquets.txt -Encoding utf8
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: inventaire-paquets
           path: inventaire-paquets.txt

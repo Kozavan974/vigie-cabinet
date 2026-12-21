@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Vigie.App.Services;
+using Vigie.Core;
 using Vigie.Texts;
 
 namespace Vigie.App.Presentation;
@@ -16,8 +18,13 @@ public sealed class FenetrePrincipaleVueModele : INotifyPropertyChanged
     private string _messageServeurInjoignable = "";
     private bool _serveurInjoignable;
 
-    public FenetrePrincipaleVueModele(ILecteurEtatLocal lecteur)
+    private readonly IIdentiteFabricationVigie _identite;
+
+    public FenetrePrincipaleVueModele(
+        ILecteurEtatLocal lecteur,
+        IIdentiteFabricationVigie? identite = null)
     {
+        _identite = identite ?? IdentiteFabricationVigie.Production;
         Navigation =
         [
             new ElementNavigation(RubriqueId.Accueil, "rubrique.accueil"),
@@ -190,7 +197,13 @@ public sealed class FenetrePrincipaleVueModele : INotifyPropertyChanged
         "diagnostic.squelette",
         "aide.squelette",
         "parametres.squelette",
-        "a_propos.squelette",
+        "a_propos.version",
+        "a_propos.editeur",
+        "a_propos.contact",
+        "a_propos.depot",
+        "commun.independance",
+        "commun.avertissement",
+        "verif.version_test",
     ];
 
     public void Selectionner(RubriqueId rubrique)
@@ -237,17 +250,28 @@ public sealed class FenetrePrincipaleVueModele : INotifyPropertyChanged
         Parametres = new RubriqueSqueletteVueModele("rubrique.parametres", "parametres.squelette");
         APropos = new RubriqueSqueletteVueModele(
             "rubrique.a_propos",
-            "a_propos.squelette",
-            messageComplet: Textes.Lire("a_propos.squelette")
-                + Environment.NewLine
-                + Textes.Lire("a_propos.editeur")
-                + Environment.NewLine
-                + Textes.Lire("a_propos.contact")
-                + Environment.NewLine
-                + Textes.Lire("a_propos.depot")
-                + Environment.NewLine
-                + Textes.Lire("commun.independance"));
+            "a_propos.version",
+            messageComplet: ConstruireMessageAPropos());
         Postes = new PostesCabinetVueModele(etat);
+    }
+
+    private string ConstruireMessageAPropos()
+    {
+        var lignes = new List<string>
+        {
+            string.Format(CultureInfo.CurrentCulture, Textes.Lire("a_propos.version"), _identite.Version),
+        };
+        if (_identite.EstVersionDeTest)
+        {
+            lignes.Add(Textes.Lire("verif.version_test"));
+        }
+
+        lignes.Add(Textes.Lire("a_propos.editeur"));
+        lignes.Add(Textes.Lire("a_propos.contact"));
+        lignes.Add(Textes.Lire("a_propos.depot"));
+        lignes.Add(Textes.Lire("commun.independance"));
+        lignes.Add(Textes.Lire("commun.avertissement"));
+        return string.Join(Environment.NewLine, lignes);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

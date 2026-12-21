@@ -47,6 +47,7 @@ public sealed class FenetreInstallationVueModeleTests
         var modele = new FenetrePrincipaleVueModele(new LecteurEssai());
         Assert.Contains(Textes.Lire("commun.independance"), modele.APropos.Message, StringComparison.Ordinal);
         Assert.Contains("Dr L. Cruanes", modele.APropos.Message, StringComparison.Ordinal);
+        Assert.Contains(Vigie.Core.Canal.VersionVigie.Courante, modele.APropos.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("KQ-", modele.TitreFenetre, StringComparison.Ordinal);
     }
 

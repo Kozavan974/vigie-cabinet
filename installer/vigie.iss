@@ -1,7 +1,8 @@
 ; Installateur Vigie — un exe par architecture.
 ; Compiler :
-;   ISCC /DARCH=x64 /DPubDir=..\artifacts\publish\win-x64 installer\vigie.iss
-;   ISCC /DARCH=arm64 /DPubDir=..\artifacts\publish\win-arm64 installer\vigie.iss
+;   ISCC /DARCH=x64 /DPubDir=..\artifacts\publish\win-x64 /DAppVersion=0.1.0 /DAppVersionNumeric=0.1.0.0 installer\vigie.iss
+;   ISCC /DARCH=arm64 /DPubDir=..\artifacts\publish\win-arm64 /DAppVersion=0.1.0 /DAppVersionNumeric=0.1.0.0 installer\vigie.iss
+; Pré-version : /DAppVersion=0.1.0-alpha.1 /DAppVersionNumeric=0.1.0.0
 
 #ifndef ARCH
   #define ARCH "x64"
@@ -15,7 +16,13 @@
 #endif
 
 #define MyAppName "Vigie"
-#define MyAppVersion "0.1.0"
+#ifndef AppVersion
+  #define AppVersion "0.1.0"
+#endif
+#ifndef AppVersionNumeric
+  #define AppVersionNumeric "0.1.0.0"
+#endif
+#define MyAppVersion AppVersion
 #define MyAppPublisher "Dr L. Cruanes"
 #define MyAppContact "laurent.cruanes@gmail.com"
 #define MyAppURL "https://github.com/Kozavan974/vigie-cabinet"
@@ -24,6 +31,8 @@
 AppId={{B4E8C1A2-7D93-4F10-A6B5-2C9E8D4F1A70}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+VersionInfoVersion={#AppVersionNumeric}
+VersionInfoProductVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}

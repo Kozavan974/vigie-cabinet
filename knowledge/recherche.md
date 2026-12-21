@@ -71,5 +71,5 @@ ouvre au choix le formulaire GitHub ou un e-mail préparé à l'adresse dédiée
 ## 8. Adresses
 
 Vigie n'ouvre que des adresses https des domaines autorisés par le code (section 16, règle 4).
-Le schéma les vérifie aussi. Adresses du projet : `github.com/vigie-cabinet` (dépôt) et
-`vigie-cabinet.github.io` (page de téléchargement), décidées le 12 décembre 2026.
+Le schéma les vérifie aussi. Adresses du projet : `github.com/Kozavan974/vigie-cabinet` (dépôt) et
+`vigie-cabinet.github.io` (page de téléchargement).

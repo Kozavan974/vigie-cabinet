@@ -519,7 +519,7 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             CheminService = Path.Combine(programme, "Vigie.Service.exe"),
             CheminTray = Path.Combine(programme, "Vigie.Tray.exe"),
             CheminApp = Path.Combine(programme, "Vigie.App.exe"),
-            EstVersionDeTest = true,
+            EstVersionDeTest = IdentiteFabricationVigie.Production.EstVersionDeTest,
         };
         var resultat = _fabrique.Installation.Executer(demande);
         AfficherVerification(resultat);

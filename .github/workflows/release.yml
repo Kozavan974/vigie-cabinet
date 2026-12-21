@@ -1,0 +1,425 @@
+# Publication d'une version de Vigie.
+# Actions epinglees par SHA de commit (tags officiels verifies le 21 decembre 2026) :
+#   actions/checkout v7.0.1
+#   actions/setup-dotnet v6.1.0
+#   actions/upload-artifact v7.0.2
+#   actions/download-artifact v8.0.2
+#   signpath/github-action-submit-signing-request v3.3
+# Node 20 a ete retire des runners GitHub le 23 septembre 2026 ; ces actions ciblent Node 24.
+#
+# SignPath (desactive tant que les secrets et variables ne sont pas configures) :
+#   secret  SIGNPATH_API_TOKEN
+#   vars    SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG,
+#           SIGNPATH_SIGNING_POLICY_SLUG
+#           SIGNPATH_ARTIFACT_BINAIRES, SIGNPATH_ARTIFACT_INSTALLATEURS (optionnels)
+# Enchainement : publier les binaires -> signer Vigie*.exe et Vigie*.dll
+#   -> Inno Setup -> signer les deux installateurs -> SBOM et SHA256SUMS.
+# Deux demandes de signature s'enchainent : chacune peut exiger une approbation
+# manuelle dans SignPath avant que le workflow continue (attente jusqu'a 4 h,
+# dans la limite d'un travail GitHub heberge de 6 h).
+# Ne jamais simuler une signature. Ne jamais ecrire de secret dans le depot.
+
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version SemVer sans le prefixe v (ex. 0.1.0 ou 0.1.0-alpha.1)
+        required: true
+        default: '0.1.0'
+      est_version_de_test:
+        description: Version d'essai non signee (defaut vrai tant que SignPath n'est pas actif)
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  fabrication:
+    runs-on: windows-latest
+    timeout-minutes: 360
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.identite.outputs.version }}
+      tag: ${{ steps.identite.outputs.tag }}
+      version_numeric: ${{ steps.identite.outputs.version_numeric }}
+      est_version_de_test: ${{ steps.identite.outputs.est_version_de_test }}
+      prerelease: ${{ steps.identite.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Determiner la version et le garde-fou SignPath
+        id: identite
+        shell: pwsh
+        env:
+          EVENEMENT: ${{ github.event_name }}
+          TAG_POUSSE: ${{ github.ref_name }}
+          VERSION_SAISIE: ${{ inputs.version }}
+          TEST_SAISI: ${{ inputs.est_version_de_test }}
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_SIGNING_POLICY_SLUG: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          TEST_DEPOT: ${{ vars.VIGIE_EST_VERSION_DE_TEST }}
+        run: |
+          if ($env:EVENEMENT -eq 'workflow_dispatch') {
+            $version = $env:VERSION_SAISIE.Trim()
+            if ($version.StartsWith('v')) { $version = $version.Substring(1) }
+            $estTest = $env:TEST_SAISI -eq 'true'
+          } else {
+            $tagPousse = $env:TAG_POUSSE
+            if (-not $tagPousse.StartsWith('v')) {
+              Write-Error "Le tag doit commencer par v."
+              exit 1
+            }
+            $version = $tagPousse.Substring(1)
+            $estTest = $env:TEST_DEPOT -ne 'false'
+          }
+
+          if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') {
+            Write-Error "Version refusee : $version"
+            exit 1
+          }
+
+          $numerique = (($version -split '-', 2)[0]) + '.0'
+          $signpathPret = -not [string]::IsNullOrWhiteSpace($env:SIGNPATH_API_TOKEN) `
+            -and -not [string]::IsNullOrWhiteSpace($env:SIGNPATH_ORGANIZATION_ID) `
+            -and -not [string]::IsNullOrWhiteSpace($env:SIGNPATH_PROJECT_SLUG) `
+            -and -not [string]::IsNullOrWhiteSpace($env:SIGNPATH_SIGNING_POLICY_SLUG)
+
+          if (-not $estTest -and -not $signpathPret) {
+            Write-Error "Une version publique signee (est_version_de_test=false) exige les secrets et variables SignPath. Aucun binaire non signe ne sera marque comme version publique."
+            exit 1
+          }
+
+          $suffixe = $version -match '-(alpha|beta|rc)'
+          $prerelease = $suffixe -or $estTest
+          $tag = "v$version"
+
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version_numeric=$numerique" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "est_version_de_test=$($estTest.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "prerelease=$($prerelease.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "SIGNPATH_ACTIF=$($signpathPret.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "VIGIE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "VIGIE_VERSION_NUMERIC=$numerique" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "VIGIE_TEST=$($estTest.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Restauration verrouillee
+        run: dotnet restore Vigie.slnx --locked-mode
+
+      - name: Compilation win-x64
+        shell: pwsh
+        run: |
+          $projets = @(
+            'src/Vigie.Texts/Vigie.Texts.csproj',
+            'src/Vigie.Core/Vigie.Core.csproj',
+            'src/Vigie.Checks/Vigie.Checks.csproj',
+            'src/Vigie.Actions/Vigie.Actions.csproj',
+            'src/Vigie.Service/Vigie.Service.csproj',
+            'src/Vigie.Tray/Vigie.Tray.csproj',
+            'src/Vigie.App/Vigie.App.csproj',
+            'tools/Vigie.Releve/Vigie.Releve.csproj',
+            'tests/Vigie.Core.Tests/Vigie.Core.Tests.csproj',
+            'tests/Vigie.Service.Tests/Vigie.Service.Tests.csproj',
+            'tests/Vigie.App.Tests/Vigie.App.Tests.csproj'
+          )
+          foreach ($projet in $projets) {
+            dotnet build $projet -c Release -r win-x64 --no-restore -p:Version=$env:VIGIE_VERSION -p:VigieEstVersionDeTest=$env:VIGIE_TEST
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Compilation win-arm64
+        shell: pwsh
+        run: |
+          $projets = @(
+            'src/Vigie.Texts/Vigie.Texts.csproj',
+            'src/Vigie.Core/Vigie.Core.csproj',
+            'src/Vigie.Checks/Vigie.Checks.csproj',
+            'src/Vigie.Actions/Vigie.Actions.csproj',
+            'src/Vigie.Service/Vigie.Service.csproj',
+            'src/Vigie.Tray/Vigie.Tray.csproj',
+            'src/Vigie.App/Vigie.App.csproj',
+            'tools/Vigie.Releve/Vigie.Releve.csproj',
+            'tests/Vigie.Core.Tests/Vigie.Core.Tests.csproj',
+            'tests/Vigie.Service.Tests/Vigie.Service.Tests.csproj',
+            'tests/Vigie.App.Tests/Vigie.App.Tests.csproj'
+          )
+          foreach ($projet in $projets) {
+            dotnet build $projet -c Release -r win-arm64 --no-restore -p:Version=$env:VIGIE_VERSION -p:VigieEstVersionDeTest=$env:VIGIE_TEST
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Tests
+        run: dotnet test Vigie.slnx -c Release --no-restore -p:Version=$env:VIGIE_VERSION -p:VigieEstVersionDeTest=$env:VIGIE_TEST
+
+      - name: Publication autonome win-x64
+        shell: pwsh
+        run: |
+          $sortie = 'artifacts/publish/win-x64'
+          foreach ($projet in @(
+            'src/Vigie.Service/Vigie.Service.csproj',
+            'src/Vigie.Tray/Vigie.Tray.csproj',
+            'src/Vigie.App/Vigie.App.csproj'
+          )) {
+            dotnet publish $projet -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -o $sortie --no-restore -p:Version=$env:VIGIE_VERSION -p:VigieEstVersionDeTest=$env:VIGIE_TEST
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Publication autonome win-arm64
+        shell: pwsh
+        run: |
+          $sortie = 'artifacts/publish/win-arm64'
+          foreach ($projet in @(
+            'src/Vigie.Service/Vigie.Service.csproj',
+            'src/Vigie.Tray/Vigie.Tray.csproj',
+            'src/Vigie.App/Vigie.App.csproj'
+          )) {
+            dotnet publish $projet -c Release -r win-arm64 --self-contained true -p:PublishReadyToRun=true -o $sortie --no-restore -p:Version=$env:VIGIE_VERSION -p:VigieEstVersionDeTest=$env:VIGIE_TEST
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Artefact labo Vigie.Releve win-x64
+        shell: pwsh
+        run: |
+          $sortie = 'artifacts/labo/Vigie.Releve-win-x64'
+          dotnet publish tools/Vigie.Releve/Vigie.Releve.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -o $sortie --no-restore -p:Version=$env:VIGIE_VERSION -p:VigieEstVersionDeTest=$env:VIGIE_TEST
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Test-Path 'artifacts/publish/win-x64/Vigie.Releve.exe') {
+            Write-Error "Vigie.Releve ne doit pas entrer dans le dossier de l'installateur."
+            exit 1
+          }
+
+      - name: Preparer les binaires Vigie a signer
+        if: env.SIGNPATH_ACTIF == 'true'
+        shell: pwsh
+        run: |
+          $cible = 'artifacts/signature/binaires'
+          New-Item -ItemType Directory -Force -Path $cible | Out-Null
+          foreach ($arch in @('win-x64', 'win-arm64')) {
+            $source = "artifacts/publish/$arch"
+            $dest = Join-Path $cible $arch
+            New-Item -ItemType Directory -Force -Path $dest | Out-Null
+            Get-ChildItem -Path $source -File | Where-Object {
+              $_.Name -like 'Vigie*.exe' -or $_.Name -like 'Vigie*.dll'
+            } | Copy-Item -Destination $dest
+          }
+
+      - name: Deposer les binaires non signes
+        id: deposer-binaires
+        if: env.SIGNPATH_ACTIF == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vigie-binaires-non-signes
+          path: artifacts/signature/binaires
+          if-no-files-found: error
+
+      - name: Signer les binaires Vigie (SignPath)
+        if: env.SIGNPATH_ACTIF == 'true'
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_BINAIRES }}
+          github-artifact-id: ${{ steps.deposer-binaires.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 14400
+          output-artifact-directory: artifacts/signature/binaires-signes
+
+      - name: Remettre les binaires signes
+        if: env.SIGNPATH_ACTIF == 'true'
+        shell: pwsh
+        run: |
+          foreach ($arch in @('win-x64', 'win-arm64')) {
+            $source = "artifacts/signature/binaires-signes/$arch"
+            if (-not (Test-Path $source)) {
+              $source = 'artifacts/signature/binaires-signes'
+            }
+            Get-ChildItem -Path $source -File -Recurse | Where-Object {
+              $_.Name -like 'Vigie*.exe' -or $_.Name -like 'Vigie*.dll'
+            } | ForEach-Object {
+              Copy-Item -Path $_.FullName -Destination (Join-Path "artifacts/publish/$arch" $_.Name) -Force
+            }
+          }
+
+      - name: Installer Inno Setup 7.1.1
+        shell: pwsh
+        run: |
+          $installeur = Join-Path $env:RUNNER_TEMP 'innosetup-7.1.1-x64.exe'
+          Invoke-WebRequest -Uri 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe' -OutFile $installeur
+          $empreinte = (Get-FileHash -Path $installeur -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($empreinte -ne '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0') {
+            Write-Error "Empreinte Inno Setup inattendue : $empreinte"
+            exit 1
+          }
+          $signature = Get-AuthenticodeSignature -FilePath $installeur
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Pyrsys B\.V\.') {
+            Write-Error "Signature Inno Setup refusee."
+            exit 1
+          }
+          Start-Process -FilePath $installeur -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait
+          $iscc = @(
+            "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
+            "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            Write-Error "ISCC.exe introuvable apres installation d'Inno Setup 7.1.1."
+            exit 1
+          }
+          "ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Compiler les installateurs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts/installateur | Out-Null
+          & $env:ISCC /DARCH=x64 /DPubDir=..\artifacts\publish\win-x64 /DAppVersion=$env:VIGIE_VERSION /DAppVersionNumeric=$env:VIGIE_VERSION_NUMERIC installer\vigie.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:ISCC /DARCH=arm64 /DPubDir=..\artifacts\publish\win-arm64 /DAppVersion=$env:VIGIE_VERSION /DAppVersionNumeric=$env:VIGIE_VERSION_NUMERIC installer\vigie.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Deposer les installateurs non signes
+        id: deposer-installateurs
+        if: env.SIGNPATH_ACTIF == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vigie-installateurs-non-signes
+          path: artifacts/installateur/*.exe
+          if-no-files-found: error
+
+      - name: Signer les installateurs (SignPath)
+        if: env.SIGNPATH_ACTIF == 'true'
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_INSTALLATEURS }}
+          github-artifact-id: ${{ steps.deposer-installateurs.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 14400
+          output-artifact-directory: artifacts/installateur
+
+      - name: SBOM CycloneDX du produit
+        shell: pwsh
+        run: |
+          # Perimetre : projets sous src/ uniquement (Vigie.slnx inclut tools/ et tests/).
+          # CycloneDX 6.3.2 sait lire .slnx ; on construit une solution temporaire du produit.
+          dotnet tool install --global CycloneDX --version 6.3.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $solution = Join-Path (Get-Location) 'VigieProduit.slnx'
+          @"
+          <Solution>
+            <Project Path="src/Vigie.Actions/Vigie.Actions.csproj" />
+            <Project Path="src/Vigie.App/Vigie.App.csproj" />
+            <Project Path="src/Vigie.Checks/Vigie.Checks.csproj" />
+            <Project Path="src/Vigie.Core/Vigie.Core.csproj" />
+            <Project Path="src/Vigie.Service/Vigie.Service.csproj" />
+            <Project Path="src/Vigie.Texts/Vigie.Texts.csproj" />
+            <Project Path="src/Vigie.Tray/Vigie.Tray.csproj" />
+          </Solution>
+          "@ | Set-Content -Path $solution -Encoding utf8
+          New-Item -ItemType Directory -Force -Path artifacts/publication | Out-Null
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          dotnet-CycloneDX $solution -o artifacts/publication -fn "vigie-$($env:VIGIE_VERSION).cdx.json" -F Json --exclude-test-projects -dpr -sn Vigie -sv $env:VIGIE_VERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Assembler les artefacts et SHA256SUMS
+        shell: pwsh
+        run: |
+          $pub = 'artifacts/publication'
+          New-Item -ItemType Directory -Force -Path $pub | Out-Null
+          Copy-Item "artifacts/installateur/Vigie-$($env:VIGIE_VERSION)-win-x64.exe" $pub
+          Copy-Item "artifacts/installateur/Vigie-$($env:VIGIE_VERSION)-win-arm64.exe" $pub
+          $zip = Join-Path $pub "Vigie.Releve-$($env:VIGIE_VERSION)-win-x64.zip"
+          if (Test-Path $zip) { Remove-Item $zip }
+          Compress-Archive -Path 'artifacts/labo/Vigie.Releve-win-x64/*' -DestinationPath $zip
+          $lignes = Get-ChildItem -Path $pub -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | Sort-Object Name | ForEach-Object {
+            $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          }
+          $somme = Join-Path $pub 'SHA256SUMS.txt'
+          $contenuSomme = (($lignes | ForEach-Object { $_ }) -join "`n") + "`n"
+          $ascii = New-Object System.Text.UTF8Encoding $false
+          [System.IO.File]::WriteAllText($somme, $contenuSomme, $ascii)
+
+          $notes = @"
+          Vigie $($env:VIGIE_VERSION)
+
+          Cette publication est un brouillon. Relisez les fichiers avant de la rendre publique.
+
+          Version d'essai non signee : n'installez ces fichiers que sur un poste ou le controle intelligent des applications de Windows est deja desactive (laboratoire, cabinet pilote). On ne demande jamais de desactiver une protection de Windows pour installer Vigie.
+
+          Fichiers : installateurs x64 et ARM64, outil de laboratoire Vigie.Releve (hors installateur), liste des composants (SBOM) et empreintes SHA-256.
+          "@
+          if ($env:VIGIE_TEST -ne 'true') {
+            $notes = @"
+          Vigie $($env:VIGIE_VERSION)
+
+          Cette publication est un brouillon. Relisez les fichiers et la signature avant de la rendre publique.
+
+          Fichiers : installateurs x64 et ARM64, outil de laboratoire Vigie.Releve (hors installateur), liste des composants (SBOM) et empreintes SHA-256.
+          "@
+          }
+          $notes | Set-Content -Path (Join-Path $pub 'NOTES-VERSION.txt') -Encoding utf8
+
+      - name: Conserver les artefacts de publication
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vigie-publication
+          path: artifacts/publication
+          if-no-files-found: error
+
+  brouillon:
+    needs: fabrication
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vigie-publication
+          path: publication
+
+      - name: Creer le brouillon de Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.fabrication.outputs.tag }}
+          VERSION: ${{ needs.fabrication.outputs.version }}
+          PRERELEASE: ${{ needs.fabrication.outputs.prerelease }}
+        run: |
+          $args = @(
+            'release', 'create', $env:TAG,
+            '--draft',
+            '--title', "Vigie $env:VERSION",
+            '--notes-file', 'publication/NOTES-VERSION.txt',
+            'publication/Vigie-' + $env:VERSION + '-win-x64.exe',
+            'publication/Vigie-' + $env:VERSION + '-win-arm64.exe',
+            'publication/Vigie.Releve-' + $env:VERSION + '-win-x64.zip',
+            'publication/vigie-' + $env:VERSION + '.cdx.json',
+            'publication/SHA256SUMS.txt'
+          )
+          if ($env:PRERELEASE -eq 'true') {
+            $args += '--prerelease'
+          }
+          gh @args
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -1,3 +1,4 @@
+using Vigie.Core;
 using Vigie.Core.Securite;
 using Vigie.Core.Stockage;
 using Vigie.Service.Reseau;
@@ -61,7 +62,7 @@ public sealed class FabriqueInstallation
                 icone,
                 canal,
                 TimeProvider.System,
-                estVersionDeTest: true,
+                IdentiteFabricationVigie.Production.EstVersionDeTest,
                 dossierProgramme,
                 magasin.Racine));
 

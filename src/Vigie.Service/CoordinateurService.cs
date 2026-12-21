@@ -1,4 +1,5 @@
 using System.Security.Cryptography.X509Certificates;
+using Vigie.Core;
 using Vigie.Core.Budget;
 using Vigie.Core.Securite;
 using Vigie.Core.Stockage;
@@ -397,7 +398,7 @@ public sealed class CoordinateurService : IDisposable
             new InscriptionIconeSessionWindows(),
             new SondeCanalNomme(),
             _horloge,
-            estVersionDeTest: true,
+            IdentiteFabricationVigie.Production.EstVersionDeTest,
             LimitesInstallation.DossierProgrammeParDefaut,
             _racine);
     }

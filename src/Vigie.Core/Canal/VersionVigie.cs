@@ -1,9 +1,9 @@
 namespace Vigie.Core.Canal;
 
 /// <summary>
-/// Version affichée dans <c>etat.lire.reponse</c>, alignée sur l’exemple de canal-local.md.
+/// Version lue à l’exécution (fabrication), jamais saisie à la main.
 /// </summary>
 public static class VersionVigie
 {
-    public const string Courante = "0.1.0";
+    public static string Courante => IdentiteFabricationVigie.Production.Version;
 }

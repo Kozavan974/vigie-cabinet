@@ -36,6 +36,12 @@ public sealed class EtatPoste
 
     public PlanReseauEtat PlanReseau { get; set; } = new();
 
+    /// <summary>
+    /// Absent au premier démarrage. Ensuite, <c>arretPropre</c> indique si le
+    /// service s’est arrêté normalement.
+    /// </summary>
+    public ServiceEtat? Service { get; set; }
+
     public static EtatPoste CreerDefaut() => new();
 
     public bool EstValide()
@@ -264,6 +270,11 @@ public sealed class TachesEtat
 public sealed class TacheEtat
 {
     public DateTimeOffset? DerniereReussite { get; set; }
+}
+
+public sealed class ServiceEtat
+{
+    public bool ArretPropre { get; set; }
 }
 
 public sealed class PlanReseauEtat

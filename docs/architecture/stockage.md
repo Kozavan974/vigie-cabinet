@@ -202,7 +202,8 @@ avec une entropie propre à son usage.
   },
   "derniereVersionAlmaproServeur": null,
   "dernierServeurHeureNtp": null,
-  "planReseau": { "appareils": [] }
+  "planReseau": { "appareils": [] },
+  "service": { "arretPropre": false }
 }
 ```
 
@@ -232,6 +233,10 @@ Précisions :
 - `derniereVersionAlmaproServeur` : dernière version connue du serveur, pour ALM-14
   d’un portable hors du cabinet.
 - `dernierServeurHeureNtp` : nom du dernier serveur d’heure non vide vu (TEL-02).
+- `service` : absent au premier démarrage (ce n’est pas un plantage). Ensuite
+  `arretPropre` vaut `false` tant que le service tourne, et `true` après un arrêt
+  ou un arrêt du système notifié. Au démarrage suivant, `arretPropre` à `false`
+  est noté dans l’historique (`service.demarrage`, résultat `echec`).
   Ce n’est pas un secret.
 - `planReseau` :
   `{"appareils":[{"adresseMaterielle":"…","nom":"Imprimante accueil","masque":false,"position":{"x":3,"y":1}}]}`.

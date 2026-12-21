@@ -10,5 +10,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Vigie.Core.Tests/Vigie.Core.Tests.csproj" />
+    <Project Path="tests/Vigie.Service.Tests/Vigie.Service.Tests.csproj" />
   </Folder>
 </Solution>

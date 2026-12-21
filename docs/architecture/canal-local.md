@@ -157,7 +157,14 @@ Demande : `donnees` = `{}`.
   "badge": "aucun",
   "phraseBadge": "accueil.tout_va_bien",
   "serviceJoignable": true,
-  "serveurJoignable": true
+  "serveurJoignable": true,
+  "verificationInstallation": {
+    "ok": true,
+    "horodatage": "2026-12-04T16:42:07+04:00",
+    "points": [
+      { "cle": "verif.veille", "niveau": "enOrdre" }
+    ]
+  }
 }
 ```
 
@@ -167,6 +174,9 @@ cabinet n’est pas encore nommé. `badge` : `aucun`, `surveiller`, `alerte`.
 `posteCabinet`, `posteADistance`, `posteUnique`, `posteAccesDistant`.
 `serveurJoignable` : faux sur un client quand le serveur ne répond plus depuis 90 s ;
 toujours vrai sur le serveur et les postes seuls.
+`verificationInstallation` : dernier résultat de la vérification d’installation
+(`ok`, `horodatage`, `points` avec `cle` de `Vigie.Texts` et `niveau` du schéma).
+`null` tant qu’aucune vérification n’a été faite. Lecture de niveau 1.
 
 #### `postes.lire.reponse`
 

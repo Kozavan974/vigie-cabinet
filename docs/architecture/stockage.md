@@ -204,7 +204,14 @@ avec une entropie propre à son usage.
   "derniereVersionAlmaproServeur": null,
   "dernierServeurHeureNtp": null,
   "planReseau": { "appareils": [] },
-  "service": { "arretPropre": false }
+  "service": { "arretPropre": false },
+  "verificationInstallation": {
+    "ok": true,
+    "horodatage": "2026-12-04T16:42:07+04:00",
+    "points": [
+      { "cle": "verif.veille", "niveau": "enOrdre" }
+    ]
+  }
 }
 ```
 
@@ -242,6 +249,11 @@ Précisions :
   ou un arrêt du système notifié. Au démarrage suivant, `arretPropre` à `false`
   est noté dans l’historique (`service.demarrage`, résultat `echec`).
   Ce n’est pas un secret.
+- `verificationInstallation` : résultat de la dernière vérification d’installation
+  (démarrage du service et une fois par jour). `ok` vrai si aucun point n’est
+  `probleme`. `points[].cle` : clé de `Vigie.Texts`. `points[].niveau` : valeur
+  du schéma (`enOrdre`, `information`, `probleme`, `sansObjet`). Absent tant
+  qu’aucune vérification n’a été faite.
 - `planReseau` :
   `{"appareils":[{"adresseMaterielle":"…","nom":"Imprimante accueil","masque":false,"position":{"x":3,"y":1}}]}`.
   Clé : adresse matérielle. Position en cases de grille. 200 appareils au plus.

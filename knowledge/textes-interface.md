@@ -270,6 +270,7 @@ dossiers protégés, règles de pare-feu, canal nommé) est dans « Détails tec
 | `desinstall.reglages_restent` | Ces réglages faits pour AlmaPro restent en place, car AlmaPro en a besoin : {liste en mots simples}. |
 | `desinstall.serveur` | Ce poste est le serveur du cabinet. Si vous retirez Vigie ici, les autres postes ne seront plus reliés. Il faudra retirer Vigie partout, ou l'installer sur un nouveau serveur et relier à nouveau les postes. |
 | `desinstall.rapports` | Vos rapports restent dans Documents, Vigie, Rapports. |
+| `desinstall.fichiers_origine` | Ces fichiers ont été mis de côté par Vigie. Ils restent ici, accessibles aux seuls administrateurs, pour que votre maintenance puisse les remettre si besoin. |
 
 ## 6. Textes des contrôles du lot A
 

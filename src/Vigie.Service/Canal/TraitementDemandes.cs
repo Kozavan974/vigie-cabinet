@@ -169,6 +169,7 @@ internal static class TraitementDemandes
             ["phraseBadge"] = "accueil.tout_va_bien",
             ["serviceJoignable"] = true,
             ["serveurJoignable"] = serveurJoignable,
+            ["verificationInstallation"] = VerificationInstallationPourCanal(etat),
         });
         return EnveloppeCanal.Reponse(TypesCanal.EtatLireReponse, demande.Id, donnees);
     }
@@ -216,6 +217,26 @@ internal static class TraitementDemandes
             ["postes"] = postes,
         });
         return EnveloppeCanal.Reponse(TypesCanal.PostesLireReponse, demande.Id, donnees);
+    }
+
+    private static object? VerificationInstallationPourCanal(EtatPoste? etat)
+    {
+        var v = etat?.VerificationInstallation;
+        if (v is null)
+        {
+            return null;
+        }
+
+        return new Dictionary<string, object?>
+        {
+            ["ok"] = v.Ok,
+            ["horodatage"] = v.Horodatage is null ? null : FormaterHorodatage(v.Horodatage.Value),
+            ["points"] = v.Points.Select(p => (object)new Dictionary<string, object?>
+            {
+                ["cle"] = p.Cle,
+                ["niveau"] = p.Niveau,
+            }).ToArray(),
+        };
     }
 
     private static string NomPoste(EtatPoste? etat)

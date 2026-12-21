@@ -8,6 +8,15 @@ namespace Vigie.Service.Reseau;
 /// </summary>
 public sealed class GestionnairePareFeuWindows : IGestionnairePareFeu
 {
+    public bool AReglesPermanentes
+    {
+        get
+        {
+            return ReglePresente(LimitesProtocole.NomReglePareFeuTcp)
+                && ReglePresente(LimitesProtocole.NomReglePareFeuUdp);
+        }
+    }
+
     public bool RegleAppairagePresente
     {
         get
@@ -63,6 +72,37 @@ public sealed class GestionnairePareFeuWindows : IGestionnairePareFeu
     {
         SupprimerRegle(LimitesProtocole.NomReglePareFeuAppairage);
         SupprimerRegle(LimitesProtocole.NomReglePareFeuAppairage + " UDP");
+    }
+
+    public void RetirerReglesVigie()
+    {
+        SupprimerRegle(LimitesProtocole.NomReglePareFeuTcp);
+        SupprimerRegle(LimitesProtocole.NomReglePareFeuUdp);
+        RetirerRegleAppairage();
+    }
+
+    private static bool ReglePresente(string nom)
+    {
+        try
+        {
+            dynamic policy = CreerPolicy();
+            dynamic rules = policy.Rules;
+            foreach (dynamic rule in rules)
+            {
+                if (string.Equals((string)rule.Name, nom, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+        }
+        catch (COMException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+
+        return false;
     }
 
     private static void UpsertRegle(string nom, int protocole, string portLocal, string remoteAddresses)

@@ -11,5 +11,9 @@ public interface IGestionnairePareFeu
 
     void RetirerRegleAppairage();
 
+    void RetirerReglesVigie();
+
     bool RegleAppairagePresente { get; }
+
+    bool AReglesPermanentes { get; }
 }

@@ -1,6 +1,7 @@
 using System.Security.Cryptography.X509Certificates;
 using Vigie.Core.Securite;
 using Vigie.Core.Stockage;
+using Vigie.Service.Installation;
 using Vigie.Service.Reseau;
 
 namespace Vigie.Service;
@@ -30,6 +31,9 @@ public sealed class CoordinateurService : IDisposable
     private ServeurTcpCabinet? _serveurTcp;
     private EcouteDecouverte? _ecouteUdp;
     private ClientPresence? _clientPresence;
+    private VerificationInstallation? _verification;
+    private CancellationTokenSource? _annulationVerification;
+    private Task? _tacheVerification;
     private bool _demarre;
     private bool _dispose;
 
@@ -39,7 +43,8 @@ public sealed class CoordinateurService : IDisposable
         TimeSpan delaiTravailLourd,
         ILecteurDemarrage lecteurDemarrage,
         ICapacitesVeille capacitesVeille,
-        ObservateurAlimentation observateur)
+        ObservateurAlimentation observateur,
+        VerificationInstallation? verification = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(racine);
         _racine = racine;
@@ -48,6 +53,7 @@ public sealed class CoordinateurService : IDisposable
         _lecteurDemarrage = lecteurDemarrage;
         _capacitesVeille = capacitesVeille;
         _observateur = observateur;
+        _verification = verification;
     }
 
     public MagasinVigie? Magasin { get; private set; }
@@ -95,6 +101,8 @@ public sealed class CoordinateurService : IDisposable
                     : "Veille moderne non detectee.");
             RestaurerFenetreAppairage();
             DemarrerReseau();
+            ExecuterVerificationInstallation();
+            DemarrerVerificationQuotidienne();
             DemarrerDelai();
         }
         catch (Exception)
@@ -108,6 +116,7 @@ public sealed class CoordinateurService : IDisposable
         lock (_verrou)
         {
             _annulationDelai?.Cancel();
+            _annulationVerification?.Cancel();
             TravailLourdAutorise = false;
         }
 
@@ -139,6 +148,8 @@ public sealed class CoordinateurService : IDisposable
         _dispose = true;
         _annulationDelai?.Cancel();
         _annulationDelai?.Dispose();
+        _annulationVerification?.Cancel();
+        _annulationVerification?.Dispose();
         try
         {
             _clientPresence?.Dispose();
@@ -334,6 +345,77 @@ public sealed class CoordinateurService : IDisposable
         {
             Magasin?.Journal.Noter("Capacite de veille illisible.");
             return false;
+        }
+    }
+
+    private void ExecuterVerificationInstallation()
+    {
+        if (Magasin is null)
+        {
+            return;
+        }
+
+        if (_verification is null
+            && !string.Equals(_racine, MagasinVigie.RacineParDefaut, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        try
+        {
+            _verification ??= CreerVerificationProduction();
+            var resultat = _verification.Executer(Magasin.Etat);
+            _verification.Consigner(Magasin, resultat);
+        }
+        catch (Exception)
+        {
+            Magasin.Journal.Noter("Verification d'installation incomplete.");
+        }
+    }
+
+    private VerificationInstallation CreerVerificationProduction()
+    {
+        return new VerificationInstallation(
+            new GestionnaireServiceWindows(),
+            new GestionnaireAclWindows(),
+            new SignatureProgrammesWindows(),
+            _pareFeu ?? new GestionnairePareFeuWindows(),
+            new SondeEcoutePorts(),
+            new InscriptionIconeSessionWindows(),
+            new SondeCanalNomme(),
+            _horloge,
+            estVersionDeTest: true,
+            LimitesInstallation.DossierProgrammeParDefaut,
+            _racine);
+    }
+
+    private void DemarrerVerificationQuotidienne()
+    {
+        if (_verification is null
+            && !string.Equals(_racine, MagasinVigie.RacineParDefaut, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _annulationVerification = new CancellationTokenSource();
+        _tacheVerification = BoucleVerificationAsync(_annulationVerification.Token);
+    }
+
+    private async Task BoucleVerificationAsync(CancellationToken jeton)
+    {
+        try
+        {
+            while (!jeton.IsCancellationRequested)
+            {
+                await Task.Delay(LimitesInstallation.IntervalleVerification, _horloge, jeton).ConfigureAwait(false);
+                if (!jeton.IsCancellationRequested)
+                {
+                    ExecuterVerificationInstallation();
+                }
+            }
+        }
+        catch (OperationCanceledException) when (jeton.IsCancellationRequested)
+        {
         }
     }
 

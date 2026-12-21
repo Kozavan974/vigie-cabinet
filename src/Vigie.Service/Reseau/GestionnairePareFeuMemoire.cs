@@ -16,6 +16,8 @@ public sealed class GestionnairePareFeuMemoire : IGestionnairePareFeu
 
     public bool RegleAppairagePresente => _finAppairage is not null;
 
+    public bool AReglesPermanentes => _permanentes.Count > 0;
+
     public void AppliquerReglesPermanentes(IReadOnlyList<string> adressesTailscaleAppairees)
     {
         _permanentes.Clear();
@@ -34,6 +36,12 @@ public sealed class GestionnairePareFeuMemoire : IGestionnairePareFeu
 
     public void RetirerRegleAppairage()
     {
+        _finAppairage = null;
+    }
+
+    public void RetirerReglesVigie()
+    {
+        _permanentes.Clear();
         _finAppairage = null;
     }
 }

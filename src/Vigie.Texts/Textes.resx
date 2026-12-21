@@ -187,4 +187,40 @@
   <data name="a_propos.squelette" xml:space="preserve">
     <value>La version de Vigie et les informations sur le projet s'afficheront ici.</value>
   </data>
+  <data name="verif.titre_ok" xml:space="preserve">
+    <value>Installation vérifiée.</value>
+  </data>
+  <data name="verif.veille" xml:space="preserve">
+    <value>Vigie veille sur ce poste, même quand personne n'est connecté.</value>
+  </data>
+  <data name="verif.demarrage" xml:space="preserve">
+    <value>Vigie démarre tout seul avec Windows.</value>
+  </data>
+  <data name="verif.protege" xml:space="preserve">
+    <value>Les fichiers de Vigie sont protégés contre les modifications.</value>
+  </data>
+  <data name="verif.reseau_serveur" xml:space="preserve">
+    <value>Les postes du cabinet peuvent joindre Vigie sur ce serveur.</value>
+  </data>
+  <data name="verif.icone" xml:space="preserve">
+    <value>L'icône de Vigie apparaîtra à chaque connexion à Windows.</value>
+  </data>
+  <data name="verif.titre_probleme" xml:space="preserve">
+    <value>L'installation n'est pas complète. Vous pouvez demander à votre maintenance de la réparer.</value>
+  </data>
+  <data name="verif.reparer" xml:space="preserve">
+    <value>Réparer l'installation</value>
+  </data>
+  <data name="verif.ports_occupes" xml:space="preserve">
+    <value>Vigie ne peut pas s'installer sur ce poste : un autre logiciel utilise déjà la place dont Vigie a besoin pour communiquer. Rien n'a été modifié. Transmettez ce message à votre maintenance.</value>
+  </data>
+  <data name="verif.version_test" xml:space="preserve">
+    <value>Version d'essai, non signée.</value>
+  </data>
+  <data name="desinstall.fichiers_origine" xml:space="preserve">
+    <value>Ces fichiers ont été mis de côté par Vigie. Ils restent ici, accessibles aux seuls administrateurs, pour que votre maintenance puisse les remettre si besoin.</value>
+  </data>
+  <data name="desinstall.rapports" xml:space="preserve">
+    <value>Vos rapports restent dans Documents, Vigie, Rapports.</value>
+  </data>
 </root>

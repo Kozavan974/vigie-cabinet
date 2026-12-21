@@ -56,6 +56,8 @@ la section 18 du cahier des charges).
 | `MedicalProject-cle-double.ini` | SERVERNAME deux fois | première valeur gardée (`192.168.1.10`), comme Windows ; fait « clé en double » |
 | `MedicalProject-ansi-casse.ini` | Windows-1252 avec accent, sections et clés en minuscules, espaces autour de `=`, booléens `true` et `False` | version 4.4.0.9 ; SERVERNAME `SERVEUR-CAB` (nom, à résoudre) ; REP_ALMAPRO_PARTAGE vrai ; REP_BDMED_PARTAGE faux ; la valeur accentuée n'apparaît pas dans le résultat |
 | `MedicalProject-tronque.ini` | dernière ligne sans fin de ligne | SERVERNAME `192.168.1.1` lu normalement |
+| `MedicalProject-poste-unique.ini` | pas de section `[CHEMIN]` ; base ici, partage simulé dans le test | SERVERNAME absent → base sur ce poste ; sans partage → poste unique |
+| `MedicalProject-adresse-publique.ini` | SERVERNAME `203.0.113.10` (RFC 5737) | adresse publique ; sans serveur Vigie joignable → poste en accès distant |
 | `almaver-ecart.ini` | 4.4.0.9 face à 4.4.1.3 | écart signalé dans le détail d'ALM-07 (Information) |
 | `annuaire-a-jour.ini` | mise à jour récente | TEL-06 OK au 2026-12-05 |
 | `annuaire-date-invalide.ini` | DATEMAJ impossible (mois 13) | TEL-06 « Non vérifié », jamais une fausse alerte |

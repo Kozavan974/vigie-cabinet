@@ -27,6 +27,8 @@ public sealed class ServeurCanalTests
         Assert.True(reponse.Donnees.GetProperty("serviceJoignable").GetBoolean());
         Assert.True(reponse.Donnees.TryGetProperty("nomCabinet", out var nomCabinet));
         Assert.Equal(JsonValueKind.String, nomCabinet.ValueKind);
+        Assert.True(reponse.Donnees.TryGetProperty("verificationInstallation", out var verification));
+        Assert.Equal(JsonValueKind.Null, verification.ValueKind);
     }
 
     [Fact]

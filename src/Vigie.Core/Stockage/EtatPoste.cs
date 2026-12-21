@@ -42,6 +42,8 @@ public sealed class EtatPoste
     /// </summary>
     public ServiceEtat? Service { get; set; }
 
+    public VerificationInstallationEtat? VerificationInstallation { get; set; }
+
     public static EtatPoste CreerDefaut() => new();
 
     public bool EstValide()
@@ -280,6 +282,22 @@ public sealed class TacheEtat
 public sealed class ServiceEtat
 {
     public bool ArretPropre { get; set; }
+}
+
+public sealed class VerificationInstallationEtat
+{
+    public bool Ok { get; set; }
+
+    public DateTimeOffset? Horodatage { get; set; }
+
+    public List<PointVerificationEtat> Points { get; set; } = [];
+}
+
+public sealed class PointVerificationEtat
+{
+    public string Cle { get; set; } = "";
+
+    public string Niveau { get; set; } = "enOrdre";
 }
 
 public sealed class PlanReseauEtat

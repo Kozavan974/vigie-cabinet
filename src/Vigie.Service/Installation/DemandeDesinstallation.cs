@@ -1,0 +1,19 @@
+namespace Vigie.Service.Installation;
+
+public sealed class DemandeDesinstallation
+{
+    public required string DossierProgramme { get; init; }
+
+    public required string RacineDonnees { get; init; }
+
+    public string DossierMisDeCote { get; init; } = LimitesInstallation.DossierMisDeCoteParDefaut;
+
+    public string DossierRapports { get; init; } = LimitesInstallation.DossierRapportsParDefaut;
+
+    public ChoixFichiersMisDeCote ChoixFichiers { get; init; } = ChoixFichiersMisDeCote.Garder;
+
+    /// <summary>Paramètre /PROTECTION= prévu ; le code de protection n’est pas encore vérifié.</summary>
+    public string? CodeProtection { get; init; }
+
+    public bool ProtectionActive { get; init; }
+}

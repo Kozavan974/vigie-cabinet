@@ -11,7 +11,8 @@ public sealed class ResultatControle
         DateTimeOffset mesureLe,
         Contexte contexte,
         bool aVerifierSurLePoste = false,
-        IReadOnlyDictionary<string, string>? details = null)
+        IReadOnlyDictionary<string, string>? details = null,
+        string? nomPoste = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         Code = code;
@@ -20,6 +21,7 @@ public sealed class ResultatControle
         Contexte = contexte;
         AVerifierSurLePoste = aVerifierSurLePoste;
         Details = details ?? DetailsVides;
+        NomPoste = nomPoste;
     }
 
     public string Code { get; }
@@ -33,6 +35,8 @@ public sealed class ResultatControle
     public bool AVerifierSurLePoste { get; }
 
     public IReadOnlyDictionary<string, string> Details { get; }
+
+    public string? NomPoste { get; }
 
     public static ResultatControle NonVerifie(string code, Contexte contexte, DateTimeOffset mesureLe) =>
         new(code, Niveau.NonVerifie, mesureLe, contexte);

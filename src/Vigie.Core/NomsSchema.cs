@@ -26,4 +26,54 @@ public static class NomsSchema
         Contexte.Session => "session",
         _ => throw new ArgumentOutOfRangeException(nameof(contexte), contexte, null),
     };
+
+    public static bool TryNiveau(string? nom, out Niveau niveau)
+    {
+        switch (nom)
+        {
+            case "enOrdre":
+                niveau = Niveau.EnOrdre;
+                return true;
+            case "information":
+                niveau = Niveau.Information;
+                return true;
+            case "aSurveiller":
+                niveau = Niveau.ASurveiller;
+                return true;
+            case "probleme":
+                niveau = Niveau.Probleme;
+                return true;
+            case "nonVerifie":
+                niveau = Niveau.NonVerifie;
+                return true;
+            case "sansObjet":
+                niveau = Niveau.SansObjet;
+                return true;
+            case "aVerifierSurLePoste":
+                niveau = Niveau.AVerifierSurLePoste;
+                return true;
+            default:
+                niveau = Niveau.NonVerifie;
+                return false;
+        }
+    }
+
+    public static bool TryContexte(string? nom, out Contexte contexte)
+    {
+        switch (nom)
+        {
+            case "service":
+                contexte = Contexte.Service;
+                return true;
+            case "session":
+                contexte = Contexte.Session;
+                return true;
+            default:
+                contexte = Contexte.Service;
+                return false;
+        }
+    }
+
+    public static bool EstRole(string? nom) => nom is
+        "serveur" or "posteCabinet" or "posteADistance" or "posteAccesDistant" or "posteUnique";
 }

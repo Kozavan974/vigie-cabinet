@@ -33,9 +33,9 @@
 ## À compléter
 
 Référence : cahier des charges, sections 3, 5, 6, 7, 9, 10, 13, 15 et 16 ;
-`docs/architecture/protocole.md` ; `knowledge/extinction.md`. Les parties « Décidé »
-ci-dessus l’emportent. Un point absent du cahier des charges n’est pas tranché ici : il
-figure dans « Questions pour Laurent ».
+`docs/architecture/protocole.md` ; `knowledge/extinction.md` ;
+`docs/architecture/arbitrages-etape-0.md`. Les parties « Décidé » ci-dessus l’emportent.
+Les décisions du 21 décembre 2026 sont reportées ci-dessous.
 
 ### Règles communes
 
@@ -45,20 +45,40 @@ Même enveloppe JSON que le protocole entre postes :
 { "v": 1, "type": "etat.lire", "id": "3f2a…", "reponseA": null, "donnees": { } }
 ```
 
-- `v`, `id`, `reponseA`, `donnees` : mêmes règles que `protocole.md` (questions 1 et 19
-  de cette fiche-là pour le format de `id` et l’encodage).
-- **64 Ko au plus par message** (Décidé). Un fichier ou un rapport plus grand voyage
-  autrement : question 1.
+- `v`, `id`, `reponseA`, `donnees` : mêmes règles que `protocole.md`. `id` : UUID
+  version 4, format `D` en minuscules. `reponseA` : obligatoire, `null` hors réponse.
+- Tailles en octets binaires. **64 Ko** = 65 536 octets de JSON en UTF-8 (le canal est
+  en mode message, sans en-tête de longueur).
+- Contenus de plus de 64 Ko : en morceaux sur le canal, type `morceau`, avec `reponseA`
+  = `id` de la demande, `index` à partir de 0, 32 768 octets de données au plus par
+  morceau (64 Ko une fois en Base64 et dans l’enveloppe), SHA-256 du tout dans le
+  premier message, 16 Mo au plus par transfert. Exception : le zip des journaux. Le
+  service lit les journaux en tant que Système, puis écrit le zip **sous l’identité de
+  l’appelant** (`ImpersonateNamedPipeClient`) dans `Documents\Vigie\Journaux\` ; il ne
+  renvoie que le chemin.
+- Horodatage : ISO 8601 avec décalage, à la seconde. SHA-256 : 64 caractères
+  hexadécimaux en minuscules. Octets : Base64 standard avec remplissage (RFC 4648, §4).
 - Champ inconnu : ignoré. Champ obligatoire manquant, type JSON incorrect, ou valeur hors
   liste fermée : rejet, sans réponse détaillée. Après 10 rejets en 1 minute, la connexion
-  est fermée et l’événement noté (Décidé).
+  est fermée, l’événement noté, et les nouvelles connexions du même processus refusées
+  pendant 1 minute. Rien de plus.
 - Appelant reconnu : `Vigie.Tray.exe` ou `Vigie.App.exe` du dossier d’installation, chemin
-  exact, signature attendue sur les versions signées (Décidé).
+  exact, signature attendue sur les versions signées (Décidé). Sur une version de test
+  non signée, le canal accepte un appelant non signé **seulement si le service lui-même
+  n’est pas signé**. Un service signé exige que l’appelant porte la même signature que lui.
+- Noms des rôles : `serveur`, `posteCabinet`, `posteADistance`, `posteAccesDistant`,
+  `posteUnique`.
+- Noms des tâches de fond : `controlesLegers`, `controlesLourds`, `pannesConnues`,
+  `mesureTailles`, `miseAJour`, `copiesConfiguration`, `reveilProgramme`,
+  `extinctionProgrammee`.
+- Moment calme : 15 minutes sans clavier ni souris.
 - Les textes montrés à l’utilisateur ne voyagent pas : l’interface les reconstruit depuis
   `Vigie.Texts`.
 - Aucune donnée patient. Aucun secret en clair dans une réponse, un journal ou
   l’historique. Le code de protection n’est envoyé que dans `protection.deverrouiller`,
-  puis oublié ; il n’est jamais renvoyé.
+  `protection.activer`, `protection.modifier` et `desinstallation.autoriser`, puis
+  oublié ; il n’est jamais renvoyé. Le code cabinet ne passe que dans
+  `appairage.rejoindre`, puis est oublié aussitôt l’échange fini.
 - La phrase de « Décrivez ce qui ne va pas » ne passe pas par le canal : elle reste dans
   la fenêtre, le temps de la recherche.
 
@@ -69,15 +89,21 @@ Sens :
 | I→S | Icône ou fenêtre vers le service |
 | S→I | Service vers l’icône d’une session, sur la connexion que l’icône a ouverte |
 
-L’icône garde une connexion ouverte pour recevoir les demandes S→I. Mécanisme exact
-(une connexion ou deux) : question 2.
+Une seule connexion duplex par icône, ouverte à l’ouverture de session, gardée tant que
+la session dure ; demandes et réponses des deux sens reliées par `id` et `reponseA`,
+comme entre postes. La fenêtre ouvre sa propre connexion tant qu’elle est ouverte. Une
+instance `--admin` ouvre une connexion pour un seul échange, puis la ferme.
 
 Niveaux (Décidé) :
 
 1. Lecture : tout appelant reconnu.
 2. Actions libres : tout appelant reconnu.
-3. Actions d’administrateur : seulement `Vigie.App.exe --admin <action>`, jeton élevé,
-   même connexion et même échange (Décidé).
+3. Actions d’administrateur : seulement `Vigie.App.exe --admin <type> [<action>]`,
+   jeton élevé, même connexion et même échange (Décidé). La ligne de commande sert
+   seulement à l’affichage (quel écran de confirmation montrer). **Le service ne lit
+   pas la ligne de commande** de l’appelant : la sécurité repose sur le programme
+   reconnu, le jeton élevé, le code de protection et la revérification des paramètres,
+   dans le même échange.
 
 L’icône n’émet que le niveau 1, le niveau 2, et les réponses S→I de sa propre session.
 Elle n’émet jamais une demande de niveau 3.
@@ -135,7 +161,7 @@ Demande : `donnees` = `{}`.
 
 `badge` : `aucun`, `surveiller`, `alerte`. `phraseBadge` : clé de `Vigie.Texts`, pas le
 texte lui-même. `role` : `serveur`, `posteCabinet`, `posteADistance`, `posteUnique`,
-`accesDistant`.
+`posteAccesDistant`.
 
 #### `postes.lire.reponse`
 
@@ -154,8 +180,8 @@ texte lui-même. `role` : `serveur`, `posteCabinet`, `posteADistance`, `posteUni
 }
 ```
 
-`etat` : `allume`, `veille`, `eteint`, `injoignable`. `nomSession` : seulement si le
-cabinet n’a pas masqué les noms (même question que le protocole).
+`etat` : `allume`, `veille`, `eteint`, `injoignable`. `nomSession` : présent dès qu’une
+session est ouverte. Le masquage des noms ne concerne que le rapport.
 
 #### `resultats.lire`
 
@@ -189,7 +215,8 @@ sans phrase de recherche.
 
 `nom` : un fichier de la liste de la section 13, jamais `uninstall.ini`. `nomPoste` :
 `null` pour ce poste ; un autre poste seulement depuis le serveur, en lecture seule.
-Le service masque les valeurs sensibles avant de répondre. Taille du contenu : question 1.
+Le service masque les valeurs sensibles avant de répondre. Contenu de plus de 64 Ko :
+morceaux `morceau`, comme ci-dessus.
 
 ```json
 {
@@ -217,7 +244,7 @@ jamais la valeur.
   "ok": true,
   "taches": [
     {
-      "id": "controles",
+      "id": "controlesLegers",
       "derniereReussite": "2026-12-04T16:42:07+04:00",
       "prochaine": "2026-12-04T16:57:07+04:00"
     }
@@ -225,8 +252,8 @@ jamais la valeur.
 }
 ```
 
-`id` : `controles`, `pannesConnues`, `tailles`, `miseAJour`, `copies`, `reveil`,
-`extinction`.
+`id` : `controlesLegers`, `controlesLourds`, `pannesConnues`, `mesureTailles`,
+`miseAJour`, `copiesConfiguration`, `reveilProgramme`, `extinctionProgrammee`.
 
 #### `consommation.lire.reponse`
 
@@ -243,8 +270,9 @@ Les nombres de l’exemple sont une illustration, pas une mesure.
 
 #### `reglages.lire.reponse`
 
-Réglages de la section 13. Le code cabinet n’y figure pas (question 3). Le mot de passe
-de messagerie n’y figure jamais. L’empreinte du code de protection n’y figure pas.
+Réglages de la section 13. Le code cabinet n’y figure pas : sa consultation passe par
+`code.cabinet.lire` (niveau 3, serveur seulement). Le mot de passe de messagerie n’y
+figure jamais. L’empreinte du code de protection n’y figure pas.
 
 #### `rapport.verifier`
 
@@ -292,10 +320,12 @@ l’exige.
 | `bcbupdate.ouvrir.reponse` | S→I | Réponse |
 | `tache.lancer` | I→S | Lancer maintenant une tâche de fond |
 | `tache.lancer.reponse` | S→I | Réponse |
+| `modeAffichage.regler` | I→S | Mode Simple ou Expert |
+| `modeAffichage.regler.reponse` | S→I | Réponse |
+| `rapport.pdf.enregistrer` | I→S | Empreinte du PDF créé par la fenêtre |
+| `rapport.pdf.enregistrer.reponse` | S→I | Réponse |
 
-`tache.lancer`, `carte.tester` et `bcbupdate.ouvrir` sont dans le cahier des charges
-(sections 3 et 7) ; leur place au niveau 2 suit « tout voir / vérifier / soigner reste
-libre ». Si Laurent les veut ailleurs : question 4.
+`tache.lancer`, `carte.tester` et `bcbupdate.ouvrir` : niveau 2, confirmé.
 
 #### `verification.lancer`
 
@@ -317,7 +347,7 @@ lancés pour un autre poste restent `aVerifierSurLePoste`.
 {
   "portee": "cabinet",
   "nomPoste": null,
-  "format": "deux",
+  "format": "pdfEtHtml",
   "masquerNoms": true,
   "inclureHistorique": true,
   "versionReduite": false
@@ -326,7 +356,8 @@ lancés pour un autre poste restent `aVerifierSurLePoste`.
 
 `format` : `pdf`, `html`, `pdfEtHtml`. Le PDF est produit par la fenêtre (seul programme
 qui accueille WebView2). Le service fournit le HTML et demande la signature au serveur.
-Taille du HTML sur le canal : question 1.
+HTML de plus de 64 Ko : morceaux `morceau`. Après avoir créé le PDF, la fenêtre envoie
+`rapport.pdf.enregistrer`.
 
 #### `journaux.preparer`
 
@@ -398,8 +429,8 @@ Internet. La clé n’est jamais lue.
 { "action": "card.disable_usb_power_saving", "confirmation": true }
 ```
 
-Seulement si l’historique porte un état d’avant. Les actions « Sans objet » de la
-section 9 n’ont pas d’annulation.
+Seulement si l’historique porte un état d’avant. Les actions sans annulation de la
+section 9 n’en ont pas.
 
 #### `protection.deverrouiller`
 
@@ -423,14 +454,36 @@ jamais un code PIN.
 { "id": "pannesConnues" }
 ```
 
-Même liste d’`id` que `taches.lire`. Sur un client, une tâche du serveur est transmise
-au serveur par le protocole entre postes.
+`id` parmi les six premières tâches seulement : `controlesLegers`, `controlesLourds`,
+`pannesConnues`, `mesureTailles`, `miseAJour`, `copiesConfiguration`. Le réveil et
+l’extinction ne se lancent jamais à la main par ce bouton. Sur un client, une tâche du
+serveur est transmise au serveur par le protocole entre postes (`tache.demande`).
+
+#### `modeAffichage.regler`
+
+```json
+{ "mode": "expert" }
+```
+
+`mode` : `simple` ou `expert`. Niveau 2. Refusé avec `codeRequis` si le code de
+protection est actif et que cette session n’a pas l’autorisation de 10 minutes.
+
+#### `rapport.pdf.enregistrer`
+
+```json
+{
+  "identifiant": "VG-20261204-164207-LILAS7F3A",
+  "empreintePdf": "3f9a21c4…7b0e"
+}
+```
+
+Niveau 2. `empreintePdf` : SHA-256 des octets du PDF, distincte de celle du HTML. Le
+service l’inscrit au registre local et le transmet au serveur (`rapport.pdf`).
 
 ### Niveau 3 — Actions d’administrateur
 
-Seulement depuis `Vigie.App.exe --admin <action>`, relancé par la demande de Windows.
-Le `<action>` de la ligne de commande est le même identifiant que `donnees.action` ou
-que le `type` de la demande (question 5).
+Seulement depuis `Vigie.App.exe --admin <type> [<action>]`, relancé par la demande de
+Windows. La ligne de commande sert seulement à l’affichage. Le service ne la lit pas.
 
 Sur la même connexion et dans le même échange : jeton élevé, code de protection s’il est
 activé, paramètres revérifiés, puis exécution. Aucune autorisation d’élévation gardée
@@ -441,12 +494,12 @@ pour plus tard (Décidé).
 | `reparation.admin` | identifiant de la section 9 hors réparations simples | Réparation avec administrateur |
 | `reparation.admin.annuler` | même identifiant | Annulation |
 | `reglage.cabinet` | `reglage.cabinet` | Un réglage de portée Cabinet |
-| `reglage.poste` | `reglage.poste` | Nom du poste, rôle, mode Expert (question 6) |
+| `reglage.poste` | `reglage.poste` | Nom du poste et rôle |
 | `alerte.email.regler` | `alerte.email.regler` | Destinataires, messagerie, délai, relais |
 | `poste.ajouter` | `poste.ajouter` | Ouvre la fenêtre d’ajout de 15 minutes |
 | `poste.retirer` | `poste.retirer` | Révoque le certificat, retire le pare-feu |
 | `code.cabinet.changer` | `code.cabinet.changer` | Nouveau code pour les prochains ajouts |
-| `code.cabinet.lire` | `code.cabinet.lire` | Consultation, copie, impression (question 3) |
+| `code.cabinet.lire` | `code.cabinet.lire` | Consultation, copie, impression ; serveur seulement ; le code de protection n’est pas demandé pour la simple consultation |
 | `protection.activer` | `protection.activer` | Active le code ; le code de secours est renvoyé une seule fois |
 | `protection.modifier` | `protection.modifier` | Change ou désactive le code |
 | `protection.reinitialiser` | `protection.reinitialiser` | Demande de réinitialisation, effet après 24 h |
@@ -455,6 +508,54 @@ pour plus tard (Décidé).
 | `extinction.cabinet` | `power.shutdown_clean` | Éteindre tout le cabinet |
 | `fichiers.remettre` | `fichiers.remettre` | Remettre en place les fichiers mis de côté |
 | `rappel.sauvegarde.suspendre` | `rappel.sauvegarde.suspendre` | Suspendre le rappel, 7 jours au plus |
+| `installation.terminer` | `installation.terminer` | Rôle confirmé ; nom du cabinet et fuseau sur le serveur |
+| `appairage.rejoindre` | `appairage.rejoindre` | « Rejoindre le cabinet » et « Rejoindre un autre serveur » |
+| `role.devenirServeur` | `role.devenirServeur` | « Ce poste devient le serveur du cabinet » |
+| `desinstallation.autoriser` | `desinstallation.autoriser` | Vérifie le code de protection pour le programme de désinstallation, ou `/PROTECTION=…` |
+
+`Vigie.App.exe --installer` est lancé élevé par l’installateur : ses demandes sont de
+niveau 3.
+
+#### `appairage.rejoindre`
+
+```json
+{
+  "action": "appairage.rejoindre",
+  "confirmation": true,
+  "codeCabinet": "<saisi>"
+}
+```
+
+Seul message du canal où le code cabinet passe. Oublié aussitôt l’échange fini. Jamais
+journalisé, jamais renvoyé.
+
+#### `installation.terminer`
+
+```json
+{
+  "action": "installation.terminer",
+  "confirmation": true,
+  "role": "serveur",
+  "nomCabinet": "Cabinet des Lilas",
+  "fuseau": "Mauritius Standard Time"
+}
+```
+
+`nomCabinet` et `fuseau` : sur le serveur seulement. `fuseau` : identifiant de fuseau
+Windows.
+
+#### `desinstallation.autoriser`
+
+```json
+{
+  "action": "desinstallation.autoriser",
+  "confirmation": true,
+  "codeProtection": "<saisi>"
+}
+```
+
+Vérifie le code de protection, ou `/PROTECTION=…` pour une désinstallation silencieuse.
+Le code n’est jamais renvoyé.
 
 Chaque demande de ce niveau porte `"confirmation": true`. Réponse : `….reponse`.
 
@@ -482,7 +583,7 @@ Chaque demande de ce niveau porte `"confirmation": true`. Réponse : `….repons
   "action": "reglage.cabinet",
   "confirmation": true,
   "cle": "fuseau",
-  "valeur": "UTC+04:00"
+  "valeur": "Mauritius Standard Time"
 }
 ```
 
@@ -527,8 +628,9 @@ journalisé. TLS obligatoire.
 { "action": "code.cabinet.changer", "confirmation": true }
 ```
 
-Le nouveau code est produit par le service, pas saisi dans ce message (question 7).
-Les postes déjà reliés gardent leur accès.
+Le nouveau code est généré par le service, même format (deux lettres sans I ni O,
+quatre chiffres). L’administrateur ne le choisit jamais. Les postes déjà reliés
+gardent leur accès.
 
 #### `protection.activer`
 
@@ -558,7 +660,8 @@ Le service refuse un code de moins de 6 chiffres, une suite, une répétition, o
 
 Seulement sur ce poste. AlmaPro fermé (et BCBUpdate pour `paramprescription.ini`).
 Secrets de `config.xml` : masqués à l’écran, réécrits tels quels, jamais lus pour
-`proxy/login`, `proxy/password` ni `psc/*`. Taille : question 1.
+`proxy/login`, `proxy/password` ni `psc/*`. Contenu de plus de 64 Ko : morceaux
+`morceau`.
 
 #### `extinction.cabinet`
 
@@ -611,9 +714,8 @@ forme qu’un élément de `resultats`. Pour NET-09, l’icône lit la copie du 
 { "inactifDepuisSecondes": 120 }
 ```
 
-Le service s’en sert pour le moment calme (10 minutes, ou 15 minutes selon la section
-relue : question 8) et pour l’attente avant extinction (5 minutes puis 10 minutes,
-`knowledge/extinction.md`).
+Le service s’en sert pour le moment calme (15 minutes sans clavier ni souris) et pour
+l’attente avant extinction (5 minutes puis 10 minutes, `knowledge/extinction.md`).
 
 #### `session.notification`
 
@@ -662,11 +764,11 @@ Pas de code à cette étape. Chaque cas décrit l’entrée, le résultat attend
 | Appelant reconnu, niveau 1 | `Vigie.App.exe` du dossier d’installation, `etat.lire` | Accepté |
 | Appelant non élevé, niveau 3 | `Vigie.App.exe` sans `--admin`, ou `--admin` sans jeton élevé, `reparation.admin` | Refus `nonEleve` ; rien n’est modifié |
 | Membre des Administrateurs, jeton non élevé | Même demande | Refus `nonEleve` |
-| `--admin` avec une autre `action` que la demande | Ligne de commande `net.set_private`, message `fw.add_almapro_rule` | Refus ; rien n’est modifié |
 | Programme imité, autre chemin | `Vigie.App.exe` copié hors du dossier d’installation | Connexion refusée |
 | Programme imité, autre nom | Un autre exécutable qui ouvre le canal | Connexion refusée |
 | Signature invalide | Version signée, fichier dont la signature ne correspond pas | Connexion refusée |
-| Version de test non signée | Laboratoire, signature absente | Question 9 |
+| Version de test non signée | Service non signé, appelant non signé du dossier d’installation | Accepté |
+| Service signé, appelant non signé | Version signée du service, appelant sans signature | Connexion refusée |
 | Icône qui demande le niveau 3 | `Vigie.Tray.exe` envoie `reparation.admin` | Refus |
 | Code de protection actif, session non déverrouillée | Niveau 3, jeton élevé, pas d’autorisation de 10 minutes | Refus `codeRequis` |
 | Autorisation d’une autre session | Session A déverrouillée, session B envoie le niveau 3 | Refus `codeRequis` |
@@ -685,14 +787,14 @@ Pas de code à cette étape. Chaque cas décrit l’entrée, le résultat attend
 
 | Cas | Entrée | Attendu |
 | --- | --- | --- |
-| Taille pile au plafond | Message de 64 Ko (question 10), schéma valide | Accepté |
-| Taille plafond + 1 | Message plus long que 64 Ko | Rejet ; pas de réponse détaillée |
+| Taille pile au plafond | Message de 65 536 octets de JSON UTF-8, schéma valide | Accepté |
+| Taille plafond + 1 | Message plus long que 65 536 octets | Rejet ; pas de réponse détaillée |
 | Type inconnu | `"type": "inconnu"` | Rejet |
 | Schéma invalide | `reparation.simple` sans `action` | Rejet |
 | Champ inconnu | `etat.lire` avec un champ en plus | Accepté ; champ ignoré |
 | Action hors liste | `reparation.simple` avec `net.set_private` | Rejet |
 | 9 rejets en 1 minute | 9 messages mal formés, puis `etat.lire` | Connexion encore ouverte |
-| 10 rejets en 1 minute | 10 messages mal formés en moins d’une minute | Connexion fermée ; événement noté |
+| 10 rejets en 1 minute | 10 messages mal formés en moins d’une minute | Connexion fermée ; événement noté ; nouvelles connexions du même processus refusées pendant 1 minute |
 | JSON illisible | UTF-8 invalide | Rejet |
 
 #### Réseau et secrets
@@ -708,32 +810,8 @@ Pas de code à cette étape. Chaque cas décrit l’entrée, le résultat attend
 | Phrase de recherche | Un `type` qui porterait la phrase | Type absent de la liste ; s’il arrive, rejet |
 | CAR-10 | Réponse du test | Pas de contenu de carte, pas de PIN |
 | Fermeture forcée | Une demande d’extinction | Aucun `Kill` ; abandon si un programme reste ouvert |
-
-### Questions pour Laurent
-
-1. Un fichier de configuration, un HTML de rapport ou un zip de journaux peut dépasser
-   64 Ko. Comment passent-ils sur le canal : morceaux, chemin de fichier, autre ?
-2. L’icône garde-t-elle une seule connexion duplex pour les demandes S→I, ou une
-   deuxième connexion dédiée ?
-3. La consultation du code cabinet (administrateur, sur le serveur) est-elle
-   `code.cabinet.lire` au niveau 3, ou une lecture de niveau 1 réservée autrement ?
-4. `tache.lancer`, `carte.tester` et `bcbupdate.ouvrir` sont-ils bien au niveau 2 ?
-5. Le paramètre `--admin <action>` reprend-il exactement le `type` ou l’identifiant
-   d’action du message ?
-6. Nom du poste, rôle et mode Expert : niveau 3 (`reglage.poste`), ou autre règle ?
-   Le mode Expert est protégé par le code ; le cahier n’exige pas explicitement
-   `--admin` pour lui.
-7. Au changement du code cabinet, le nouveau code est-il généré par le service, ou
-   choisi par l’administrateur ?
-8. Moment calme : 10 minutes sans activité (section 3, premier paragraphe) ou
-   15 minutes (section 3, « Sobriété ») ?
-9. Sur une version de test non signée, le canal accepte-t-il l’appelant sans signature,
-   comme la vérification d’installation le fait pour le programme ?
-10. « 64 Ko » : 65 536 octets ou 64 000 ? Le plafond porte-t-il sur le JSON seul ?
-11. L’installateur (`--installer`) et « Rejoindre le cabinet » passent-ils par ce canal,
-    et à quel niveau ?
-12. `reponseA` est-il obligatoire dans l’enveloppe du canal, comme dans le protocole ?
-13. Après 10 rejets, seule la connexion est fermée, ou l’appelant est-il aussi écarté
-    un moment ?
-14. Le PDF, créé par la fenêtre, est-il ensuite remis au service pour le registre, et
-    par quel `type` ?
+| Zip des journaux | `journaux.preparer` | Zip écrit sous l’identité de l’appelant dans `Documents\Vigie\Journaux\` ; seul le chemin revient |
+| `tache.lancer` du réveil | `id` = `reveilProgramme` | Rejet |
+| `code.cabinet.lire` sur un client | Demande hors serveur | Refus |
+| Mode Expert, code actif, session non déverrouillée | `modeAffichage.regler` | Refus `codeRequis` |
+| PDF enregistré | `rapport.pdf.enregistrer` avec l’empreinte du PDF | Inscrit au registre local ; transmis au serveur |

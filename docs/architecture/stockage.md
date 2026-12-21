@@ -59,14 +59,13 @@ Le contrôle du budget se fait à chaque écriture d'historique et au moment cal
 
 Référence : cahier des charges, sections 3, 4, 6, 7, 9, 10, 11, 13, 15 et 16 ;
 `docs/architecture/protocole.md` ; `docs/architecture/canal-local.md` ;
-`knowledge/fichiers-almapro.md` ; `knowledge/schema.json`. Les parties « Décidé »
-ci-dessus l’emportent. Un point absent du cahier des charges n’est pas tranché ici :
-il figure dans « Questions pour Laurent ».
+`knowledge/fichiers-almapro.md` ; `knowledge/schema.json` ;
+`docs/architecture/arbitrages-etape-0.md`. Les parties « Décidé » ci-dessus l’emportent.
+Les décisions du 21 décembre 2026 sont reportées ci-dessous.
 
-Les exemples JSON ci-dessous illustrent la forme. L’encodage des dates, des empreintes
-et des octets suit la même question que `protocole.md` (question 19 de cette fiche-là).
-Les identifiants `genre` et `resultat` des exemples d’historique sont illustratifs
-(question 19). Le champ `schema` des exemples est illustratif (question 20).
+Les exemples JSON ci-dessous illustrent la forme. Horodatage : ISO 8601 avec décalage,
+à la seconde. Empreinte SHA-256 : 64 caractères hexadécimaux en minuscules. Octets :
+Base64 standard avec remplissage (RFC 4648, §4). `schema` : entier `1`.
 Les textes montrés à l’utilisateur ne sont pas stockés : chaque poste les reconstruit
 depuis `Vigie.Texts` à partir du code et du niveau.
 
@@ -75,16 +74,31 @@ depuis `Vigie.Texts` à partir du code et du niveau.
 - UTF-8. Un fichier JSON illisible, trop grand, ou hors schéma au démarrage : mis de
   côté sous le même nom suivi de `.illisible`, noté dans le journal technique, puis
   remplacé par la dernière copie valide ou les valeurs par défaut. Jamais de plantage.
-- Écriture atomique : fichier temporaire du même dossier, puis remplacement
-  (`File.Replace` ou `MoveFileEx` avec écriture forcée). Une coupure ne laisse jamais
-  un fichier à moitié écrit.
+- Écriture atomique : fichier temporaire du même dossier, suffixe `.vigie-tmp`, puis
+  remplacement (`File.Replace` ou `MoveFileEx` avec écriture forcée). Une coupure ne
+  laisse jamais un fichier à moitié écrit. Un `.vigie-tmp` resté après une coupure est
+  supprimé au démarrage, jamais chargé.
+- Dernière copie valide : `etat.json.bak`, produite à chaque écriture réussie par le
+  paramètre de sauvegarde de `File.Replace`. Même règle pour `rapports-registre.json`.
 - Historique : ajout seulement, une ligne JSON par événement. Une ligne coupée en fin
-  de fichier est ignorée.
+  de fichier est ignorée. Une ligne illisible au milieu d’un `.jsonl` est ignorée et
+  notée ; les autres lignes sont lues ; le fichier n’est pas mis de côté.
 - Aucun secret en clair, aucune donnée patient, aucune phrase de recherche, aucun
   contenu de dossier interdit (`knowledge/fichiers-almapro.md`, section 12).
 - `uninstall.ini` n’est jamais copié dans `copies\`.
-- Taille maximale d’un fichier d’état, d’un résultat ou du registre : question 1.
-- « 100 Mo », « 10 Mo », « 20 Mo », « 90 % » : octets exacts, question 2.
+- Tailles maximales : `etat.json` 1 Mo ; un fichier de `resultats\` 1 Mo ; une ligne
+  d’historique 8 Ko ; `rapports-registre.json` 2 Mo. Au-delà : écriture refusée et
+  notée ; à la lecture, fichier mis de côté `.illisible`.
+- Unités binaires : 1 Mo = 1 048 576 octets, 1 Ko = 1 024 octets. 100 Mo =
+  104 857 600 octets. Le seuil de 90 % porte sur 104 857 600 octets. Journaux : 10 Mo,
+  rotation par fichiers de 1 Mo. Copies : 20 Mo.
+- Noms des rôles : `serveur`, `posteCabinet`, `posteADistance`, `posteAccesDistant`,
+  `posteUnique`.
+- Fuseau du cabinet : identifiant de fuseau Windows, jamais `UTC+04:00`.
+- Moment calme : 15 minutes sans clavier ni souris.
+- Niveau `sansObjet` : toujours affiché « Ne concerne pas ce poste ».
+- `schema` : entier, `1`. Il augmente seulement pour un changement incompatible ;
+  Vigie sait lire la version précédente et la convertit.
 
 Les rapports dans `Documents\Vigie\Rapports` et `rapports-registre.json` sont à part
 du budget de 100 Mo (section 3 et section 10).
@@ -93,7 +107,9 @@ du budget de 100 Mo (section 3 et section 10).
 
 Un seul fichier par poste. Il porte les réglages, le rôle, l’appairage, la fenêtre
 d’appairage et les dates des tâches de fond. Les secrets n’y figurent que par
-référence : le blob DPAPI n’est pas dans ce fichier (emplacement exact : question 3).
+référence. Chaque secret est un fichier `ProgramData\Vigie\secrets\<reference>.bin`,
+dossier réservé au compte Système (pas aux Administrateurs). Chaque secret est chiffré
+avec une entropie propre à son usage.
 
 ```json
 {
@@ -108,7 +124,7 @@ référence : le blob DPAPI n’est pas dans ce fichier (emplacement exact : que
   "cabinet": {
     "nomCabinet": "Cabinet des Lilas",
     "identifiantCabinet": "LILAS-7F3A",
-    "fuseau": "UTC+04:00",
+    "fuseau": "Mauritius Standard Time",
     "masquerNomsRapport": true,
     "seuilsDisqueGo": { "surveiller": 10, "probleme": 3 },
     "ancienneteSauvegardeJours": { "surveiller": 1, "probleme": 3 },
@@ -192,8 +208,9 @@ référence : le blob DPAPI n’est pas dans ce fichier (emplacement exact : que
 
 Précisions :
 
-- `role` : `serveur`, `posteCabinet`, `posteADistance`, `posteUnique`, `accesDistant`
-  (mêmes valeurs que `canal-local.md`). Un rôle ne change jamais tout seul.
+- `role` : `serveur`, `posteCabinet`, `posteADistance`, `posteUnique`,
+  `posteAccesDistant` (mêmes valeurs que `canal-local.md`). Un rôle ne change jamais
+  tout seul.
 - `horsDuCabinet` : vrai seulement pour un portable déjà relié, rôle inchangé
   « Poste du cabinet ».
 - `cabinet` : mêmes champs que `reglages` de `protocole.md`. Sur un client, c’est la
@@ -207,8 +224,8 @@ Précisions :
   itérations), chiffrée DPAPI. Le vérificateur SRP n’existe que sur le serveur.
   Le mot de passe de messagerie n’existe que sur le serveur, et sur un poste d’alerte
   seulement si le relais est activé.
-- `codeCabinet` : le cahier des charges le rend consultable par un administrateur.
-  Stockage (chiffré, ou seulement le vérificateur SRP) : question 4.
+- `codeCabinet` : chiffré DPAPI (portée machine) en plus du vérificateur SRP, sur le
+  serveur seulement, pour qu’un administrateur puisse le consulter.
 - `taches.*.derniereReussite` : date de la dernière exécution réussie, pour rattraper
   au démarrage suivant. L’extinction manquée n’est jamais rattrapée ; sa date sert
   seulement à l’historique.
@@ -216,8 +233,9 @@ Précisions :
   d’un portable hors du cabinet.
 - `dernierServeurHeureNtp` : nom du dernier serveur d’heure non vide vu (TEL-02).
   Ce n’est pas un secret.
-- `planReseau` : personnalisation gardée sur le serveur (nom, position, masquage).
-  Forme exacte : question 5.
+- `planReseau` :
+  `{"appareils":[{"adresseMaterielle":"…","nom":"Imprimante accueil","masque":false,"position":{"x":3,"y":1}}]}`.
+  Clé : adresse matérielle. Position en cases de grille. 200 appareils au plus.
 - `conservationRapportsMois` : 12 par défaut, réglable (section 10).
 
 Champs interdits dans `etat.json` : code cabinet en clair, code de protection, code de
@@ -246,31 +264,32 @@ n’est jamais effacé pour faire de la place.
 }
 ```
 
-- `genre` et les identifiants d’`action` hors réparations de la section 9 :
-  question 19. Les événements à consigner sont ceux du cahier des charges
-  (réparation, annulation, vérification, réglage, extinction, alerte, échec du
-  code de protection, lancement manuel d’une tâche, mise à jour, fichier,
-  changement de rôle, appairage, redémarrage du service).
+- `genre`, liste fermée : `reparation`, `annulation`, `verification`, `reglage`,
+  `extinction`, `alerte`, `protection`, `tache`, `miseAJour`, `fichier`, `role`,
+  `appairage`, `service`, `rapport`.
 - `action` de réparation : identifiant stable de la section 9, ou
-  `power.shutdown_clean`, ou `config.save_file`.
-- `resultat` : valeurs exactes, question 19. Le cahier des charges demande
-  seulement le résultat de l’action.
+  `power.shutdown_clean`, ou `config.save_file`. Hors section 9 : le `type` du
+  canal local ou du protocole qui l’a déclenchée (`reglage.cabinet`,
+  `tache.lancer`, `poste.retirer`…), plus `extinction.programmee`,
+  `protection.echec`, `protection.alerte`, `service.demarrage`,
+  `miseAJour.installee`.
+- `resultat`, liste fermée : `fait`, `echec`, `refuse`, `annule`, `sansEffet`.
 - `etatAvant` : objet des seules valeurs techniques nécessaires à l’annulation.
   Absent ou `null` si l’action n’est pas réversible. Jamais un fichier entier,
   jamais un secret. Pour `dmp.set_time_server` : anciennes valeurs de `ntp`
   seulement. Pour `net.wifi_autoconnect` : ancien `connectionMode` seulement.
   Pour `config.save_file` : référence de la copie masquée, pas le contenu.
-- `raison` : pour une extinction, une des raisons de `knowledge/extinction.md`
-  (session sans icône, AlmaPro attend une réponse, AlmaPro non fermé, programme
-  encore ouvert, arrêt bloqué, « Pas ce soir », report). Identifiants JSON :
-  question 19. Si un programme reste ouvert : nom du programme seulement,
-  jamais le nom d’un document.
+- `raison` d’extinction : les mêmes valeurs que `extinction.retour` du protocole
+  (`sessionSansIcone`, `almaproAttendReponse`, `almaproNonFerme`,
+  `programmeOuvert`, `arretBloque`, `pasCeSoir`, `reporte`). Si un programme
+  reste ouvert : nom du programme seulement, jamais le nom d’un document.
 - `compteWindows` : nom de la session. Masqué à l’affichage du rapport si le
   réglage du cabinet le demande. Jamais un autre compte.
 - Vérification lancée à la main : `compteWindows`, `origineNomPoste`, `cible`,
   `heure`.
-- Échec du code de protection : une ligne d’historique, jamais le code saisi.
-  Après 10 échecs : une ligne d’alerte. Identifiants : question 19.
+- Échec du code de protection : une ligne d’historique, `action` =
+  `protection.echec`, jamais le code saisi. Après 10 échecs : une ligne d’alerte,
+  `action` = `protection.alerte`.
 - Alerte : poste, constat technique déjà autorisé, heure. Pas d’adresse IP, pas
   de description du réseau, pas de pièce jointe.
 - Changement de `MedicalProject.ini` : une ligne d’historique, sans clé hors
@@ -280,11 +299,19 @@ Jamais dans une ligne : donnée patient, code cabinet, code de protection, mot d
 passe, phrase de recherche, chemin de détection Defender, titre d’impression,
 adresse d’une liaison MySQL venue d’Internet, contenu de `uninstall.ini`.
 
-Forme compacte des « résumés compacts » (section 3) : question 6.
+« Résumés compacts » (section 3) : la même ligne JSON, réduite aux champs utiles
+(aucun texte, aucun détail technique superflu). Pas de second format.
+
+Historique de plus de 12 mois : effacé à l’échéance, au moment calme, même sous le
+budget.
 
 ### Un résultat de contrôle (`resultats\`)
 
-Un fichier par contrôle et par poste, ou un fichier regroupé : question 7.
+Un dossier par poste. `dernier.json` = dernier résultat de chaque contrôle
+(source de l’affichage). `AAAA-MM-JJ.jsonl` = une ligne seulement quand le
+niveau d’un contrôle change (pas toutes les 15 minutes). Ce sont ces fichiers
+datés qui partent après 30 jours si le budget l’exige.
+
 Le résultat stocké est la source de l’affichage et du rapport. L’écran et le
 rapport reconstruisent le constat, le pourquoi, les étapes, l’action et le lien
 depuis `Vigie.Texts` et le catalogue. Ils n’inventent pas un autre niveau.
@@ -321,9 +348,12 @@ Même forme que `resultats.controles` de `protocole.md`, plus `mesureLe`,
 `contexte` et `nomPoste`. Un résultat hors schéma n’est pas affiché comme
 « En ordre » : il devient « Non vérifié ».
 
-Les résultats de plus de 30 jours partent en premier quand le budget l’exige
+Les fichiers datés de plus de 30 jours partent en premier quand le budget l’exige
 (Décidé). Ceux de 30 jours ou moins restent tant que l’ordre d’effacement n’a
-pas épuisé journaux et copies.
+pas épuisé journaux et copies. Si le plafond est encore dépassé après l’ordre
+d’effacement : Vigie ne garde plus que `dernier.json` pour chaque poste (plus de
+fichiers datés), garde tout l’historique de 12 mois, et affiche l’Information
+une fois. Il n’efface jamais l’historique de moins de 12 mois.
 
 ### `rapports-registre.json`
 
@@ -338,7 +368,8 @@ de `Documents\Vigie\Rapports`.
   "rapports": [
     {
       "identifiant": "VG-20261204-164207-LILAS7F3A",
-      "empreinteSha256": "<64 caractères hexadécimaux>",
+      "empreinteHtml": "<64 caractères hexadécimaux>",
+      "empreintePdf": null,
       "heure": "2026-12-04T16:42:07+04:00",
       "portee": "cabinet",
       "formats": ["html", "pdf"],
@@ -351,8 +382,10 @@ de `Documents\Vigie\Rapports`.
 
 - `identifiant` : `VG-` + date et heure à la seconde + identifiant du cabinet
   sans tiret (exemple de la section 16 : `VG-20261204-164207-LILAS7F3A`).
-- `empreinteSha256` : empreinte des octets UTF-8 du HTML sans la dernière ligne
-  de signature. Le PDF porte le même identifiant et la même empreinte.
+- `empreinteHtml` : empreinte des octets UTF-8 du HTML sans la dernière ligne
+  de signature. `empreintePdf` : SHA-256 des octets du PDF, `null` tant que le
+  PDF n’existe pas. Vérifier un PDF compare ses octets à `empreintePdf`, un HTML
+  à `empreinteHtml`.
 - `heure` : heure du poste qui génère le rapport.
 - `portee` : `cabinet`, `cePoste`, `autrePoste`.
 - `formats` : `html`, `pdf`, ou les deux.
@@ -381,21 +414,23 @@ Liste fermée de la section 11, reprise par `knowledge/schema.json` :
 
 | Fait | Contenu autorisé | Interdit |
 | --- | --- | --- |
+| `windows.edition` | Édition de Windows (Famille, Pro…) | — |
 | `windows.version` | Version de Windows | — |
 | `windows.build` | Numéro de build | — |
-| `windows.updates` | Mises à jour Windows déjà collectées par le contrôle lourd prévu | Chemins de fichiers, noms de documents. Forme exacte : question 16 |
+| `windows.updates` | `{"installees":[{"kb":"KB5048667","date":"2026-12-10"}],"enAttente":2,"redemarrageEnAttente":true}` ; mises à jour installées depuis 90 jours | Chemins de fichiers, noms de documents |
 | `almapro.version` | Version lue dans `almaver.ini`, à défaut `MedicalProject.ini` `VERSION` | Toute autre clé de ces fichiers |
-| `apps.installed` | Logiciels installés déjà collectés par le contrôle lourd prévu | Chemins de documents. Liste exacte : question 17 |
+| `apps.installed` | Tous les logiciels déclarés à Windows (nom affiché, éditeur, version), **sur le poste seulement** | Jamais envoyés au serveur, jamais dans le rapport, sauf le nom d’un logiciel cité par une panne connue qui s’applique |
 | `defender.detections` | Nom de la menace et date | Chemin du fichier (peut contenir un nom de patient) |
-| `file.exists` | Présence d’un fichier déjà prévu par un contrôle | Contenu du fichier ; `arg` hors liste fermée : question 8 |
-| `file.version` | Version d’un fichier déjà prévu | Contenu |
-| `service.state` | État d’un service déjà prévu par un contrôle | Liste exacte des noms de service : question 21 |
+| `file.exists` | Présence d’un fichier dont `arg` est dans la liste fermée de `knowledge/schema.json` | Contenu du fichier ; tout chemin hors liste |
+| `file.version` | Version d’un fichier dont `arg` est dans la même liste fermée | Contenu ; tout chemin hors liste |
+| `service.state` | État d’un service de la liste fermée : `mysql`, `carteAPuce`, `detectionCarte`, `impression`, `heure`, `filezilla`, `tailscale`, `defender` | Tout autre nom. Un nouveau service exige d’abord un contrôle du catalogue qui s’en sert |
 | `check.<CODE>` | Niveau du contrôle ALM, TEL, NET, TSN, SEC, BPR, SAV, SYS, CAR, BCB ou CAB | Texte affiché |
-| `cabinet.timezone` | Fuseau du cabinet | — |
+| `cabinet.timezone` | Fuseau du cabinet (identifiant Windows) | — |
 | `role` | Rôle du poste | — |
 
-`windows.edition` sert à la vue d’ensemble ; il n’est pas dans la liste du
-moteur de la section 11 (question 9).
+`file.exists` et `file.version` : `arg` pris dans la liste fermée de chemins
+(jetons `<AlmaPro>`, `<BCB>`, `<ProgramFiles>`…) tenue dans `knowledge/schema.json`.
+Un fichier de pannes connues ne peut pas faire sonder un chemin quelconque.
 
 #### Faits envoyés au serveur
 
@@ -441,8 +476,9 @@ CAB-10 compare les adresses déjà reçues.
 
 #### Faits locaux tirés des fichiers d’AlmaPro
 
-Collectés sur le poste pour les contrôles. Seuls ceux de la liste d’envoi
-quittent le poste. Chaque clé ci-dessous est dans la liste blanche.
+Collectés sur le poste pour les contrôles. Internes à `Vigie.Checks`, sans clé
+de fait stockée. Ils n’apparaissent que dans `details` des résultats, en liste
+blanche. Seuls ceux de la liste d’envoi quittent le poste.
 
 | Fait | Clé ou lecture autorisée | Fichier |
 | --- | --- | --- |
@@ -480,9 +516,8 @@ quittent le poste. Chaque clé ci-dessous est dans la liste blanche.
 | `uninstall.listeReference` | lignes `Q0` des `.exe`, `.dll`, `.ocx` de `<AlmaPro>` seulement | `uninstall.ini` |
 | `uninstall.mysqlIni` | chemin `my.ini` des lignes `N0` | `uninstall.ini` |
 
-`api_lec.ini` : le cahier des charges le cite pour CAR-08 ; `fichiers-almapro.md`
-ne liste pas encore ses clés (point 1 de la section 18). Aucun fait `api_lec.*`
-n’est ajouté ici (question 10).
+`api_lec.ini` : aucun fait tant que le fichier n’a pas été vu (point 1 de la
+section 18). En attendant, la partie concernée de CAR-08 rend « Non vérifié ».
 
 #### Jamais collectés, jamais stockés, jamais envoyés
 
@@ -517,7 +552,8 @@ l’échec lorsqu’il y en a un. Les essais se feront au jalon 1.
 | Écriture nominale de `etat.json` | Réglage modifié, disque disponible | Fichier temporaire du même dossier, remplacement atomique, relecture identique |
 | Coupure pendant l’écriture | Courant coupé après le temporaire, avant le remplacement | Au redémarrage : ancien `etat.json` intact, ou nouveau fichier complet ; jamais un JSON tronqué utilisé |
 | Coupure pendant le remplacement | Courant coupé pendant `File.Replace` / `MoveFileEx` | Au redémarrage : un fichier complet et lisible ; l’autre mis de côté s’il est illisible |
-| Temporaire orphelin | Fichier temporaire resté après une coupure | Jamais chargé comme état ; retrait ou conservation : question 18 |
+| Temporaire orphelin | Fichier `.vigie-tmp` resté après une coupure | Supprimé au démarrage ; jamais chargé comme état |
+| Dernière copie valide | `etat.json` illisible, `etat.json.bak` lisible | `etat.json` mis de côté `.illisible` ; état repris depuis `.bak` |
 | Disque plein à l’écriture de `etat.json` | Plus de place pour le temporaire | Ancien fichier conservé ; échec noté dans le journal ; pas de plantage ; pas de fichier à moitié écrit |
 | Disque plein à l’ajout d’historique | Plus de place pour une ligne | Ligne non écrite ; historique déjà présent intact ; échec noté |
 | Disque plein pendant un résultat | Écriture de `resultats\` impossible | Contrôle : « Non vérifié » plutôt qu’un faux « En ordre » ; ancien résultat conservé s’il existe |
@@ -540,22 +576,22 @@ l’échec lorsqu’il y en a un. Les essais se feront au jalon 1.
 | --- | --- | --- |
 | Ligne nominale | Objet JSON complet, fin de ligne | Ligne lue |
 | Ligne tronquée en fin de fichier | Dernière ligne sans fin d’objet, coupure pendant l’ajout | Ligne ignorée ; les lignes précédentes restent ; pas de plantage |
-| Ligne du milieu illisible | Une ligne corrompue entre deux lignes valides | Cette ligne ignorée et notée ; les autres lues (question 11) |
+| Ligne du milieu illisible | Une ligne corrompue entre deux lignes valides | Cette ligne ignorée et notée ; les autres lues ; fichier non mis de côté |
 | Ligne avec secret | Ligne contenant un mot de passe ou un code | Ligne refusée à l’écriture ; rien d’écrit |
 | Ligne avec phrase de recherche | Champ contenant la phrase tapée | Refus d’écriture |
 | Fichier du mois absent | Premier événement du mois | Fichier `AAAA-MM.jsonl` créé |
-| Historique de plus de 12 mois | Fichier d’un mois hors fenêtre | Hors conservation ; son effacement éventuel n’est pas l’ordre d’effacement du budget (question 12) |
+| Historique de plus de 12 mois | Fichier d’un mois hors fenêtre | Effacé à l’échéance, au moment calme, même sous le budget |
 
 #### Budget de 100 Mo
 
 | Cas | Entrée | Attendu |
 | --- | --- | --- |
-| Sous le seuil | Taille totale sous 90 % du plafond retenu (question 2) | Aucun effacement |
+| Sous le seuil | Taille totale sous 90 % de 104 857 600 octets | Aucun effacement |
 | Seuil atteint | Taille à 90 % | Effacement dans l’ordre : journaux techniques les plus anciens, puis copies les plus anciennes (la plus récente de chaque fichier gardée), puis résultats de plus de 30 jours |
 | Journaux déjà au minimum | Seuil encore dépassé, journaux déjà réduits | Passage aux copies, puis aux résultats de plus de 30 jours |
 | Copies : dernière version | Plusieurs versions d’un même fichier | La plus récente n’est jamais effacée |
 | Copies au-delà de 20 versions | 21e copie d’un fichier | La plus ancienne part ; 20 versions au plus |
-| Résultats de moins de 30 jours | Seuil encore dépassé, plus de journaux ni de copies effaçables | Ces résultats restent ; question 13 si le plafond est encore dépassé |
+| Résultats de moins de 30 jours | Seuil encore dépassé, plus de journaux ni de copies effaçables | Fichiers datés de moins de 30 jours encore présents ; si le plafond reste dépassé : seulement `dernier.json` par poste, historique de 12 mois gardé, Information une fois |
 | Historique de 12 mois | Seuil dépassé, historique volumineux | Historique intact ; Information si les 12 mois ne tiennent plus ; jamais effacé pour faire de la place |
 | Contrôle du budget | Écriture d’historique, puis moment calme quotidien | Le contrôle a lieu à ces deux moments (Décidé) |
 | Rapports hors budget | `Documents\Vigie\Rapports` et `rapports-registre.json` volumineux | Ils n’entrent pas dans les 100 Mo |
@@ -573,60 +609,18 @@ l’échec lorsqu’il y en a un. Les essais se feront au jalon 1.
 | Impression | File avec documents | Nombre, âge, état ; jamais le titre |
 | Liaison MySQL Internet | Connexion vue | Nombre et date ; jamais l’adresse |
 | `bcbVersions.bin` | Fichier synthétique | `codeBcb` et `noAdeli` sautés, jamais gardés |
+| `file.exists` hors liste | Panne connue avec un chemin absent de `knowledge/schema.json` | Entrée refusée par le schéma ; aucun sondage |
+| `service.state` hors liste | `arg` = un service hors liste fermée | Fait ignoré |
+| `apps.installed` | Liste complète des logiciels | Reste sur le poste ; absente du serveur et du rapport, sauf nom cité par une panne connue qui s’applique |
 
 #### Registre des rapports
 
 | Cas | Entrée | Attendu |
 | --- | --- | --- |
 | Rapport créé | HTML signé | Entrée avec identifiant, empreinte, date ; conservation 12 mois |
-| PDF du même rapport | Même identifiant | Même empreinte que le HTML |
+| PDF du même rapport | Même identifiant | `empreintePdf` propre, distincte de `empreinteHtml` ; `null` tant que le PDF n’existe pas |
+| PDF modifié | PDF dont un octet a changé | Comparaison à `empreintePdf` : rapport modifié |
 | Rapport modifié | HTML dont un octet a changé | « Ce rapport a été modifié après sa création » |
 | Serveur injoignable | Rapport créé sur un client | `signe` = faux ; « non signé » |
 | Poste réinstallé | Registre local absent | Vérification possible avec le registre du serveur |
 | Entrée de plus de 12 mois | Date hors conservation | Retirée du registre |
-
-### Questions pour Laurent
-
-1. Taille maximale d’un `etat.json`, d’un fichier de `resultats\`, d’une ligne
-   d’historique et de `rapports-registre.json` ?
-2. « 100 Mo », « 10 Mo », « 20 Mo », « 1 Mo » des journaux et « 90 % » : 1 Mo =
-   1 048 576 octets ou 1 000 000 ? Le seuil de 90 % porte-t-il sur 100 Mo pile ?
-3. Où sont écrits les blobs DPAPI (mot de passe, empreinte du code, vérificateur
-   SRP, clé HMAC) : fichiers à part dans `ProgramData\Vigie`, ou autre
-   emplacement ? `etat.json` ne garde que la référence.
-4. Le code cabinet, consultable par un administrateur, est-il stocké chiffré
-   DPAPI, ou seulement le vérificateur SRP (le code n’étant plus reconstituable) ?
-5. Forme exacte de `planReseau` (appareils renommés, masqués, position) ?
-6. Les « résumés compacts » de l’historique : même ligne JSON, ou un autre
-   format après un certain âge ?
-7. `resultats\` : un fichier par code (`NET-07.json`), un fichier par poste, ou
-   un seul fichier regroupé ?
-8. `file.exists` et `file.version` : l’argument `arg` est-il une liste fermée de
-   chemins déjà prévus par les contrôles, ou tout chemin est-il accepté ?
-9. `windows.edition` entre-t-il dans les faits du moteur des pannes connues, ou
-   seulement dans la vue d’ensemble ?
-10. Quelles clés de `api_lec.ini` deviennent des faits, une fois le point 1 de
-    la section 18 réglé ?
-11. Une ligne illisible au milieu d’un `.jsonl` : ignorée comme la ligne
-    tronquée de fin, ou le fichier entier mis de côté `.illisible` ?
-12. Les fichiers d’historique de plus de 12 mois sont-ils effacés à l’échéance,
-    même si le budget n’est pas dépassé ?
-13. Si, après l’ordre d’effacement, le plafond de 100 Mo est encore dépassé
-    (historique de 12 mois et résultats de moins de 30 jours), que fait Vigie
-    en plus de l’Information déjà prévue ?
-14. Existe-t-il une dernière copie valide de `etat.json` (fichier `.bak` ou
-    autre), ou seulement les valeurs par défaut après un `.illisible` ?
-15. `NOM_PARTAGE_DISQUE_SERVEUR` et les faits locaux hors liste d’envoi
-    restent-ils seulement dans les résultats de contrôle, sans clé de fait
-    séparée ?
-16. Forme de `windows.updates` : identifiants KB, dates, mises à jour en
-    attente, autre ?
-17. `apps.installed` : liste fermée des logiciels (AlmaPro, BCB, Cryptolib,
-    GALSS, Tailscale, outils livrés), ou tous les logiciels installés ?
-18. Fichier temporaire resté après une coupure : retiré au démarrage, ou
-    seulement ignoré ?
-19. Identifiants JSON de `genre`, `resultat` et des `action` hors section 9 ?
-20. Le champ `schema` de `etat.json` et de `rapports-registre.json` : entier
-    `1`, ou autre version ?
-21. `service.state` : liste fermée des noms de service (MySQL, Carte à puce,
-    impression, FileZilla Server, Tailscale, temps Windows, autres) ?

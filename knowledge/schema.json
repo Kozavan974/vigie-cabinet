@@ -303,7 +303,72 @@
     "fact": {
       "description": "Liste fermée des faits déjà collectés par l'agent (section 11).",
       "type": "string",
-      "pattern": "^(windows\\.version|windows\\.build|windows\\.updates|almapro\\.version|apps\\.installed|defender\\.detections|file\\.exists|file\\.version|service\\.state|cabinet\\.timezone|role|check\\.(ALM|TEL|NET|TSN|SEC|BPR|SAV|SYS|CAR|BCB|CAB)-\\d{2})$"
+      "pattern": "^(windows\\.edition|windows\\.version|windows\\.build|windows\\.updates|almapro\\.version|apps\\.installed|defender\\.detections|file\\.exists|file\\.version|service\\.state|cabinet\\.timezone|role|check\\.(ALM|TEL|NET|TSN|SEC|BPR|SAV|SYS|CAR|BCB|CAB)-\\d{2})$"
+    },
+    "cheminFichier": {
+      "description": "Liste fermée des chemins que file.exists et file.version peuvent sonder. Jetons : <AlmaPro>, <BCB>, <Windows>, <System32>, <SysWOW64>, <ProgramFiles>, <ProgramFilesX86>, <MySQL>, <LocalAppData>. Un chemin hors liste est refusé : un nom de fichier peut contenir un nom de patient. Les bibliothèques WinDev de la famille courante suivent le motif wdNNN….dll sous <AlmaPro>.",
+      "oneOf": [
+        {
+          "enum": [
+            "<AlmaPro>\\AlmaProV4.exe",
+            "C:\\AlmaPro\\AlmaProV4.exe",
+            "C:\\almapro\\AlmaProV4.exe",
+            "<AlmaPro>\\dmp-connect.dll",
+            "<AlmaPro>\\mssconnect.dll",
+            "<AlmaPro>\\config.xml",
+            "<AlmaPro>\\almaver.ini",
+            "<AlmaPro>\\annuaire.ini",
+            "<AlmaPro>\\dmpconnect_params.ini",
+            "<AlmaPro>\\api_lec.ini",
+            "<AlmaPro>\\sedica.ini",
+            "<AlmaPro>\\alma_params.ini",
+            "<AlmaPro>\\dmp-connect.log",
+            "<AlmaPro>\\dmpconnect-json.log",
+            "<AlmaPro>\\bcb64.dll",
+            "<AlmaPro>\\bcb32.dll",
+            "<AlmaPro>\\PatchBCB\\bcb64.dll",
+            "<AlmaPro>\\.versinfo\\JSON\\.versinfo",
+            "<AlmaPro>\\.versinfo\\JSON\\DMPC\\.versinfo",
+            "<AlmaPro>\\.versinfo\\JSON\\MSS\\.versinfo",
+            "<AlmaPro>\\.versinfo\\JSON\\MSS\\DMPC\\.versinfo",
+            "<Windows>\\MedicalProject.ini",
+            "<Windows>\\medicalprojet.ini",
+            "<Windows>\\paramprescription.ini",
+            "<Windows>\\galss.ini",
+            "C:\\Windows\\MedicalProject.ini",
+            "C:\\Windows\\paramprescription.ini",
+            "C:\\Windows\\galss.ini",
+            "<Windows>\\System32\\drivers\\etc\\hosts",
+            "C:\\Windows\\System32\\drivers\\etc\\hosts",
+            "<LocalAppData>\\VirtualStore\\Windows\\MedicalProject.ini",
+            "<LocalAppData>\\VirtualStore\\Windows\\galss.ini",
+            "<System32>\\bcb64.dll",
+            "C:\\Windows\\System32\\bcb64.dll",
+            "<SysWOW64>\\BCB32.dll",
+            "<SysWOW64>\\bcb32.dll",
+            "C:\\Windows\\SysWOW64\\BCB32.dll",
+            "<SysWOW64>\\BCB16.dll",
+            "C:\\Windows\\SysWOW64\\BCB16.dll",
+            "<BCB>\\BCBUpdate\\bcbupd.exe",
+            "C:\\BCB\\BCBUpdate\\bcbupd.exe",
+            "<BCB>\\BCBUpdate\\bcbVersions.bin",
+            "C:\\BCB\\BCBUpdate\\bcbVersions.bin",
+            "<BCB>\\BCBUpdate\\bcbVersions_x86.bin",
+            "<BCB>\\TeamViewerQS.exe",
+            "C:\\BCB\\TeamViewerQS.exe",
+            "<BCB>\\Licence.exe",
+            "<MySQL>\\my.ini",
+            "<ProgramFilesX86>\\Sauvegarde autonome AlmaPro MySQL\\Sauvegarde autonome AlmaPro MySQL.exe",
+            "C:\\Program Files (x86)\\Sauvegarde autonome AlmaPro MySQL\\Sauvegarde autonome AlmaPro MySQL.exe",
+            "<ProgramFilesX86>\\Sauvegarde autonome AlmaPro MySQL\\version.txt"
+          ]
+        },
+        {
+          "type": "string",
+          "maxLength": 260,
+          "pattern": "^<AlmaPro>\\\\wd[0-9]{3}[A-Za-z0-9]+\\.dll$"
+        }
+      ]
     },
     "leaf": {
       "type": "object",
@@ -331,7 +396,34 @@
           "maxLength": 260
         },
         "value": {}
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "fact": {
+                "enum": [
+                  "file.exists",
+                  "file.version"
+                ]
+              }
+            },
+            "required": [
+              "fact"
+            ]
+          },
+          "then": {
+            "required": [
+              "arg"
+            ],
+            "properties": {
+              "arg": {
+                "$ref": "#/$defs/cheminFichier"
+              }
+            }
+          }
+        }
+      ]
     },
     "condition": {
       "oneOf": [

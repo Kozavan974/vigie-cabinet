@@ -55,8 +55,11 @@
 
 - Diffusion seulement au démarrage, à l'appairage et quand le serveur ne répond plus,
   avec délai croissant.
-- Demande : `VIGIE-DECOUVERTE` + version. Réponse du serveur : nom du serveur, port TCP,
-  empreinte courte de l'autorité du cabinet.
+- Format : JSON en UTF-8, 512 octets au plus dans chaque sens. Demande :
+  `{"vigie":"decouverte","v":1}`. Réponse du serveur :
+  `{"vigie":"serveur","v":1,"nomWindows":"SERVEUR-CAB","versionVigie":"0.1.0"}`.
+  Nom Windows du serveur et version de Vigie seulement. Ni port (il est fixe), ni
+  empreinte de l'autorité. Tout autre paquet est ignoré sans réponse.
 - La découverte ne prouve rien : seule la connexion TLS, vérifiée contre l'autorité
   enregistrée, établit la confiance.
 
@@ -91,8 +94,8 @@
 ## À compléter
 
 Référence : cahier des charges, sections 3 à 6, 8, 10 à 13, 15 et 16 ; `knowledge/fichiers-almapro.md` ;
-`knowledge/extinction.md`. Les parties « Décidé » ci-dessus l’emportent. Un point absent du
-cahier des charges n’est pas tranché ici : il figure dans « Questions pour Laurent ».
+`knowledge/extinction.md` ; `docs/architecture/arbitrages-etape-0.md`. Les parties « Décidé »
+ci-dessus l’emportent. Les décisions du 21 décembre 2026 sont reportées ci-dessous.
 
 Le poste unique et le poste en accès distant d’AlmaPro n’ouvrent pas cette liaison. Un
 portable déjà relié, hors du cabinet, ne cherche pas le serveur.
@@ -105,15 +108,24 @@ de réveil sur le réseau local (section 6). Aucun `type` de réveil n’existe.
 L’enveloppe, la taille maximale (1 Mo) et le rejet sont ceux de « Décidé ». Précisions
 pour le schéma :
 
+- Tailles en octets binaires : 1 Mo = 1 048 576 octets, 1 Ko = 1 024 octets. Le plafond
+  de 1 Mo porte sur le JSON en UTF-8 seul, jamais sur les 4 octets de longueur. Un morceau
+  de fichier = 65 536 octets de données **avant** Base64.
 - `v` : entier. Version courante du protocole : **1**, comme l’exemple de « Décidé ».
-- `id` : chaîne non vide, unique pour chaque message émis. Format exact : question 1.
+- `id` : UUID version 4, format `D` en minuscules (`Guid.NewGuid().ToString("D")`).
 - `reponseA` : `null` pour un message qui n’est pas une réponse ; sinon l’`id` de la demande.
 - `donnees` : objet JSON. Un champ inconnu est ignoré. Un champ obligatoire manquant, d’un
   type JSON incorrect, ou une valeur hors de la liste fermée du champ : rejet.
-- Horodatage, empreinte SHA-256 et octets (Base64 ou autre) : encodage exact, question 19.
-  Les exemples ci-dessous utilisent ISO 8601 avec décalage, 64 caractères hexadécimaux, et
-  Base64, uniquement comme illustration.
+- Horodatage : ISO 8601 avec décalage, à la seconde, sans fraction
+  (`2026-12-04T16:42:07+04:00`).
+- Empreinte SHA-256 : 64 caractères hexadécimaux en minuscules.
+- Octets dans le JSON : Base64 standard avec remplissage (RFC 4648, §4).
+- Fuseau horaire du cabinet : identifiant de fuseau Windows (`Romance Standard Time`,
+  `Mauritius Standard Time`…), jamais un décalage fixe comme `UTC+04:00`.
+- Noms des rôles : `serveur`, `posteCabinet`, `posteADistance`, `posteAccesDistant`,
+  `posteUnique`.
 - Noms de postes : 40 caractères au plus, lettres, chiffres, espaces et tirets.
+- Après 10 rejets : fenêtre glissante de 60 secondes.
 - Aucune donnée patient, aucun secret en clair, aucun contenu de dossier interdit
   (`knowledge/fichiers-almapro.md`, section 12). Les secrets des fichiers de configuration
   sont masqués **sur le poste source**, avant tout envoi.
@@ -157,17 +169,25 @@ Client de version **N-2 ou plus ancienne** : après TLS mutuel, le serveur n’a
 | `extinction.retour` | C→S | Cabinet | Décompte, report, refus, abandon ou arrêt demandé |
 | `extinction.decision` | C→S | Cabinet | « Éteindre maintenant », « Reporter d’une heure », « Pas ce soir » |
 | `fichier.annonce` | S→C | Cabinet | Début d’un fichier (pannes connues ou mise à jour) |
-| `fichier.morceau` | S→C | Cabinet | Morceau de 64 Ko au plus |
+| `fichier.morceau` | S→C | Cabinet | Morceau de 65 536 octets de données au plus, avant Base64 |
 | `fichier.fin` | S→C | Cabinet | Fin d’envoi ; le client vérifie SHA-256 puis la signature |
 | `fichier.accuse` | C→S | Cabinet | Fichier accepté ou rejeté, après vérification locale |
+| `fichier.consultation` | S→C | Cabinet | Lecture d’un fichier de configuration d’un autre poste, depuis le serveur |
+| `fichier.consultation.reponse` | C→S | Cabinet | Contenu masqué sur le poste source, ou début d’envoi en morceaux |
 | `reglages` | S→C | Cabinet | Réglages du cabinet, empreinte du code de protection |
 | `reglages.accuse` | C→S | Cabinet | Réglages pris en compte |
+| `tache.demande` | C→S | Cabinet | « Lancer maintenant » d’une tâche du serveur depuis un client |
+| `tache.reponse` | S→C | Cabinet | Tâche acceptée ou rejetée |
+| `alerte.poste` | S→C | Cabinet | Alerte à afficher sur un poste d’alerte |
+| `alerte.poste.accuse` | C→S | Cabinet | Alerte affichée ou retenue |
 | `alerte.messagerie` | S→C | Cabinet | Relais d’alerte e-mail, seulement si le cabinet l’a activé |
 | `historique.evenement` | C→S | Cabinet | Événement d’historique du poste |
 | `historique.demande` | C→S | Cabinet | Lecture de l’historique gardé sur le serveur |
 | `historique.reponse` | S→C | Cabinet | Lignes d’historique |
-| `rapport.demande` | C→S | Cabinet | Demande de signature d’un rapport |
+| `rapport.demande` | C→S | Cabinet | Demande de signature d’un rapport HTML |
 | `rapport.signature` | S→C | Cabinet | Signature ECDSA P-256, ou serveur injoignable côté client |
+| `rapport.pdf` | C→S | Cabinet | Empreinte propre du PDF, pour le registre du serveur |
+| `rapport.pdf.accuse` | S→C | Cabinet | PDF inscrit au registre, ou refus |
 | `certificat.demande` | C→S | Cabinet | Renouvellement, 30 jours avant la fin |
 | `certificat.reponse` | S→C | Cabinet | Nouveau certificat du poste |
 | `depart` | C→S | Cabinet | Désinstallation : le serveur retire le poste de la liste |
@@ -177,8 +197,9 @@ Client de version **N-2 ou plus ancienne** : après TLS mutuel, le serveur n’a
 | `appairage.resultat` | S→C | Appairage | Preuve M2, certificat du poste, certificat de l’autorité |
 | `appairage.refus` | S→C | Appairage | Fenêtre fermée, essais épuisés, ou preuve refusée |
 
-Les `type` `tache.demande`, `alerte.poste`, `fichier.consultation` et le détail du plan du
-réseau ne sont pas dans cette liste : questions 8 à 11.
+Le plan du réseau n’a pas de message propre : les adresses déjà listées suffisent. Le
+balayage des appareils non Vigie se fait sur le serveur seul, à la demande. La
+personnalisation reste sur le serveur.
 
 ### Schémas des `donnees`
 
@@ -235,8 +256,9 @@ Les textes montrés à l’utilisateur ne voyagent pas : chaque poste les recons
 ```
 
 - `sessionOuverte` : booléen.
-- `nomSession` : facultatif. Présent seulement si une session est ouverte **et** si le
-  cabinet n’a pas masqué les noms (question 6). Jamais un autre nom de compte.
+- `nomSession` : facultatif. Présent dès qu’une session est ouverte. Le réglage
+  « Masquer les noms d’utilisateurs » ne concerne que le rapport. Jamais un autre nom
+  de compte.
 - `heurePoste` : heure du poste au moment de l’envoi (SYS-06, CAB-08). Ce champ s’ajoute
   à ceux déjà listés dans « Décidé » pour la présence.
 
@@ -262,9 +284,10 @@ Le client retranche la moitié du temps aller-retour, comme l’indique
 }
 ```
 
-Envoyés juste avant la veille ou l’arrêt. Le démarrage rapide peut faire recevoir `veille`
-à la place de `arret` : le serveur reconnaît ensuite le type de démarrage (point 35 du
-cahier des charges). Réponse du serveur : question 16.
+Envoyés juste avant la veille ou l’arrêt. Sans réponse du serveur. Le client attend au
+plus 2 secondes que l’envoi parte, puis laisse Windows continuer. Le démarrage rapide
+peut faire recevoir `veille` à la place de `arret` : le serveur reconnaît ensuite le
+type de démarrage (point 35 du cahier des charges).
 
 #### `resultats` (C→S)
 
@@ -331,7 +354,10 @@ liste : le serveur ignore la clé (champ inconnu) et n’enregistre rien d’aut
 
 `etat` : `allume`, `veille`, `eteint`, `injoignable`. `nomSession` suit la même règle que
 `presence`. `croises` : même forme qu’un élément de `resultats.controles`, codes CAB-01 à
-CAB-12. Cadence d’envoi : question 12.
+CAB-12.
+
+Cadence : un envoi complet après `ouverture.reponse`, puis à chaque changement (état
+d’un poste, résultat, croisé), regroupé : un envoi toutes les 5 secondes au plus.
 
 #### `verification.demande`
 
@@ -447,7 +473,8 @@ note le report dans l’historique.
 
 - `nature` : `pannesConnues` ou `miseAJour`.
 - `taille` : octets du fichier. Pannes connues : plus de 2 Mo → le serveur ne l’annonce
-  pas (déjà rejeté au téléchargement). Mise à jour : taille maximale, question 4.
+  pas (déjà rejeté au téléchargement). Mise à jour : 200 Mo (209 715 200 octets) au
+  plus. Au-delà, le serveur ne l’annonce pas et le note dans le journal.
 - `sha256` : empreinte du fichier entier.
 - `signature` : pour `pannesConnues`, signature Ed25519 du projet (Base64). Pour
   `miseAJour` : `null` (la signature Authenticode est dans l’installateur ; l’empreinte
@@ -468,9 +495,10 @@ version de Vigie inférieure à celle installée.
 }
 ```
 
-Premier `index` : question 24. Chaque morceau respecte le plafond « 64 Ko » (question 21).
-Le dernier peut être plus court. `sha256` relie le morceau à l’annonce. Débit limité et
-moment calme : section 3 ; valeur du débit, question 5. Reprise après coupure : question 3.
+Premier `index` : 0. Chaque morceau porte au plus 65 536 octets de données avant Base64.
+Le dernier peut être plus court. `sha256` relie le morceau à l’annonce. Débit : 1 Mo/s
+au total depuis le serveur, un poste à la fois, à un moment calme (15 minutes sans
+clavier ni souris). Après une coupure, le serveur recommence à l’index 0.
 
 #### `fichier.fin` (S→C)
 
@@ -499,6 +527,44 @@ signature **lui-même**. Un écart : fichier écarté, copie précédente conser
 `raison` si `accepte` = faux : `empreinte`, `signature`, `tropAncien`, `versionInferieure`,
 `incomplet`. Pas d’autre détail.
 
+#### `fichier.consultation` (S→C) et `fichier.consultation.reponse` (C→S)
+
+Lecture seule, depuis le serveur, en V1.
+
+```json
+{ "nom": "MedicalProject.ini" }
+```
+
+`nom` : un fichier de la liste de la section 13, jamais `uninstall.ini`. Les secrets sont
+masqués **sur le poste source** avant l’envoi. 1 Mo au plus ; au-delà, morceaux comme
+les autres fichiers (`fichier.morceau` / `fichier.fin` dans le sens C→S pour ce
+transfert). `uninstall.ini` : rejet.
+
+#### `tache.demande` (C→S) et `tache.reponse` (S→C)
+
+```json
+{ "id": "pannesConnues" }
+```
+
+`id` parmi `pannesConnues`, `miseAJour`, `mesureTailles`. Toute autre valeur : rejet.
+Réponse : `{ "accepte": true }` ou `{ "accepte": false }`.
+
+#### `alerte.poste` (S→C) et `alerte.poste.accuse` (C→S)
+
+Le serveur choisit le poste d’alerte (section 5).
+
+```json
+{
+  "code": "NET-07",
+  "niveau": "probleme",
+  "nomPosteConcerne": "Accueil",
+  "heure": "2026-12-04T16:42:07+04:00"
+}
+```
+
+Le texte est reconstruit depuis `Vigie.Texts`. Accusé : `{ "etat": "affichee" }` ou
+`{ "etat": "retenue" }` (AlmaPro utilisé, plein écran, aucune session).
+
 #### `reglages` (S→C)
 
 Envoyé après `ouverture.reponse`, puis à chaque modification d’un réglage du cabinet.
@@ -507,7 +573,7 @@ Envoyé après `ouverture.reponse`, puis à chaque modification d’un réglage 
 {
   "nomCabinet": "Cabinet des Lilas",
   "identifiantCabinet": "LILAS-7F3A",
-  "fuseau": "UTC+04:00",
+  "fuseau": "Mauritius Standard Time",
   "masquerNomsRapport": true,
   "seuilsDisqueGo": { "surveiller": 10, "probleme": 3 },
   "ancienneteSauvegardeJours": { "surveiller": 1, "probleme": 3 },
@@ -544,7 +610,6 @@ Envoyé après `ouverture.reponse`, puis à chaque modification d’un réglage 
     "iterations": 600000,
     "reparationsSimplesProtegees": false
   },
-  "dossierSauvegardeAlmapro": null,
   "portMysqlServeur": 3306
 }
 ```
@@ -556,10 +621,11 @@ Envoyé après `ouverture.reponse`, puis à chaque modification d’un réglage 
   itérations) et du sel. Jamais le code, jamais le code de secours.
 - `alertesEmail` : destinataires, serveur d’envoi et délai. **Pas** le mot de passe
   (voir `alerte.messagerie`).
+- `fuseau` : identifiant de fuseau Windows.
 - `portMysqlServeur` : lu dans `my.ini` du serveur, transmis aux clients
   (`knowledge/controles-lot-a.md`).
-- `dossierSauvegardeAlmapro` : utile au serveur ; un chemin qui contient un nom de session
-  n’est pas renvoyé aux clients (question 13).
+- Le dossier de sauvegarde AlmaPro n’est jamais envoyé aux clients. Il reste dans
+  l’état du serveur.
 
 Les réglages de portée « Poste » (nom du poste, Ne pas déranger, mode Simple ou Expert,
 rôle) ne voyagent pas dans ce message.
@@ -641,7 +707,7 @@ Chaque ligne a la forme de `historique.evenement`, plus `nomPoste`.
 
 L’empreinte porte sur les octets UTF-8 du HTML sans la dernière ligne de signature
 (section 16). Le HTML lui-même n’est pas envoyé (il décrit le réseau ; la signature suffit).
-PDF : même identifiant et même empreinte, inscrits au registre.
+Le PDF a sa propre empreinte et passe par `rapport.pdf`.
 
 #### `rapport.signature` (S→C)
 
@@ -657,6 +723,19 @@ PDF : même identifiant et même empreinte, inscrits au registre.
 Si le serveur est injoignable, le client n’envoie pas `rapport.demande` : le rapport porte
 « non signé ». `signe` = faux n’est pas utilisé dans cette réponse.
 
+#### `rapport.pdf` (C→S) et `rapport.pdf.accuse` (S→C)
+
+```json
+{
+  "identifiant": "VG-20261204-164207-LILAS7F3A",
+  "empreintePdf": "3f9a21c4…7b0e",
+  "heure": "2026-12-04T16:42:07+04:00"
+}
+```
+
+`empreintePdf` : SHA-256 des octets du PDF, distincte de l’empreinte du HTML. Le serveur
+inscrit l’entrée au registre. Accusé : `{ "inscrit": true }` ou `{ "inscrit": false }`.
+
 #### `certificat.demande` (C→S)
 
 ```json
@@ -666,8 +745,11 @@ Si le serveur est injoignable, le client n’envoie pas `rapport.demande` : le r
 }
 ```
 
-Le client prépare une nouvelle clé non exportable et une demande de certificat. Format de
-`demande` : question 2. Envoyé lorsque la fin de validité est dans 30 jours ou moins.
+Le client prépare une nouvelle clé ECDSA P-256 dans le magasin de clés de Windows (CNG),
+non exportable, et une demande PKCS#10 en DER (`CertificateRequest`). `demande` est le
+Base64 de ce DER. Le client ne demande le renouvellement qu’à 30 jours ou moins de la
+fin. Le serveur accepte jusqu’à 32 jours (écart d’horloge). Plus tôt : rejet sans
+détail, compté comme un rejet.
 
 #### `certificat.reponse` (S→C)
 
@@ -678,8 +760,8 @@ Le client prépare une nouvelle clé non exportable et une demande de certificat
 }
 ```
 
-Validité : 5 ans. L’ancien certificat reste accepté jusqu’à sa fin (question 14). Après
-enregistrement, le client se reconnecte.
+Validité : 5 ans. L’ancien certificat reste accepté jusqu’à sa date de fin, sauf
+révocation. Après enregistrement, le client se reconnecte.
 
 #### `depart` (C→S)
 
@@ -692,14 +774,15 @@ Le serveur retire le poste de la liste. La révocation du certificat reste l’a
 
 #### Appairage (liaison sans certificat client)
 
-Valeurs SRP : Base64 des entiers non signés, gros-boutiste. Identité SRP : question 7.
+Valeurs SRP : Base64 des entiers non signés, gros-boutiste. Identité SRP : valeur fixe
+`vigie-cabinet`. Un seul vérificateur par cabinet ; le code est le seul secret.
 Le code cabinet n’apparaît dans aucun message.
 
 **`appairage.client` (C→S)**
 
 ```json
 {
-  "identite": "<identité SRP>",
+  "identite": "vigie-cabinet",
   "a": "<base64>",
   "nomPoste": "Accueil",
   "nomWindows": "ACCUEIL-PC",
@@ -726,9 +809,18 @@ Le code cabinet n’apparaît dans aucun message.
 }
 ```
 
-`hmac` = HMAC-SHA-256, avec la clé de session SRP, de l’empreinte de l’autorité du cabinet
-et de `demandeCertificat`, liés à cette connexion TLS (Décidé). Ordre et séparation des
-octets authentifiés : question 20.
+`demandeCertificat` : PKCS#10 en DER, Base64. HMAC d’appairage, sans séparateur (champs
+de longueur fixe), K = clé de session SRP :
+
+- client : HMAC-SHA-256(K, `"vigie-appairage-client-v1"` ‖ liaison TLS ‖
+  SHA-256(certificat de l’autorité, DER) ‖ SHA-256(demande de certificat, DER)) ;
+- serveur : HMAC-SHA-256(K, `"vigie-appairage-serveur-v1"` ‖ liaison TLS ‖
+  SHA-256(certificat de l’autorité, DER) ‖ SHA-256(certificat du poste, DER)) ;
+- « liaison TLS » = liaison de canal `tls-server-end-point` (RFC 5929, 32 octets,
+  `ChannelBindingKind.Endpoint`), identique des deux côtés.
+
+Toute `appairage.preuve` refusée compte comme un essai, rejeu compris. Une connexion
+abandonnée avant la preuve ne compte pas.
 
 **`appairage.resultat` (S→C)**
 
@@ -753,8 +845,8 @@ Puis le serveur ferme la connexion.
 
 `motif` : `fenetreFermee`, `essaisEpuises`, `preuveRefusee`. L’interface utilise les textes
 déjà prévus (`relier.fenetre_fermee`, `relier.essais_epuises`, `relier.code_faux`). Un
-échec de preuve compte comme un essai. 5 essais par fenêtre, puis fermeture. Chaque essai
-utilise de nouvelles valeurs aléatoires.
+échec de preuve, rejeu compris, compte comme un essai. 5 essais par fenêtre, puis
+fermeture. Chaque essai utilise de nouvelles valeurs aléatoires.
 
 ### Faits envoyés au serveur
 
@@ -820,7 +912,7 @@ aux jalons suivants pour les autres `type`.
 
 | Cas | Entrée | Attendu |
 | --- | --- | --- |
-| Taille pile au plafond | Message JSON dont la taille égale le plafond retenu pour « 1 Mo » (question 21), enveloppe et schéma valides | Accepté |
+| Taille pile au plafond | Message JSON de 1 048 576 octets, enveloppe et schéma valides | Accepté |
 | Taille plafond + 1 | Longueur annoncée supérieure au plafond, ou JSON plus long | Rejet, journal technique, pas de réponse détaillée |
 | Longueur 0 | 4 octets à 0 | Rejet |
 | Longueur incohérente | Longueur plus grande que les octets reçus, connexion coupée | Rejet, connexion fermée |
@@ -833,7 +925,7 @@ aux jalons suivants pour les autres `type`.
 | Sens interdit | Client qui envoie `fichier.annonce` ; serveur qui envoie `presence` | Rejet |
 | 9 rejets en 1 minute | 9 messages mal formés, puis un `presence` valide | Connexion encore ouverte ; le `presence` est traité |
 | 10 rejets en 1 minute | 10 messages mal formés en moins d’une minute | Connexion fermée ; événement noté ; reconnexion avec délai croissant |
-| Rejets hors de la même minute | Moins de 10 rejets dans toute fenêtre d’une minute | Connexion encore ouverte (fenêtre glissante ou fixe : question 22) |
+| Rejets hors de la même minute | Moins de 10 rejets dans toute fenêtre glissante de 60 secondes | Connexion encore ouverte |
 
 #### Versions
 
@@ -852,7 +944,8 @@ aux jalons suivants pour les autres `type`.
 | Code juste, fenêtre ouverte | Échange SRP complet, HMAC juste | Certificat émis ; annonce sur le serveur ; connexion fermée ; reconnexion TLS mutuel |
 | Code faux | Preuve M1 incorrecte | `appairage.refus` `preuveRefusee` ; un essai compté |
 | Rejeu de A | Renvoyer le même `appairage.client` (même A) sur une nouvelle connexion | Échec ; pas de certificat |
-| Rejeu de M1 | Renvoyer la même `appairage.preuve` | Échec |
+| Rejeu de M1 | Renvoyer la même `appairage.preuve` | Échec ; un essai compté |
+| Connexion abandonnée avant la preuve | TLS d’appairage ouvert puis fermé sans `appairage.preuve` | Aucun essai compté |
 | 5 essais | 5 preuves refusées dans la même fenêtre | Fenêtre fermée ; 6e essai : `essaisEpuises` |
 | Fenêtre close | Essai après 1 heure (installation) ou 15 minutes (« Ajouter un poste ») | `fenetreFermee` |
 | Redémarrage du service | Fenêtre close, service relancé | Fenêtre toujours close ; compteur d’essais inchangé |
@@ -867,7 +960,9 @@ aux jalons suivants pour les autres `type`.
 | Poste révoqué, connexion déjà ouverte | « Retirer ce poste » pendant une liaison | Connexion coupée ; reconnexion refusée |
 | Certificat d’une autre autorité | Certificat client non émis par l’autorité du cabinet | Refus |
 | Renouvellement à 30 jours | `certificat.demande` dans les 30 jours avant la fin | `certificat.reponse` ; 5 ans de validité |
-| Renouvellement trop tôt | Demande alors qu’il reste plus de 30 jours | Question 23 |
+| Renouvellement à 32 jours | `certificat.demande` alors qu’il reste 32 jours | Accepté (écart d’horloge) |
+| Renouvellement trop tôt | Demande alors qu’il reste plus de 32 jours | Rejet sans détail ; compté comme un rejet |
+| Ancien certificat après renouvellement | Connexion avec l’ancien certificat, encore dans sa validité, non révoqué | Accepté jusqu’à sa date de fin |
 | Demande de certificat hors renouvellement et hors appairage | `certificat.demande` sans besoin | Rejet |
 
 #### Contenus interdits
@@ -877,34 +972,11 @@ aux jalons suivants pour les autres `type`.
 | Fait hors liste | `faits` avec `codeBcb` ou `noAdeli` | Clé ignorée ; rien d’enregistré ; le message n’est pas un succès pour cette clé |
 | Secret dans `resultats` | Détail contenant un mot de passe de proxy | Rejet du message (donnée hors liste blanche) |
 | Relais e-mail désactivé | `alerte.messagerie` alors que le relais est faux | Non émis ; s’il arrive, rejet |
-| Morceau trop grand | `fichier.morceau` plus grand que le plafond retenu pour « 64 Ko » (question 21) | Rejet |
+| Morceau trop grand | `fichier.morceau` dont les données dépassent 65 536 octets avant Base64 | Rejet |
+| Installateur trop grand | Mise à jour de plus de 209 715 200 octets | Non annoncé ; noté dans le journal |
+| `tache.demande` hors liste | `id` = `reveilProgramme` | Rejet |
+| Consultation de `uninstall.ini` | `fichier.consultation` avec ce nom | Rejet |
+| Découverte hors format | Paquet UDP qui n’est pas la demande JSON prévue | Ignoré sans réponse |
 | SHA-256 faux | Fichier reconstitué dont l’empreinte diffère | `fichier.accuse` `accepte` = faux, `raison` = `empreinte` ; fichier non utilisé |
 | Signature fausse | Pannes connues dont la signature Ed25519 ne correspond pas | Fichier non utilisé ; ancienne copie conservée |
 | Vérification à distance qui écrit | `verification.demande` accompagnée d’une action | Rejet ; aucune réparation à distance |
-
-### Questions pour Laurent
-
-1. Format de `id` : UUID, hexadécimal, autre ? L’exemple de « Décidé » montre seulement `3f2a…`.
-2. Forme de la demande de certificat (`demandeCertificat`, `certificat.demande`) : PKCS#10, clé publique seule, autre ?
-3. Reprise d’un fichier après coupure : le client redemande-t-il à partir du dernier `index` reçu, ou le serveur recommence à 0 ?
-4. Taille maximale d’un installateur de mise à jour distribué en morceaux ?
-5. Valeur du débit limité pendant la distribution d’une mise à jour ?
-6. Le masquage du nom de session dans `presence` suit-il le réglage « Masquer les noms d’utilisateurs dans le rapport », ou un autre réglage ?
-7. Identité SRP (`identite`) : valeur fixe, nom Windows du poste, autre ?
-8. Un client peut demander une tâche de fond du serveur (section 3). Faut-il un `type` `tache.demande` / `tache.reponse` dans cette liste ?
-9. Les alertes montrées sur les postes d’alerte (section 5) passent-elles par un `type` `alerte.poste` ?
-10. La consultation, depuis le serveur, des fichiers de configuration d’un autre poste (section 13) passe-t-elle par ce protocole en V1, et avec quel masquage à l’envoi ?
-11. Le plan du réseau (appareils non Vigie, personnalisation) a-t-il ses propres messages, ou seulement les faits d’adresse déjà listés ?
-12. Cadence de `cabinet.etat` : à chaque `presence`, à chaque changement d’état, autre ?
-13. Le dossier de sauvegarde AlmaPro, qui peut contenir un nom de session, est-il envoyé aux clients dans `reglages` ?
-14. Après renouvellement, l’ancien certificat du poste reste-t-il accepté jusqu’à sa date de fin ?
-15. Découverte UDP : « Décidé » indique nom du serveur, port TCP et empreinte courte de l’autorité ; la section 16 indique seulement le nom Windows et la version de Vigie. Quelle réponse faut-il coder ?
-16. `veille` et `arret` doivent-ils recevoir une réponse du serveur avant que le poste parte ?
-17. Un rejeu d’appairage compte-t-il comme un essai parmi les 5 ?
-18. Format exact de la demande UDP `VIGIE-DECOUVERTE` + version (séparateur, encodage) ?
-19. Encodage dans le JSON : horodatage (ISO 8601 ou autre), SHA-256 (hexadécimal ou Base64), octets (Base64 ou autre) ?
-20. HMAC d’appairage : ordre des deux éléments authentifiés, et séparateur éventuel ?
-21. « 1 Mo » et « 64 Ko » : 1 048 576 et 65 536 octets, ou 1 000 000 et 64 000 ? Le plafond porte-t-il sur le JSON seul, ou sur les 4 octets de longueur plus le JSON ?
-22. Les « 10 rejets en 1 minute » : fenêtre glissante ou fenêtre fixe ?
-23. Une demande de renouvellement de certificat plus de 30 jours avant la fin est-elle refusée, ou simplement ignorée ?
-24. `index` du premier morceau de fichier : 0 ou 1 ?

@@ -1,0 +1,66 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  fabrication:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restauration verrouillee
+        run: dotnet restore Vigie.slnx --locked-mode
+
+      - name: Compilation win-x64
+        shell: pwsh
+        run: |
+          $projets = @(
+            'src/Vigie.Texts/Vigie.Texts.csproj',
+            'src/Vigie.Core/Vigie.Core.csproj',
+            'src/Vigie.Checks/Vigie.Checks.csproj',
+            'src/Vigie.Actions/Vigie.Actions.csproj',
+            'src/Vigie.Service/Vigie.Service.csproj',
+            'src/Vigie.Tray/Vigie.Tray.csproj',
+            'src/Vigie.App/Vigie.App.csproj',
+            'tests/Vigie.Core.Tests/Vigie.Core.Tests.csproj'
+          )
+          foreach ($projet in $projets) {
+            dotnet build $projet -c Release -r win-x64 --no-restore
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Compilation win-arm64
+        shell: pwsh
+        run: |
+          $projets = @(
+            'src/Vigie.Texts/Vigie.Texts.csproj',
+            'src/Vigie.Core/Vigie.Core.csproj',
+            'src/Vigie.Checks/Vigie.Checks.csproj',
+            'src/Vigie.Actions/Vigie.Actions.csproj',
+            'src/Vigie.Service/Vigie.Service.csproj',
+            'src/Vigie.Tray/Vigie.Tray.csproj',
+            'src/Vigie.App/Vigie.App.csproj',
+            'tests/Vigie.Core.Tests/Vigie.Core.Tests.csproj'
+          )
+          foreach ($projet in $projets) {
+            dotnet build $projet -c Release -r win-arm64 --no-restore
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Tests
+        run: dotnet test Vigie.slnx -c Release --no-restore
+
+      - name: Inventaire des paquets
+        shell: pwsh
+        run: dotnet list Vigie.slnx package --include-transitive | Out-File -FilePath inventaire-paquets.txt -Encoding utf8
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inventaire-paquets
+          path: inventaire-paquets.txt

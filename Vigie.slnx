@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Vigie.Actions/Vigie.Actions.csproj" />
+    <Project Path="src/Vigie.App/Vigie.App.csproj" />
+    <Project Path="src/Vigie.Checks/Vigie.Checks.csproj" />
+    <Project Path="src/Vigie.Core/Vigie.Core.csproj" />
+    <Project Path="src/Vigie.Service/Vigie.Service.csproj" />
+    <Project Path="src/Vigie.Texts/Vigie.Texts.csproj" />
+    <Project Path="src/Vigie.Tray/Vigie.Tray.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Vigie.Core.Tests/Vigie.Core.Tests.csproj" />
+  </Folder>
+</Solution>

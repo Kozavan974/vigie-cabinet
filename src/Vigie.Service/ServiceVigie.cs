@@ -23,7 +23,8 @@ public sealed class ServiceVigie : BackgroundService
                 new OptionsCanal(),
                 () => _coordinateur.Magasin?.Etat,
                 message => _coordinateur.Magasin?.Journal.Noter(message),
-                _horloge);
+                _horloge,
+                () => _coordinateur.Presence);
             canal.Demarrer();
             await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken).ConfigureAwait(false);
         }

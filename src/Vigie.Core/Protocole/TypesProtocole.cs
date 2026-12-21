@@ -27,11 +27,22 @@ public static class TypesProtocole
 
     public const string Depart = "depart";
 
+    public const string Presence = "presence";
+
+    public const string PresenceReponse = "presence.reponse";
+
+    public const string Veille = "veille";
+
+    public const string Arret = "arret";
+
+    public const string CabinetEtat = "cabinet.etat";
+
     public static bool EstAppairage(string? type) => type is
         AppairageClient or AppairageServeur or AppairagePreuve or AppairageResultat or AppairageRefus;
 
     public static bool EstConnu(string? type) => type is
         Ouverture or OuvertureReponse or RefusVersion
         or AppairageClient or AppairageServeur or AppairagePreuve or AppairageResultat or AppairageRefus
-        or CertificatDemande or CertificatReponse or Depart;
+        or CertificatDemande or CertificatReponse or Depart
+        or Presence or PresenceReponse or Veille or Arret or CabinetEtat;
 }

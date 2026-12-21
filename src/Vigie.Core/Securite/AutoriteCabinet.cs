@@ -14,6 +14,11 @@ public sealed class AutoriteCabinet
 
     public const string NomConteneurServeur = "Vigie-Cert-Serveur";
 
+    /// <summary>Conteneur CNG du certificat de poste (client) : clé non exportable.</summary>
+    public const string NomConteneurPoste = "Vigie-Cert-Poste";
+
+    public const string NomFichierCertificatPoste = "poste.cer";
+
     private readonly string _dossier;
     private readonly IMagasinClesEcdsa _magasin;
     private readonly TimeProvider _horloge;

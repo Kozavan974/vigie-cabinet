@@ -25,5 +25,7 @@ public sealed class OptionsReseauCabinet
 
     public TimeProvider Horloge { get; init; } = TimeProvider.System;
 
+    public HubPresence? Hub { get; init; }
+
     public Action<string>? Noter { get; init; }
 }

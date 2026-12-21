@@ -163,6 +163,7 @@ avec une entropie propre à son usage.
   "appairage": {
     "relie": true,
     "nomWindowsServeur": "SERVEUR-CAB",
+    "adresseServeur": "100.64.1.2",
     "empreinteAutorite": "<empreinte>",
     "empreinteCertificatPoste": "<empreinte>",
     "finCertificatPoste": "2031-12-04T00:00:00+04:00"
@@ -216,6 +217,9 @@ Précisions :
   « Poste du cabinet ».
 - `cabinet` : mêmes champs que `reglages` de `protocole.md`. Sur un client, c’est la
   dernière copie reçue du serveur. Les réglages de portée « Poste » restent à la racine.
+- `appairage.adresseServeur` : hôte ou adresse IP du serveur (sans port), enregistrée
+  après une connexion réussie ; obligatoire pour un `posteADistance` (pas de découverte
+  UDP). `nomWindowsServeur` reste le nom Windows du serveur.
 - `fenetreAppairage` : heure de fin et nombre d’essais gardés sur le disque. Un
   redémarrage ne rouvre pas une fenêtre close et ne remet pas le compteur à zéro.
   5 essais par fenêtre. Sur un client, un poste unique ou un poste en accès distant :

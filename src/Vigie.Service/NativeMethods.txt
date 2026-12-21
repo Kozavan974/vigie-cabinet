@@ -24,6 +24,13 @@ ConnectNamedPipe
 DisconnectNamedPipe
 GetNamedPipeClientProcessId
 ProcessIdToSessionId
+WTSEnumerateSessions
+WTSQuerySessionInformation
+WTSFreeMemory
+WTS_CURRENT_SERVER_HANDLE
+WTS_CONNECTSTATE_CLASS
+WTS_INFO_CLASS
+WTS_SESSION_INFOW
 ImpersonateNamedPipeClient
 RevertToSelf
 OpenProcess

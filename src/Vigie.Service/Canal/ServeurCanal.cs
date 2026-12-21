@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using Vigie.Core.Canal;
 using Vigie.Core.Stockage;
+using Vigie.Service.Reseau;
 using Windows.Win32;
 using Windows.Win32.Security;
 using Windows.Win32.Storage.FileSystem;
@@ -24,7 +25,9 @@ public sealed class ServeurCanal : IDisposable
 
     private readonly OptionsCanal _options;
     private readonly Func<EtatPoste?> _lireEtat;
+    private readonly Func<ISourcePresenceLocale?> _lirePresence;
     private readonly Action<string> _noter;
+    private readonly TimeProvider _horloge;
     private readonly IVerificateurIdentite _identite;
     private readonly ISondeElevation _elevation;
     private readonly CompteurRejets _rejets;
@@ -39,11 +42,14 @@ public sealed class ServeurCanal : IDisposable
         OptionsCanal options,
         Func<EtatPoste?> lireEtat,
         Action<string> noter,
-        TimeProvider horloge)
+        TimeProvider horloge,
+        Func<ISourcePresenceLocale?>? lirePresence = null)
     {
         _options = options;
         _lireEtat = lireEtat;
+        _lirePresence = lirePresence ?? (() => null);
         _noter = noter;
+        _horloge = horloge;
         _identite = options.Identite ?? new IdentiteWindows(options.DossierInstallation);
         _elevation = options.Elevation ?? new SondeElevationWindows();
         _rejets = new CompteurRejets(horloge);
@@ -266,7 +272,9 @@ public sealed class ServeurCanal : IDisposable
                     sessionConnexion,
                     _elevation,
                     tuyau.DangerousGetHandle(),
-                    _lireEtat());
+                    _lireEtat(),
+                    _lirePresence(),
+                    _horloge);
                 if (!EcrireMessage(tuyau, LecteurEnveloppe.Ecrire(reponse)))
                 {
                     return;

@@ -58,6 +58,7 @@ public sealed class FenetrePrincipaleVueModeleTests
         var modele = new FenetrePrincipaleVueModele(new LecteurFactice(new EtatLocalLu
         {
             ServiceJoignable = true,
+            ServeurJoignable = true,
             NomPoste = "Accueil",
             NomCabinet = "Cabinet des Lilas",
             Role = "posteCabinet",
@@ -66,6 +67,7 @@ public sealed class FenetrePrincipaleVueModeleTests
                 new PosteLu
                 {
                     NomPoste = "Accueil",
+                    Role = "posteCabinet",
                     Etat = "allume",
                     SessionOuverte = true,
                     DernierContact = "2026-12-04T16:42:07+04:00",
@@ -73,6 +75,7 @@ public sealed class FenetrePrincipaleVueModeleTests
                 new PosteLu
                 {
                     NomPoste = "Bureau",
+                    Role = "posteCabinet",
                     Etat = "veille",
                     SessionOuverte = false,
                 },
@@ -84,6 +87,48 @@ public sealed class FenetrePrincipaleVueModeleTests
         Assert.Equal(CategorieVisuelle.Veille, modele.Postes.Lignes[1].Categorie);
         Assert.Contains("Cabinet des Lilas", modele.TitreFenetre, StringComparison.Ordinal);
         Assert.Contains("Accueil", modele.TitreFenetre, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Poste_a_distance_affiche_la_mention_tailscale()
+    {
+        var modele = new FenetrePrincipaleVueModele(new LecteurFactice(new EtatLocalLu
+        {
+            ServiceJoignable = true,
+            ServeurJoignable = true,
+            Role = "posteCabinet",
+            Postes =
+            [
+                new PosteLu
+                {
+                    NomPoste = "Domicile",
+                    Role = "posteADistance",
+                    Etat = "allume",
+                    SessionOuverte = true,
+                },
+            ],
+        }));
+
+        Assert.Single(modele.Postes.Lignes);
+        Assert.Contains(Textes.Lire("postes.mention.distance"), modele.Postes.Lignes[0].NomPoste, StringComparison.Ordinal);
+        Assert.Equal(Textes.Lire("bouton.distant_allumer_sur_place"), modele.Postes.Lignes[0].LibelleReveiller);
+        Assert.False(modele.Postes.Lignes[0].PeutReveiller);
+    }
+
+    [Fact]
+    public void Serveur_injoignable_affiche_le_bandeau()
+    {
+        var modele = new FenetrePrincipaleVueModele(new LecteurFactice(new EtatLocalLu
+        {
+            ServiceJoignable = true,
+            ServeurJoignable = false,
+            Role = "posteCabinet",
+            NomPoste = "Accueil",
+        }));
+
+        Assert.True(modele.ServeurInjoignable);
+        Assert.Equal(Textes.Lire("postes.serveur_ne_repond_pas"), modele.MessageServeurInjoignable);
+        Assert.False(modele.ServiceAbsent);
     }
 
     [Fact]

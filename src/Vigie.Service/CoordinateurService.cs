@@ -1,3 +1,5 @@
+using System.Security.Cryptography.X509Certificates;
+using Vigie.Core.Securite;
 using Vigie.Core.Stockage;
 using Vigie.Service.Reseau;
 
@@ -22,6 +24,12 @@ public sealed class CoordinateurService : IDisposable
     private Task? _tacheDelai;
     private IGestionnairePareFeu? _pareFeu;
     private FenetreAppairageService? _fenetreAppairage;
+    private MagasinClesCng? _magasinCles;
+    private AutoriteCabinet? _autorite;
+    private HubPresence? _hub;
+    private ServeurTcpCabinet? _serveurTcp;
+    private EcouteDecouverte? _ecouteUdp;
+    private ClientPresence? _clientPresence;
     private bool _demarre;
     private bool _dispose;
 
@@ -51,6 +59,10 @@ public sealed class CoordinateurService : IDisposable
     public TypeDemarrage TypeDemarrageAuLancement { get; private set; } = TypeDemarrage.Inconnu;
 
     public ObservateurAlimentation Observateur => _observateur;
+
+    public ISourcePresenceLocale? Presence { get; private set; }
+
+    public TimeProvider Horloge => _horloge;
 
     public void Demarrer()
     {
@@ -82,6 +94,7 @@ public sealed class CoordinateurService : IDisposable
                     ? "Veille moderne detectee."
                     : "Veille moderne non detectee.");
             RestaurerFenetreAppairage();
+            DemarrerReseau();
             DemarrerDelai();
         }
         catch (Exception)
@@ -128,6 +141,19 @@ public sealed class CoordinateurService : IDisposable
         _annulationDelai?.Dispose();
         try
         {
+            _clientPresence?.Dispose();
+            _serveurTcp?.Dispose();
+            _ecouteUdp?.Dispose();
+            _hub?.Dispose();
+            _magasinCles?.Dispose();
+        }
+        catch (Exception)
+        {
+            Magasin?.Journal.Noter("Arret reseau incomplet.");
+        }
+
+        try
+        {
             _pareFeu?.RetirerRegleAppairage();
         }
         catch (Exception)
@@ -152,6 +178,91 @@ public sealed class CoordinateurService : IDisposable
         catch (Exception)
         {
             Magasin.Journal.Noter("Restauration de la fenetre d'appairage incomplete.");
+        }
+    }
+
+    private void DemarrerReseau()
+    {
+        if (Magasin is null || _pareFeu is null || _fenetreAppairage is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var role = Magasin.Etat.Role;
+            _magasinCles = new MagasinClesCng();
+            _autorite = new AutoriteCabinet(Magasin.DossierAutorite, _magasinCles, _horloge);
+
+            if (role == "serveur" && _autorite.Existe)
+            {
+                var nomPoste = string.IsNullOrWhiteSpace(Magasin.Etat.NomPoste)
+                    ? Environment.MachineName
+                    : Magasin.Etat.NomPoste;
+                _hub = new HubPresence(_horloge, nomPoste, Environment.MachineName);
+                Presence = _hub;
+                var options = new OptionsReseauCabinet
+                {
+                    Magasin = Magasin,
+                    Autorite = _autorite,
+                    Fenetre = _fenetreAppairage,
+                    PareFeu = _pareFeu,
+                    MagasinCles = _magasinCles,
+                    Horloge = _horloge,
+                    Hub = _hub,
+                    Noter = message => Magasin.Journal.Noter(message),
+                };
+                _serveurTcp = new ServeurTcpCabinet(options);
+                _serveurTcp.Demarrer();
+                _ecouteUdp = new EcouteDecouverte(options.PortUdp, Environment.MachineName);
+                _ecouteUdp.Demarrer();
+                return;
+            }
+
+            if (role is "posteCabinet" or "posteADistance"
+                && Magasin.Etat.Appairage.Relie
+                && EssayerChargerCertificatsClient(out var certPoste, out var certAutorite))
+            {
+                _clientPresence = new ClientPresence(
+                    Magasin,
+                    certPoste,
+                    certAutorite,
+                    _horloge,
+                    _observateur);
+                _clientPresence.Demarrer();
+                Presence = _clientPresence;
+            }
+        }
+        catch (Exception)
+        {
+            Magasin.Journal.Noter("Demarrage reseau incomplete.");
+        }
+    }
+
+    private bool EssayerChargerCertificatsClient(out X509Certificate2 certPoste, out X509Certificate2 certAutorite)
+    {
+        certPoste = null!;
+        certAutorite = null!;
+        if (Magasin is null || _autorite is null || _magasinCles is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            var charge = ClientTcpCabinet.ChargerCertificatPoste(Magasin.DossierAutorite, _magasinCles);
+            if (charge is null)
+            {
+                return false;
+            }
+
+            certPoste = charge;
+            certAutorite = _autorite.ChargerAutorite();
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 

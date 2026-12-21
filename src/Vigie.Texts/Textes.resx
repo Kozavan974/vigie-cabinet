@@ -121,6 +121,15 @@
   <data name="fenetre.service_absent" xml:space="preserve">
     <value>Vigie ne veille plus sur ce poste. Relancez Vigie, ou créez un rapport si cela revient.</value>
   </data>
+  <data name="postes.serveur_ne_repond_pas" xml:space="preserve">
+    <value>Le serveur ne répond pas. AlmaPro ne fonctionnera pas tant qu'il n'est pas allumé.</value>
+  </data>
+  <data name="postes.mention.distance" xml:space="preserve">
+    <value>À distance (Tailscale)</value>
+  </data>
+  <data name="bouton.distant_allumer_sur_place" xml:space="preserve">
+    <value>Poste à distance : à allumer sur place</value>
+  </data>
   <data name="presence.allume" xml:space="preserve">
     <value>Allumé</value>
   </data>

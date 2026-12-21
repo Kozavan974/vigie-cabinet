@@ -452,6 +452,9 @@ Méthode : `knowledge/controles-lot-b.md`.
 | `extinction.reveil` | Le réveil du matin est envoyé par le serveur : il ne fonctionne pas si le serveur est éteint. |
 | `extinction.serveur.acces_distant` | L'accès distant d'AlmaPro est en place : si le serveur est éteint, personne ne pourra utiliser AlmaPro de chez soi cette nuit. |
 | `postes.seul` | Ce poste travaille seul : il n'y a pas d'autre poste à afficher. (rubrique « Postes du cabinet » du poste unique et du poste en accès distant) |
+| `postes.serveur_ne_repond_pas` | Le serveur ne répond pas. AlmaPro ne fonctionnera pas tant qu'il n'est pas allumé. |
+| `postes.mention.distance` | À distance (Tailscale) |
+| `bouton.distant_allumer_sur_place` | Poste à distance : à allumer sur place |
 | `rubrique.accueil` | Accueil |
 | `rubrique.postes` | Postes du cabinet |
 | `rubrique.diagnostic` | Diagnostic de ce poste |

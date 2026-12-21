@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Text.Json;
 using Vigie.Core;
 using Vigie.Core.Canal;
+using Vigie.Core.Protocole;
 using Vigie.Core.Stockage;
+using Vigie.Service.Reseau;
 
 namespace Vigie.Service.Canal;
 
@@ -49,7 +51,9 @@ internal static class TraitementDemandes
         uint sessionConnexion,
         ISondeElevation elevation,
         nint handleCanal,
-        EtatPoste? etat)
+        EtatPoste? etat,
+        ISourcePresenceLocale? presence = null,
+        TimeProvider? horloge = null)
     {
         if (TypesCanal.EstNiveau3(demande.Type))
         {
@@ -77,17 +81,22 @@ internal static class TraitementDemandes
             return Echec(demande, MotifsCanal.Refuse);
         }
 
+        if (demande.Type == TypesCanal.EtatLire)
+        {
+            return ReponseEtat(demande, etat, presence);
+        }
+
+        if (demande.Type == TypesCanal.PostesLire)
+        {
+            return ReponsePostes(demande, etat, presence, horloge ?? TimeProvider.System);
+        }
+
         if (demande.Type == TypesCanal.VerificationLancer)
         {
             return Succes(demande, TypesCanal.VerificationLancerReponse);
         }
 
-        if (demande.Type == TypesCanal.PostesLire)
-        {
-            return ReponsePostes(demande, etat);
-        }
-
-        return ReponseEtat(demande, etat);
+        return Echec(demande, MotifsCanal.Refuse);
     }
 
     private static bool SchemaVerification(JsonElement donnees)
@@ -138,11 +147,16 @@ internal static class TraitementDemandes
         return choix.GetString() is "maintenant" or "reporter" or "pasCeSoir";
     }
 
-    private static EnveloppeCanal ReponseEtat(EnveloppeCanal demande, EtatPoste? etat)
+    private static EnveloppeCanal ReponseEtat(
+        EnveloppeCanal demande,
+        EtatPoste? etat,
+        ISourcePresenceLocale? presence)
     {
         var nom = NomPoste(etat);
         var role = Role(etat);
         var nomCabinet = etat?.Cabinet?.NomCabinet ?? "";
+        var serveurJoignable = presence?.ServeurJoignable
+            ?? role is "serveur" or "posteUnique" or "posteAccesDistant" or "posteCabinet" or "posteADistance";
 
         var donnees = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
         {
@@ -154,25 +168,52 @@ internal static class TraitementDemandes
             ["badge"] = "aucun",
             ["phraseBadge"] = "accueil.tout_va_bien",
             ["serviceJoignable"] = true,
+            ["serveurJoignable"] = serveurJoignable,
         });
         return EnveloppeCanal.Reponse(TypesCanal.EtatLireReponse, demande.Id, donnees);
     }
 
-    private static EnveloppeCanal ReponsePostes(EnveloppeCanal demande, EtatPoste? etat)
+    private static EnveloppeCanal ReponsePostes(
+        EnveloppeCanal demande,
+        EtatPoste? etat,
+        ISourcePresenceLocale? presence,
+        TimeProvider horloge)
     {
-        var poste = new Dictionary<string, object?>
+        object[] postes;
+        if (presence is not null)
         {
-            ["nomPoste"] = NomPoste(etat),
-            ["etat"] = "allume",
-            ["sessionOuverte"] = true,
-            ["nomSession"] = null,
-            ["dernierContact"] = FormaterHorodatage(DateTimeOffset.Now),
-        };
+            postes = presence.ListerPostes()
+                .Select(p => (object)new Dictionary<string, object?>
+                {
+                    ["nomPoste"] = p.NomPoste,
+                    ["role"] = p.Role,
+                    ["etat"] = p.Etat,
+                    ["sessionOuverte"] = p.SessionOuverte,
+                    ["nomSession"] = p.NomSession,
+                    ["dernierContact"] = p.DernierContact is null ? null : FormaterHorodatage(p.DernierContact.Value),
+                })
+                .ToArray();
+        }
+        else
+        {
+            postes =
+            [
+                new Dictionary<string, object?>
+                {
+                    ["nomPoste"] = NomPoste(etat),
+                    ["role"] = Role(etat),
+                    ["etat"] = EtatsPresence.Allume,
+                    ["sessionOuverte"] = true,
+                    ["nomSession"] = null,
+                    ["dernierContact"] = FormaterHorodatage(horloge.GetUtcNow()),
+                },
+            ];
+        }
 
         var donnees = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
         {
             ["ok"] = true,
-            ["postes"] = new object[] { poste },
+            ["postes"] = postes,
         });
         return EnveloppeCanal.Reponse(TypesCanal.PostesLireReponse, demande.Id, donnees);
     }

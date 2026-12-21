@@ -13,6 +13,8 @@ public sealed class FenetrePrincipaleVueModele : INotifyPropertyChanged
     private string _titreFenetre = "";
     private string _messageServiceAbsent = "";
     private bool _serviceAbsent;
+    private string _messageServeurInjoignable = "";
+    private bool _serveurInjoignable;
 
     public FenetrePrincipaleVueModele(ILecteurEtatLocal lecteur)
     {
@@ -80,6 +82,36 @@ public sealed class FenetrePrincipaleVueModele : INotifyPropertyChanged
         }
     }
 
+    public bool ServeurInjoignable
+    {
+        get => _serveurInjoignable;
+        private set
+        {
+            if (_serveurInjoignable == value)
+            {
+                return;
+            }
+
+            _serveurInjoignable = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string MessageServeurInjoignable
+    {
+        get => _messageServeurInjoignable;
+        private set
+        {
+            if (_messageServeurInjoignable == value)
+            {
+                return;
+            }
+
+            _messageServeurInjoignable = value;
+            OnPropertyChanged();
+        }
+    }
+
     public object? Contenu
     {
         get => _contenu;
@@ -136,6 +168,8 @@ public sealed class FenetrePrincipaleVueModele : INotifyPropertyChanged
         "fenetre.titre",
         "fenetre.titre_sans_cabinet",
         "fenetre.service_absent",
+        "postes.serveur_ne_repond_pas",
+        "postes.mention.distance",
         "presence.allume",
         "presence.veille",
         "presence.eteint",
@@ -151,6 +185,7 @@ public sealed class FenetrePrincipaleVueModele : INotifyPropertyChanged
         "bouton.verifier_tout_cabinet",
         "bouton.verifier_ce_poste",
         "bouton.reveiller_ce_poste",
+        "bouton.distant_allumer_sur_place",
         "accueil.squelette",
         "diagnostic.squelette",
         "aide.squelette",
@@ -184,6 +219,11 @@ public sealed class FenetrePrincipaleVueModele : INotifyPropertyChanged
         TitreFenetre = FormatageTitreFenetre.Formater(etat.NomCabinet, nomPoste);
         ServiceAbsent = !etat.ServiceJoignable;
         MessageServiceAbsent = ServiceAbsent ? Textes.Lire("fenetre.service_absent") : "";
+        ServeurInjoignable = etat.ServiceJoignable && !etat.ServeurJoignable
+            && etat.Role is "posteCabinet" or "posteADistance";
+        MessageServeurInjoignable = ServeurInjoignable
+            ? Textes.Lire("postes.serveur_ne_repond_pas")
+            : "";
 
         Accueil = new RubriqueSqueletteVueModele(
             "rubrique.accueil",

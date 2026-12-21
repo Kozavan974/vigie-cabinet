@@ -7,6 +7,7 @@ using System.Text.Json;
 using Vigie.Core.Canal;
 using Vigie.Core.Protocole;
 using Vigie.Core.Securite;
+using VersionVigie = Vigie.Core.Canal.VersionVigie;
 
 namespace Vigie.Service.Reseau;
 
@@ -165,7 +166,15 @@ public sealed class ServeurTcpCabinet : IDisposable
                 }
                 else
                 {
-                    await SessionCabinetAsync(ssl, rejets, annulation).ConfigureAwait(false);
+                    _options.Hub?.EnregistrerSession(ssl);
+                    try
+                    {
+                        await SessionCabinetAsync(ssl, rejets, annulation).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        _options.Hub?.RetirerSession(ssl);
+                    }
                 }
             }
             catch (AuthenticationException)
@@ -315,6 +324,10 @@ public sealed class ServeurTcpCabinet : IDisposable
 
     private async Task SessionCabinetAsync(SslStream ssl, CompteurRejetsLiaison rejets, CancellationToken annulation)
     {
+        var nomPoste = "";
+        var nomWindows = "";
+        var role = "posteCabinet";
+
         while (!annulation.IsCancellationRequested)
         {
             var (issue, message) = await FluxTrame.LireMessageAsync(ssl, rejets, annulation).ConfigureAwait(false);
@@ -364,30 +377,81 @@ public sealed class ServeurTcpCabinet : IDisposable
                         message.Id,
                         JsonSerializer.SerializeToElement(new Dictionary<string, object?>
                         {
-                            ["versionServeur"] = _options.VersionServeur,
+                            ["versionAccepteeMin"] = Math.Max(1, _options.VersionServeur - 1),
+                            ["versionClient"] = versionClient,
                         }));
                     await FluxTrame.EcrireAsync(ssl, refus, annulation).ConfigureAwait(false);
                     continue;
                 }
+
+                nomPoste = LireChaine(message.Donnees, "nomPoste") ?? "";
+                nomWindows = LireChaine(message.Donnees, "nomWindows") ?? "";
+                role = LireChaine(message.Donnees, "role") ?? "posteCabinet";
+                _options.Hub?.NoterOuverture(nomPoste, nomWindows, role);
 
                 var ok = EnveloppeCanal.Reponse(
                     TypesProtocole.OuvertureReponse,
                     message.Id,
                     JsonSerializer.SerializeToElement(new Dictionary<string, object?>
                     {
-                        ["ok"] = true,
-                        ["versionServeur"] = _options.VersionServeur,
+                        ["versionProtocole"] = _options.VersionServeur,
+                        ["versionVigie"] = VersionVigie.Courante,
+                        ["nomWindowsServeur"] = Environment.MachineName,
                     }));
                 await FluxTrame.EcrireAsync(ssl, ok, annulation).ConfigureAwait(false);
+                if (_options.Hub is not null)
+                {
+                    await _options.Hub.DiffuserEtatImmediatAsync(ssl, annulation).ConfigureAwait(false);
+                }
+
                 continue;
             }
 
-            // Autres types (certificat, depart…) : acceptés structurellement ; logique J1.6+.
+            if (message.Type == TypesProtocole.Presence)
+            {
+                var sessionOuverte = message.Donnees.TryGetProperty("sessionOuverte", out var so)
+                    && so.ValueKind == JsonValueKind.True;
+                var nomSession = LireChaine(message.Donnees, "nomSession");
+                var versionVigie = LireChaine(message.Donnees, "versionVigie");
+                var rolePresence = LireChaine(message.Donnees, "role") ?? role;
+                _options.Hub?.NoterPresence(nomPoste, nomWindows, rolePresence, sessionOuverte, nomSession, versionVigie);
+
+                var reponse = EnveloppeCanal.Reponse(
+                    TypesProtocole.PresenceReponse,
+                    message.Id,
+                    JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+                    {
+                        ["heureServeur"] = FormaterHorodatage(_options.Horloge.GetUtcNow()),
+                    }));
+                await FluxTrame.EcrireAsync(ssl, reponse, annulation).ConfigureAwait(false);
+                continue;
+            }
+
+            if (message.Type == TypesProtocole.Veille)
+            {
+                _options.Hub?.NoterVeille(nomPoste, nomWindows);
+                continue;
+            }
+
+            if (message.Type == TypesProtocole.Arret)
+            {
+                _options.Hub?.NoterArret(nomPoste, nomWindows);
+                continue;
+            }
+
             if (message.Type == TypesProtocole.Depart)
             {
                 return;
             }
         }
+    }
+
+    private static string FormaterHorodatage(DateTimeOffset valeur)
+    {
+        var local = valeur.ToOffset(TimeSpan.FromHours(4));
+        var tronque = new DateTimeOffset(
+            local.Year, local.Month, local.Day, local.Hour, local.Minute, local.Second, local.Offset);
+        return tronque.ToString("yyyy-MM-dd'T'HH:mm:sszzz");
     }
 
     private static async Task EnvoyerRefusAsync(SslStream ssl, string idDemande, string motif, CancellationToken annulation)

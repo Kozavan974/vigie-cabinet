@@ -6,6 +6,7 @@ using System.Text.Json;
 using Vigie.Core.Canal;
 using Vigie.Core.Protocole;
 using Vigie.Core.Securite;
+using VersionVigie = Vigie.Core.Canal.VersionVigie;
 
 namespace Vigie.Service.Reseau;
 
@@ -20,7 +21,7 @@ public sealed class ClientTcpCabinet : IDisposable
     public ClientTcpCabinet(IMagasinClesEcdsa magasinCles, string? nomConteneurPoste = null)
     {
         _magasinCles = magasinCles;
-        _nomConteneurPoste = nomConteneurPoste ?? "Vigie-Cert-Poste-" + Guid.NewGuid().ToString("N");
+        _nomConteneurPoste = nomConteneurPoste ?? AutoriteCabinet.NomConteneurPoste;
     }
 
     public X509Certificate2? CertificatPoste { get; private set; }
@@ -163,10 +164,79 @@ public sealed class ClientTcpCabinet : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Persiste uniquement les certificats publics ; la clé privée reste dans le CNG.
+    /// </summary>
+    public void EnregistrerCertificats(string dossierAutorite)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(dossierAutorite);
+        if (CertificatPoste is null || CertificatAutorite is null)
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(dossierAutorite);
+        // Jamais de .pfx : clé privée non exportable dans le magasin CNG (stockage.md Décidé).
+        File.WriteAllBytes(
+            Path.Combine(dossierAutorite, AutoriteCabinet.NomFichierCertificatPoste),
+            CertificatPoste.Export(X509ContentType.Cert));
+        File.WriteAllBytes(
+            Path.Combine(dossierAutorite, "autorite.cer"),
+            CertificatAutorite.Export(X509ContentType.Cert));
+    }
+
+    /// <summary>
+    /// Recharge le certificat public du poste et l’associe à la clé CNG non exportable.
+    /// </summary>
+    public static X509Certificate2? ChargerCertificatPoste(
+        string dossierAutorite,
+        IMagasinClesEcdsa magasinCles,
+        string nomConteneurPoste = AutoriteCabinet.NomConteneurPoste)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(dossierAutorite);
+        ArgumentNullException.ThrowIfNull(magasinCles);
+        var chemin = Path.Combine(dossierAutorite, AutoriteCabinet.NomFichierCertificatPoste);
+        if (!File.Exists(chemin))
+        {
+            return null;
+        }
+
+        var octets = File.ReadAllBytes(chemin);
+        using var publicSeul = X509CertificateLoader.LoadCertificate(octets);
+        using var cle = magasinCles.OuvrirCle(nomConteneurPoste);
+        if (cle is null)
+        {
+            return null;
+        }
+
+        using var liee = publicSeul.CopyWithPrivateKey(cle);
+        try
+        {
+            // Essais (clé exportable) : PFX en mémoire pour Schannel.
+            var pfx = liee.Export(X509ContentType.Pfx);
+            return X509CertificateLoader.LoadPkcs12(pfx, (string?)null);
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            // Production : clé CNG non exportable — association directe.
+            var publicRelu = X509CertificateLoader.LoadCertificate(octets);
+            var cleRelue = magasinCles.OuvrirCle(nomConteneurPoste);
+            if (cleRelue is null)
+            {
+                publicRelu.Dispose();
+                return null;
+            }
+
+            return publicRelu.CopyWithPrivateKey(cleRelue);
+        }
+    }
+
     public async Task<bool> ConnecterMutuelAsync(
         string hote,
         int port,
         int versionProtocole = LimitesProtocole.VersionCourante,
+        string? nomPoste = null,
+        string? role = null,
         CancellationToken annulation = default)
     {
         if (CertificatPoste is null || CertificatAutorite is null)
@@ -212,7 +282,14 @@ public sealed class ClientTcpCabinet : IDisposable
                 Type = TypesProtocole.Ouverture,
                 Id = Guid.NewGuid().ToString("D"),
                 ReponseA = null,
-                Donnees = JsonSerializer.SerializeToElement(new Dictionary<string, object?>()),
+                Donnees = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+                {
+                    ["versionProtocole"] = versionProtocole,
+                    ["versionVigie"] = VersionVigie.Courante,
+                    ["nomPoste"] = nomPoste ?? Environment.MachineName,
+                    ["nomWindows"] = Environment.MachineName,
+                    ["role"] = role is "posteADistance" ? "posteADistance" : "posteCabinet",
+                }),
             };
             await FluxTrame.EcrireAsync(ssl, ouverture, annulation).ConfigureAwait(false);
 

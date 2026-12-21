@@ -156,7 +156,8 @@ Demande : `donnees` = `{}`.
   "versionVigie": "0.1.0",
   "badge": "aucun",
   "phraseBadge": "accueil.tout_va_bien",
-  "serviceJoignable": true
+  "serviceJoignable": true,
+  "serveurJoignable": true
 }
 ```
 
@@ -164,6 +165,8 @@ Demande : `donnees` = `{}`.
 cabinet n’est pas encore nommé. `badge` : `aucun`, `surveiller`, `alerte`.
 `phraseBadge` : clé de `Vigie.Texts`, pas le texte lui-même. `role` : `serveur`,
 `posteCabinet`, `posteADistance`, `posteUnique`, `posteAccesDistant`.
+`serveurJoignable` : faux sur un client quand le serveur ne répond plus depuis 90 s ;
+toujours vrai sur le serveur et les postes seuls.
 
 #### `postes.lire.reponse`
 
@@ -173,6 +176,7 @@ cabinet n’est pas encore nommé. `badge` : `aucun`, `surveiller`, `alerte`.
   "postes": [
     {
       "nomPoste": "Accueil",
+      "role": "posteCabinet",
       "etat": "allume",
       "sessionOuverte": true,
       "nomSession": null,
@@ -182,8 +186,9 @@ cabinet n’est pas encore nommé. `badge` : `aucun`, `surveiller`, `alerte`.
 }
 ```
 
-`etat` : `allume`, `veille`, `eteint`, `injoignable`. `nomSession` : présent dès qu’une
-session est ouverte. Le masquage des noms ne concerne que le rapport.
+`etat` : `allume`, `veille`, `eteint`, `injoignable`. `role` : mêmes valeurs que
+`etat.lire` (`serveur`, `posteCabinet`, `posteADistance`, …). `nomSession` : présent dès
+qu’une session est ouverte. Le masquage des noms ne concerne que le rapport.
 
 #### `resultats.lire`
 

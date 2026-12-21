@@ -8,14 +8,17 @@ public sealed class LignePosteVueModele
 {
     public LignePosteVueModele(PosteLu poste)
     {
-        NomPoste = poste.NomPoste;
+        var distant = poste.Role == "posteADistance";
+        NomPoste = distant
+            ? poste.NomPoste + " — " + Textes.Lire("postes.mention.distance")
+            : poste.NomPoste;
         var (libelle, categorie) = CorrespondanceEtatPresence.Pour(poste.Etat);
         LibelleEtat = libelle;
         Categorie = categorie;
         SessionOuverte = Textes.Lire(poste.SessionOuverte ? "postes.session.oui" : "postes.session.non");
         CeQueVigieAVu = FormaterVu(poste.DernierContact);
-        PeutReveiller = categorie is CategorieVisuelle.Veille or CategorieVisuelle.Eteint;
-        LibelleReveiller = Textes.Lire("bouton.reveiller_ce_poste");
+        PeutReveiller = !distant && categorie is CategorieVisuelle.Veille or CategorieVisuelle.Eteint;
+        LibelleReveiller = Textes.Lire(distant ? "bouton.distant_allumer_sur_place" : "bouton.reveiller_ce_poste");
     }
 
     public string NomPoste { get; }

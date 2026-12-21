@@ -24,6 +24,16 @@ public static class LimitesProtocole
 
     public static readonly TimeSpan DelaiReconnexionPlafond = TimeSpan.FromMinutes(5);
 
+    public static readonly TimeSpan PresenceIntervalle = TimeSpan.FromSeconds(30);
+
+    public static readonly TimeSpan PresenceDelaiAllume = TimeSpan.FromSeconds(90);
+
+    public static readonly TimeSpan ServeurInjoignableApres = TimeSpan.FromSeconds(90);
+
+    public static readonly TimeSpan VeilleArretAttenteMax = TimeSpan.FromSeconds(2);
+
+    public static readonly TimeSpan CabinetEtatCoalesce = TimeSpan.FromSeconds(5);
+
     public static readonly TimeSpan FenetreAppairageInstallation = TimeSpan.FromHours(1);
 
     public static readonly TimeSpan FenetreAppairageAjout = TimeSpan.FromMinutes(15);

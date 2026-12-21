@@ -190,6 +190,11 @@ public sealed class AppairageEtat
 
     public string? NomWindowsServeur { get; set; }
 
+    /// <summary>
+    /// Hôte ou adresse IP du serveur (sans port), pour reconnexion et postes à distance.
+    /// </summary>
+    public string? AdresseServeur { get; set; }
+
     public string? EmpreinteAutorite { get; set; }
 
     public string? EmpreinteCertificatPoste { get; set; }

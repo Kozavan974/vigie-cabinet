@@ -40,6 +40,8 @@ public sealed class MagasinVigie
 
     public string Racine => _chemins.Racine;
 
+    public string DossierAutorite => _chemins.Autorite;
+
     public LimitesStockage Limites => _limites;
 
     public JournalTechnique Journal { get; }

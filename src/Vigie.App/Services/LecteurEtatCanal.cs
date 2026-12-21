@@ -49,9 +49,11 @@ public sealed class LecteurEtatCanal : ILecteurEtatLocal, IDisposable
             {
                 foreach (var element in tableau.EnumerateArray())
                 {
+                    var rolePoste = LireChaine(element, "role");
                     postes.Add(new PosteLu
                     {
                         NomPoste = LireChaine(element, "nomPoste"),
+                        Role = string.IsNullOrWhiteSpace(rolePoste) ? "posteCabinet" : rolePoste,
                         Etat = LireChaine(element, "etat"),
                         SessionOuverte = element.TryGetProperty("sessionOuverte", out var session)
                             && session.ValueKind == JsonValueKind.True,
@@ -60,9 +62,13 @@ public sealed class LecteurEtatCanal : ILecteurEtatLocal, IDisposable
                 }
             }
 
+            var serveurJoignable = !reponseEtat.Donnees.TryGetProperty("serveurJoignable", out var sj)
+                || sj.ValueKind != JsonValueKind.False;
+
             return new EtatLocalLu
             {
                 ServiceJoignable = true,
+                ServeurJoignable = serveurJoignable,
                 NomPoste = nomPoste,
                 NomCabinet = nomCabinet,
                 Role = role,
@@ -84,6 +90,7 @@ public sealed class LecteurEtatCanal : ILecteurEtatLocal, IDisposable
     private static EtatLocalLu ServiceAbsent() => new()
     {
         ServiceJoignable = false,
+        ServeurJoignable = true,
         NomPoste = "",
         NomCabinet = "",
         Role = "posteCabinet",

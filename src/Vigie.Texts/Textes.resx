@@ -91,4 +91,91 @@
   <data name="icone.service_absent" xml:space="preserve">
     <value>Vigie ne surveille plus ce poste</value>
   </data>
+  <data name="postes.seul" xml:space="preserve">
+    <value>Ce poste travaille seul : il n'y a pas d'autre poste à afficher.</value>
+  </data>
+  <data name="rubrique.accueil" xml:space="preserve">
+    <value>Accueil</value>
+  </data>
+  <data name="rubrique.postes" xml:space="preserve">
+    <value>Postes du cabinet</value>
+  </data>
+  <data name="rubrique.diagnostic" xml:space="preserve">
+    <value>Diagnostic de ce poste</value>
+  </data>
+  <data name="rubrique.aide" xml:space="preserve">
+    <value>Aide et assistance</value>
+  </data>
+  <data name="rubrique.parametres" xml:space="preserve">
+    <value>Paramètres</value>
+  </data>
+  <data name="rubrique.a_propos" xml:space="preserve">
+    <value>À propos</value>
+  </data>
+  <data name="fenetre.titre" xml:space="preserve">
+    <value>{nomCabinet} — {nomPoste}</value>
+  </data>
+  <data name="fenetre.titre_sans_cabinet" xml:space="preserve">
+    <value>{nomPoste}</value>
+  </data>
+  <data name="fenetre.service_absent" xml:space="preserve">
+    <value>Vigie ne veille plus sur ce poste. Relancez Vigie, ou créez un rapport si cela revient.</value>
+  </data>
+  <data name="presence.allume" xml:space="preserve">
+    <value>Allumé</value>
+  </data>
+  <data name="presence.veille" xml:space="preserve">
+    <value>En veille</value>
+  </data>
+  <data name="presence.eteint" xml:space="preserve">
+    <value>Éteint</value>
+  </data>
+  <data name="presence.injoignable" xml:space="preserve">
+    <value>Injoignable</value>
+  </data>
+  <data name="postes.colonne.poste" xml:space="preserve">
+    <value>Poste</value>
+  </data>
+  <data name="postes.colonne.etat" xml:space="preserve">
+    <value>État</value>
+  </data>
+  <data name="postes.colonne.session" xml:space="preserve">
+    <value>Session ouverte</value>
+  </data>
+  <data name="postes.colonne.vu" xml:space="preserve">
+    <value>Ce que Vigie a vu</value>
+  </data>
+  <data name="postes.session.oui" xml:space="preserve">
+    <value>Oui</value>
+  </data>
+  <data name="postes.session.non" xml:space="preserve">
+    <value>Non</value>
+  </data>
+  <data name="postes.vu.inconnu" xml:space="preserve">
+    <value>Pas encore de nouvelle</value>
+  </data>
+  <data name="bouton.verifier_tout_cabinet" xml:space="preserve">
+    <value>Vérifier tout le cabinet</value>
+  </data>
+  <data name="bouton.verifier_ce_poste" xml:space="preserve">
+    <value>Vérifier ce poste</value>
+  </data>
+  <data name="bouton.reveiller_ce_poste" xml:space="preserve">
+    <value>Réveiller ce poste</value>
+  </data>
+  <data name="accueil.squelette" xml:space="preserve">
+    <value>L'état de ce poste s'affichera ici.</value>
+  </data>
+  <data name="diagnostic.squelette" xml:space="preserve">
+    <value>Les contrôles de ce poste s'afficheront ici.</value>
+  </data>
+  <data name="aide.squelette" xml:space="preserve">
+    <value>L'aide et la recherche s'afficheront ici.</value>
+  </data>
+  <data name="parametres.squelette" xml:space="preserve">
+    <value>Les réglages de ce poste et du cabinet s'afficheront ici.</value>
+  </data>
+  <data name="a_propos.squelette" xml:space="preserve">
+    <value>La version de Vigie et les informations sur le projet s'afficheront ici.</value>
+  </data>
 </root>

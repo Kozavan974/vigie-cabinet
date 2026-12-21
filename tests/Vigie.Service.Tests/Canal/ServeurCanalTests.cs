@@ -25,6 +25,27 @@ public sealed class ServeurCanalTests
         Assert.Equal("accueil.tout_va_bien", reponse.Donnees.GetProperty("phraseBadge").GetString());
         Assert.Equal(VersionVigie.Courante, reponse.Donnees.GetProperty("versionVigie").GetString());
         Assert.True(reponse.Donnees.GetProperty("serviceJoignable").GetBoolean());
+        Assert.True(reponse.Donnees.TryGetProperty("nomCabinet", out var nomCabinet));
+        Assert.Equal(JsonValueKind.String, nomCabinet.ValueKind);
+    }
+
+    [Fact]
+    public void Postes_lire_renvoie_au_moins_ce_poste()
+    {
+        using var canal = new CanalEssai(new IdentiteEssai());
+        using var client = canal.Connecter();
+        var demande = EnveloppeCanal.Demande(
+            TypesCanal.PostesLire,
+            JsonSerializer.SerializeToElement(new Dictionary<string, object?>()));
+        var reponse = client.Echanger(demande);
+
+        Assert.NotNull(reponse);
+        Assert.Equal(TypesCanal.PostesLireReponse, reponse.Type);
+        Assert.True(reponse.Donnees.GetProperty("ok").GetBoolean());
+        var postes = reponse.Donnees.GetProperty("postes");
+        Assert.Equal(JsonValueKind.Array, postes.ValueKind);
+        Assert.True(postes.GetArrayLength() >= 1);
+        Assert.Equal("allume", postes[0].GetProperty("etat").GetString());
     }
 
     [Fact]

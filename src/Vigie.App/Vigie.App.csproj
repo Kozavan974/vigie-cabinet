@@ -5,6 +5,16 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <RootNamespace>Vigie.App</RootNamespace>
     <UseWPF>true</UseWPF>
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Vigie.Core\Vigie.Core.csproj" />
+    <ProjectReference Include="..\Vigie.Texts\Vigie.Texts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vigie.App.Tests" />
+  </ItemGroup>
 
 </Project>

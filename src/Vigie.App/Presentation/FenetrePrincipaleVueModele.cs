@@ -1,0 +1,206 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using Vigie.App.Services;
+using Vigie.Texts;
+
+namespace Vigie.App.Presentation;
+
+public sealed class FenetrePrincipaleVueModele : INotifyPropertyChanged
+{
+    private object? _contenu;
+    private RubriqueId _rubriqueActive = RubriqueId.Accueil;
+    private string _titreFenetre = "";
+    private string _messageServiceAbsent = "";
+    private bool _serviceAbsent;
+
+    public FenetrePrincipaleVueModele(ILecteurEtatLocal lecteur)
+    {
+        Navigation =
+        [
+            new ElementNavigation(RubriqueId.Accueil, "rubrique.accueil"),
+            new ElementNavigation(RubriqueId.Postes, "rubrique.postes"),
+            new ElementNavigation(RubriqueId.Diagnostic, "rubrique.diagnostic"),
+            new ElementNavigation(RubriqueId.Aide, "rubrique.aide"),
+            new ElementNavigation(RubriqueId.Parametres, "rubrique.parametres"),
+            new ElementNavigation(RubriqueId.APropos, "rubrique.a_propos"),
+        ];
+
+        Etat = lecteur.Lire();
+        AppliquerEtat(Etat);
+        Selectionner(RubriqueId.Accueil);
+    }
+
+    public EtatLocalLu Etat { get; }
+
+    public ObservableCollection<ElementNavigation> Navigation { get; }
+
+    public string TitreFenetre
+    {
+        get => _titreFenetre;
+        private set
+        {
+            if (_titreFenetre == value)
+            {
+                return;
+            }
+
+            _titreFenetre = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool ServiceAbsent
+    {
+        get => _serviceAbsent;
+        private set
+        {
+            if (_serviceAbsent == value)
+            {
+                return;
+            }
+
+            _serviceAbsent = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string MessageServiceAbsent
+    {
+        get => _messageServiceAbsent;
+        private set
+        {
+            if (_messageServiceAbsent == value)
+            {
+                return;
+            }
+
+            _messageServiceAbsent = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public object? Contenu
+    {
+        get => _contenu;
+        private set
+        {
+            if (ReferenceEquals(_contenu, value))
+            {
+                return;
+            }
+
+            _contenu = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public RubriqueId RubriqueActive
+    {
+        get => _rubriqueActive;
+        private set
+        {
+            if (_rubriqueActive == value)
+            {
+                return;
+            }
+
+            _rubriqueActive = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public PostesCabinetVueModele Postes { get; private set; } = null!;
+
+    public RubriqueSqueletteVueModele Accueil { get; private set; } = null!;
+
+    public RubriqueSqueletteVueModele Diagnostic { get; private set; } = null!;
+
+    public RubriqueSqueletteVueModele Aide { get; private set; } = null!;
+
+    public RubriqueSqueletteVueModele Parametres { get; private set; } = null!;
+
+    public RubriqueSqueletteVueModele APropos { get; private set; } = null!;
+
+    /// <summary>
+    /// Clés Texts utilisées par la fenêtre (pour le test d'absence de clé manquante).
+    /// </summary>
+    public static IReadOnlyList<string> ClesTextsUtilisees { get; } =
+    [
+        "rubrique.accueil",
+        "rubrique.postes",
+        "rubrique.diagnostic",
+        "rubrique.aide",
+        "rubrique.parametres",
+        "rubrique.a_propos",
+        "fenetre.titre",
+        "fenetre.titre_sans_cabinet",
+        "fenetre.service_absent",
+        "presence.allume",
+        "presence.veille",
+        "presence.eteint",
+        "presence.injoignable",
+        "postes.seul",
+        "postes.colonne.poste",
+        "postes.colonne.etat",
+        "postes.colonne.session",
+        "postes.colonne.vu",
+        "postes.session.oui",
+        "postes.session.non",
+        "postes.vu.inconnu",
+        "bouton.verifier_tout_cabinet",
+        "bouton.verifier_ce_poste",
+        "bouton.reveiller_ce_poste",
+        "accueil.squelette",
+        "diagnostic.squelette",
+        "aide.squelette",
+        "parametres.squelette",
+        "a_propos.squelette",
+    ];
+
+    public void Selectionner(RubriqueId rubrique)
+    {
+        RubriqueActive = rubrique;
+        foreach (var element in Navigation)
+        {
+            element.EstSelectionne = element.Id == rubrique;
+        }
+
+        Contenu = rubrique switch
+        {
+            RubriqueId.Accueil => Accueil,
+            RubriqueId.Postes => Postes,
+            RubriqueId.Diagnostic => Diagnostic,
+            RubriqueId.Aide => Aide,
+            RubriqueId.Parametres => Parametres,
+            RubriqueId.APropos => APropos,
+            _ => Accueil,
+        };
+    }
+
+    private void AppliquerEtat(EtatLocalLu etat)
+    {
+        var nomPoste = string.IsNullOrWhiteSpace(etat.NomPoste) ? Environment.MachineName : etat.NomPoste;
+        TitreFenetre = FormatageTitreFenetre.Formater(etat.NomCabinet, nomPoste);
+        ServiceAbsent = !etat.ServiceJoignable;
+        MessageServiceAbsent = ServiceAbsent ? Textes.Lire("fenetre.service_absent") : "";
+
+        Accueil = new RubriqueSqueletteVueModele(
+            "rubrique.accueil",
+            "accueil.squelette",
+            "bouton.verifier_tout_cabinet");
+        Diagnostic = new RubriqueSqueletteVueModele(
+            "rubrique.diagnostic",
+            "diagnostic.squelette",
+            "bouton.verifier_ce_poste");
+        Aide = new RubriqueSqueletteVueModele("rubrique.aide", "aide.squelette");
+        Parametres = new RubriqueSqueletteVueModele("rubrique.parametres", "parametres.squelette");
+        APropos = new RubriqueSqueletteVueModele("rubrique.a_propos", "a_propos.squelette");
+        Postes = new PostesCabinetVueModele(etat);
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void OnPropertyChanged([CallerMemberName] string? nom = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nom));
+}

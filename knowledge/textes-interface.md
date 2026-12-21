@@ -452,6 +452,34 @@ Méthode : `knowledge/controles-lot-b.md`.
 | `extinction.reveil` | Le réveil du matin est envoyé par le serveur : il ne fonctionne pas si le serveur est éteint. |
 | `extinction.serveur.acces_distant` | L'accès distant d'AlmaPro est en place : si le serveur est éteint, personne ne pourra utiliser AlmaPro de chez soi cette nuit. |
 | `postes.seul` | Ce poste travaille seul : il n'y a pas d'autre poste à afficher. (rubrique « Postes du cabinet » du poste unique et du poste en accès distant) |
+| `rubrique.accueil` | Accueil |
+| `rubrique.postes` | Postes du cabinet |
+| `rubrique.diagnostic` | Diagnostic de ce poste |
+| `rubrique.aide` | Aide et assistance |
+| `rubrique.parametres` | Paramètres |
+| `rubrique.a_propos` | À propos |
+| `fenetre.titre` | {nomCabinet} — {nomPoste} |
+| `fenetre.titre_sans_cabinet` | {nomPoste} |
+| `fenetre.service_absent` | Vigie ne veille plus sur ce poste. Relancez Vigie, ou créez un rapport si cela revient. |
+| `presence.allume` | Allumé |
+| `presence.veille` | En veille |
+| `presence.eteint` | Éteint |
+| `presence.injoignable` | Injoignable |
+| `postes.colonne.poste` | Poste |
+| `postes.colonne.etat` | État |
+| `postes.colonne.session` | Session ouverte |
+| `postes.colonne.vu` | Ce que Vigie a vu |
+| `postes.session.oui` | Oui |
+| `postes.session.non` | Non |
+| `postes.vu.inconnu` | Pas encore de nouvelle |
+| `bouton.verifier_tout_cabinet` | Vérifier tout le cabinet |
+| `bouton.verifier_ce_poste` | Vérifier ce poste |
+| `bouton.reveiller_ce_poste` | Réveiller ce poste |
+| `accueil.squelette` | L'état de ce poste s'affichera ici. |
+| `diagnostic.squelette` | Les contrôles de ce poste s'afficheront ici. |
+| `aide.squelette` | L'aide et la recherche s'afficheront ici. |
+| `parametres.squelette` | Les réglages de ce poste et du cabinet s'afficheront ici. |
+| `a_propos.squelette` | La version de Vigie et les informations sur le projet s'afficheront ici. |
 | `sauvegarde.acces_distant` | La sauvegarde se fait au cabinet : Vigie ne peut pas la voir d'ici. (première ligne de l'Accueil du poste en accès distant) |
 | `bpr14.essai.reglage` | Essai des comptes Windows sans mot de passe |
 | `bpr14.essai.explication` | Une fois par semaine, Vigie essaie d'ouvrir chaque compte de ce poste avec un mot de passe vide, sans jamais ouvrir de session. Un antivirus d'entreprise peut prendre cet essai pour une attaque : prévenez d'abord votre prestataire s'il surveille vos postes. Désactivé par défaut. |

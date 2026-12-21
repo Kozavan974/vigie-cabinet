@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Vigie.Core;
 using Vigie.Core.Canal;
@@ -34,6 +35,7 @@ internal static class TraitementDemandes
         return demande.Type switch
         {
             TypesCanal.EtatLire => true,
+            TypesCanal.PostesLire => true,
             TypesCanal.VerificationLancer => SchemaVerification(demande.Donnees),
             TypesCanal.ReparationAdmin => SchemaReparationAdmin(demande.Donnees),
             TypesCanal.ExtinctionDecision => SchemaExtinction(demande.Donnees),
@@ -78,6 +80,11 @@ internal static class TraitementDemandes
         if (demande.Type == TypesCanal.VerificationLancer)
         {
             return Succes(demande, TypesCanal.VerificationLancerReponse);
+        }
+
+        if (demande.Type == TypesCanal.PostesLire)
+        {
+            return ReponsePostes(demande, etat);
         }
 
         return ReponseEtat(demande, etat);
@@ -133,22 +140,15 @@ internal static class TraitementDemandes
 
     private static EnveloppeCanal ReponseEtat(EnveloppeCanal demande, EtatPoste? etat)
     {
-        var nom = etat?.NomPoste;
-        if (string.IsNullOrWhiteSpace(nom))
-        {
-            nom = Environment.MachineName;
-        }
-
-        var role = etat?.Role;
-        if (!NomsSchema.EstRole(role))
-        {
-            role = "posteCabinet";
-        }
+        var nom = NomPoste(etat);
+        var role = Role(etat);
+        var nomCabinet = etat?.Cabinet?.NomCabinet ?? "";
 
         var donnees = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
         {
             ["ok"] = true,
             ["nomPoste"] = nom,
+            ["nomCabinet"] = nomCabinet,
             ["role"] = role,
             ["versionVigie"] = VersionVigie.Courante,
             ["badge"] = "aucun",
@@ -156,6 +156,50 @@ internal static class TraitementDemandes
             ["serviceJoignable"] = true,
         });
         return EnveloppeCanal.Reponse(TypesCanal.EtatLireReponse, demande.Id, donnees);
+    }
+
+    private static EnveloppeCanal ReponsePostes(EnveloppeCanal demande, EtatPoste? etat)
+    {
+        var poste = new Dictionary<string, object?>
+        {
+            ["nomPoste"] = NomPoste(etat),
+            ["etat"] = "allume",
+            ["sessionOuverte"] = true,
+            ["nomSession"] = null,
+            ["dernierContact"] = FormaterHorodatage(DateTimeOffset.Now),
+        };
+
+        var donnees = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+        {
+            ["ok"] = true,
+            ["postes"] = new object[] { poste },
+        });
+        return EnveloppeCanal.Reponse(TypesCanal.PostesLireReponse, demande.Id, donnees);
+    }
+
+    private static string NomPoste(EtatPoste? etat)
+    {
+        var nom = etat?.NomPoste;
+        return string.IsNullOrWhiteSpace(nom) ? Environment.MachineName : nom;
+    }
+
+    private static string Role(EtatPoste? etat)
+    {
+        var role = etat?.Role;
+        return NomsSchema.EstRole(role) ? role! : "posteCabinet";
+    }
+
+    private static string FormaterHorodatage(DateTimeOffset valeur)
+    {
+        var tronque = new DateTimeOffset(
+            valeur.Year,
+            valeur.Month,
+            valeur.Day,
+            valeur.Hour,
+            valeur.Minute,
+            valeur.Second,
+            valeur.Offset);
+        return tronque.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture);
     }
 
     private static EnveloppeCanal Succes(EnveloppeCanal demande, string type)

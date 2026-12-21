@@ -29,7 +29,8 @@ jobs:
             'src/Vigie.Tray/Vigie.Tray.csproj',
             'src/Vigie.App/Vigie.App.csproj',
             'tests/Vigie.Core.Tests/Vigie.Core.Tests.csproj',
-            'tests/Vigie.Service.Tests/Vigie.Service.Tests.csproj'
+            'tests/Vigie.Service.Tests/Vigie.Service.Tests.csproj',
+            'tests/Vigie.App.Tests/Vigie.App.Tests.csproj'
           )
           foreach ($projet in $projets) {
             dotnet build $projet -c Release -r win-x64 --no-restore
@@ -48,7 +49,8 @@ jobs:
             'src/Vigie.Tray/Vigie.Tray.csproj',
             'src/Vigie.App/Vigie.App.csproj',
             'tests/Vigie.Core.Tests/Vigie.Core.Tests.csproj',
-            'tests/Vigie.Service.Tests/Vigie.Service.Tests.csproj'
+            'tests/Vigie.Service.Tests/Vigie.Service.Tests.csproj',
+            'tests/Vigie.App.Tests/Vigie.App.Tests.csproj'
           )
           foreach ($projet in $projets) {
             dotnet build $projet -c Release -r win-arm64 --no-restore

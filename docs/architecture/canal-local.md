@@ -151,6 +151,7 @@ Demande : `donnees` = `{}`.
 {
   "ok": true,
   "nomPoste": "Accueil",
+  "nomCabinet": "Cabinet des Lilas",
   "role": "posteCabinet",
   "versionVigie": "0.1.0",
   "badge": "aucun",
@@ -159,9 +160,10 @@ Demande : `donnees` = `{}`.
 }
 ```
 
-`badge` : `aucun`, `surveiller`, `alerte`. `phraseBadge` : clé de `Vigie.Texts`, pas le
-texte lui-même. `role` : `serveur`, `posteCabinet`, `posteADistance`, `posteUnique`,
-`posteAccesDistant`.
+`nomCabinet` : nom affiché du cabinet (jamais le code cabinet). Chaîne vide si le
+cabinet n’est pas encore nommé. `badge` : `aucun`, `surveiller`, `alerte`.
+`phraseBadge` : clé de `Vigie.Texts`, pas le texte lui-même. `role` : `serveur`,
+`posteCabinet`, `posteADistance`, `posteUnique`, `posteAccesDistant`.
 
 #### `postes.lire.reponse`
 

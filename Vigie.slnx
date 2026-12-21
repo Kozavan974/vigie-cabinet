@@ -9,6 +9,7 @@
     <Project Path="src/Vigie.Tray/Vigie.Tray.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Vigie.App.Tests/Vigie.App.Tests.csproj" />
     <Project Path="tests/Vigie.Core.Tests/Vigie.Core.Tests.csproj" />
     <Project Path="tests/Vigie.Service.Tests/Vigie.Service.Tests.csproj" />
   </Folder>

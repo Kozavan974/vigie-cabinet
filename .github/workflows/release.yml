@@ -419,19 +419,19 @@ jobs:
           VERSION: ${{ needs.fabrication.outputs.version }}
           PRERELEASE: ${{ needs.fabrication.outputs.prerelease }}
         run: |
-          $args = @(
+          $ghArgs = @(
             'release', 'create', $env:TAG,
             '--draft',
             '--title', "Vigie $env:VERSION",
             '--notes-file', 'publication/NOTES-VERSION.txt',
-            'publication/Vigie-' + $env:VERSION + '-win-x64.exe',
-            'publication/Vigie-' + $env:VERSION + '-win-arm64.exe',
-            'publication/Vigie.Releve-' + $env:VERSION + '-win-x64.zip',
-            'publication/vigie-' + $env:VERSION + '.cdx.json',
+            "publication/Vigie-$($env:VERSION)-win-x64.exe",
+            "publication/Vigie-$($env:VERSION)-win-arm64.exe",
+            "publication/Vigie.Releve-$($env:VERSION)-win-x64.zip",
+            "publication/vigie-$($env:VERSION).cdx.json",
             'publication/SHA256SUMS.txt'
           )
           if ($env:PRERELEASE -eq 'true') {
-            $args += '--prerelease'
+            $ghArgs += '--prerelease'
           }
-          gh @args
+          gh @ghArgs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

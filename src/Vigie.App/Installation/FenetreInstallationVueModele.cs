@@ -20,8 +20,10 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
     private readonly Func<string?> _nomServeur;
     private readonly Func<string?> _adresseServeur;
     private readonly Func<LectureMedicalProject> _lireMedical;
+    private readonly Func<DemandeInstallation, ResultatInstallation>? _executerInstallation;
     private int _etape;
     private string _message = "";
+    private string _messageBlocage = "";
     private string _nomCabinet = "";
     private string _nomPoste = Environment.MachineName;
     private string _dossierSauvegarde = "";
@@ -30,10 +32,13 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
     private string _codeAffiche = "";
     private string _resumeVerification = "";
     private string _details = "";
+    private string _detailsErreur = "";
+    private string _champACorriger = "";
     private bool _compris;
     private bool _heureConfirmee;
     private bool? _serveurTravail;
     private bool _choixManuel;
+    private bool _installationEnCours;
     private string _role = "";
     private string _roleDetecte = "";
     private ResultatDetectionRole? _detection;
@@ -44,7 +49,8 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         Func<LectureMedicalProject> lireMedical,
         Func<string?>? nomServeur = null,
         Func<string?>? adresseServeur = null,
-        FabriqueInstallation? fabrique = null)
+        FabriqueInstallation? fabrique = null,
+        Func<DemandeInstallation, ResultatInstallation>? executerInstallation = null)
     {
         _arguments = arguments;
         _detecter = detecter;
@@ -52,6 +58,7 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         _nomServeur = nomServeur ?? (() => null);
         _adresseServeur = adresseServeur ?? (() => null);
         _fabrique = fabrique;
+        _executerInstallation = executerInstallation;
         Continuer = new CommandeSimple(() => _ = AvancerAsync(), PeutAvancer);
         ChoixRoles =
         [
@@ -69,6 +76,7 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             DossierSauvegarde = "";
             Message = Textes.Lire("install.sauvegarde.je_ne_sais_pas");
         });
+        ParcourirSauvegarde = new CommandeSimple(ParcourirDossierSauvegarde);
         CopierCode = new CommandeSimple(() =>
         {
             if (!string.IsNullOrEmpty(CodeAffiche))
@@ -82,11 +90,16 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             Application.Current?.Windows.OfType<FenetreInstallation>().FirstOrDefault()?.Close();
         });
         ChercherServeur = new CommandeSimple(() => _ = ChercherServeurAsync());
-        CorrigerRole = new CommandeSimple(() => ChoixManuel = true);
+        CorrigerRole = new CommandeSimple(() =>
+        {
+            ChoixManuel = true;
+            EffacerBlocage();
+        });
         ChoisirRole = new CommandeRole(r =>
         {
             Role = r;
             ChoixManuel = false;
+            EffacerBlocage();
         });
         Message = Textes.Lire("install.bienvenue");
     }
@@ -110,6 +123,10 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    public event Action<string>? DemanderFocus;
+
+    public Func<string?>? ChoisirDossier { get; set; }
+
     public ICommand Continuer { get; }
 
     public ICommand CorrigerRole { get; }
@@ -121,6 +138,8 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
     public ICommand ServeurTravailNon { get; }
 
     public ICommand IgnorerSauvegarde { get; }
+
+    public ICommand ParcourirSauvegarde { get; }
 
     public ICommand CopierCode { get; }
 
@@ -158,7 +177,11 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         ? Textes.Lire("install.sauvegarde.inconnu")
         : string.Format(Textes.Lire("install.sauvegarde"), DossierSauvegarde);
 
+    public string LibelleSauvegardeFacultatif => Textes.Lire("install.sauvegarde.facultatif");
+
     public string LibelleIgnorerSauvegarde => Textes.Lire("install.sauvegarde.ignorer");
+
+    public string LibelleParcourir => Textes.Lire("install.sauvegarde.parcourir");
 
     public string LibelleHeure => string.Format(
         CultureInfo.GetCultureInfo("fr-FR"),
@@ -190,6 +213,8 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
 
     public string LibelleInstaller => Textes.Lire("install.installer");
 
+    public string LibelleEnCours => Textes.Lire("install.en_cours");
+
     public bool AfficherAvertissement => _etape == 0;
 
     public bool AfficherRole => _etape == 1;
@@ -202,13 +227,29 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
 
     public bool AfficherRelier => Role is "posteCabinet" or "posteADistance" && _etape == 3;
 
-    public bool AfficherAdresse => Role == "posteADistance" || _detection?.DemandeExplicite == true;
+    public bool AfficherAdresse => Role is "posteCabinet" or "posteADistance";
 
     public bool AfficherNomCabinet => Role is "serveur" or "posteUnique";
 
     public bool AfficherHeure => Role is "serveur" or "posteUnique";
 
     public bool AfficherServeurTravail => Role == "serveur";
+
+    public bool AfficherCorrigerRole =>
+        AfficherRole
+        && _detection?.DemandeExplicite != true
+        && !ChoixManuel
+        && !string.IsNullOrWhiteSpace(_roleDetecte);
+
+    public bool AfficherBlocage => !string.IsNullOrWhiteSpace(MessageBlocage);
+
+    public bool AfficherProgression => InstallationEnCours;
+
+    public bool AfficherDetailsErreur => !string.IsNullOrWhiteSpace(DetailsErreur);
+
+    public bool AfficherDetailsResultat => AfficherResultat && !string.IsNullOrWhiteSpace(Details);
+
+    public int Etape => _etape;
 
     public bool Compris
     {
@@ -228,16 +269,50 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         {
             _heureConfirmee = value;
             OnPropertyChanged();
+            if (value)
+            {
+                EffacerBlocage();
+            }
         }
     }
 
     public bool? ServeurAussiTravail
     {
         get => _serveurTravail;
-        private set
+        set
         {
             _serveurTravail = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(ServeurTravailOuiChoisi));
+            OnPropertyChanged(nameof(ServeurTravailNonChoisi));
+            if (value is not null)
+            {
+                EffacerBlocage();
+            }
+        }
+    }
+
+    public bool ServeurTravailOuiChoisi
+    {
+        get => ServeurAussiTravail == true;
+        set
+        {
+            if (value)
+            {
+                ServeurAussiTravail = true;
+            }
+        }
+    }
+
+    public bool ServeurTravailNonChoisi
+    {
+        get => ServeurAussiTravail == false;
+        set
+        {
+            if (value)
+            {
+                ServeurAussiTravail = false;
+            }
         }
     }
 
@@ -249,10 +324,23 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             _choixManuel = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(AfficherChoixManuel));
+            OnPropertyChanged(nameof(AfficherCorrigerRole));
         }
     }
 
     public bool AfficherChoixManuel => ChoixManuel || _detection?.DemandeExplicite == true;
+
+    public bool InstallationEnCours
+    {
+        get => _installationEnCours;
+        private set
+        {
+            _installationEnCours = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(AfficherProgression));
+            (Continuer as CommandeSimple)?.Rafraichir();
+        }
+    }
 
     public string Message
     {
@@ -264,6 +352,27 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         }
     }
 
+    public string MessageBlocage
+    {
+        get => _messageBlocage;
+        private set
+        {
+            _messageBlocage = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(AfficherBlocage));
+        }
+    }
+
+    public string ChampACorriger
+    {
+        get => _champACorriger;
+        private set
+        {
+            _champACorriger = value;
+            OnPropertyChanged();
+        }
+    }
+
     public string NomCabinet
     {
         get => _nomCabinet;
@@ -271,6 +380,10 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         {
             _nomCabinet = value;
             OnPropertyChanged();
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                EffacerBlocage();
+            }
         }
     }
 
@@ -283,6 +396,10 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             OnPropertyChanged();
             OnPropertyChanged(nameof(NomPosteValide));
             OnPropertyChanged(nameof(MessageNomPoste));
+            if (NomPosteValide)
+            {
+                EffacerBlocage();
+            }
         }
     }
 
@@ -349,6 +466,18 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         {
             _details = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(AfficherDetailsResultat));
+        }
+    }
+
+    public string DetailsErreur
+    {
+        get => _detailsErreur;
+        private set
+        {
+            _detailsErreur = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(AfficherDetailsErreur));
         }
     }
 
@@ -365,6 +494,10 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             OnPropertyChanged(nameof(AfficherAdresse));
             OnPropertyChanged(nameof(AfficherRelier));
             OnPropertyChanged(nameof(AfficherCodeServeur));
+            foreach (var choix in ChoixRoles)
+            {
+                choix.EstChoisi = string.Equals(choix.Role, value, StringComparison.Ordinal);
+            }
         }
     }
 
@@ -419,87 +552,148 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
                 ? string.Format(Textes.Lire("install.role.question"), _nomServeur() ?? "")
                 : Textes.Lire("install.role.question_simple");
             ChoixManuel = true;
+            Role = "";
         }
         else
         {
             Role = _detection.Role ?? "";
             Message = TexteRole(Role);
+            ChoixManuel = false;
         }
+
+        OnPropertyChanged(nameof(AfficherCorrigerRole));
+        OnPropertyChanged(nameof(AfficherChoixManuel));
+        OnPropertyChanged(nameof(AfficherAdresse));
     }
+
+    internal Task AvancerPourEssaiAsync() => AvancerAsync();
 
     private async Task AvancerAsync()
     {
-        if (_etape == 0)
+        if (InstallationEnCours)
         {
-            if (!Compris)
-            {
-                return;
-            }
-
-            _etape = 1;
-            await Task.Run(DetecterRole).ConfigureAwait(true);
+            return;
         }
-        else if (_etape == 1)
-        {
-            if (string.IsNullOrWhiteSpace(Role))
-            {
-                return;
-            }
 
-            _etape = 2;
-            Message = Textes.Lire("install.nom_poste");
+        try
+        {
+            if (_etape == 0)
+            {
+                if (!Compris)
+                {
+                    SignalerBlocage(Textes.Lire("install.compris.manquant"), "compris");
+                    return;
+                }
+
+                EffacerBlocage();
+                _etape = 1;
+                await Task.Run(DetecterRole).ConfigureAwait(true);
+            }
+            else if (_etape == 1)
+            {
+                if (string.IsNullOrWhiteSpace(Role))
+                {
+                    SignalerBlocage(Textes.Lire("install.role.manquant"), "role");
+                    return;
+                }
+
+                EffacerBlocage();
+                _etape = 2;
+                Message = Textes.Lire("install.nom_poste");
+            }
+            else if (_etape == 2)
+            {
+                if (!ValiderInfos())
+                {
+                    return;
+                }
+
+                EffacerBlocage();
+                Message = Textes.Lire("install.en_cours");
+                InstallationEnCours = true;
+                bool ok;
+                try
+                {
+                    ok = await Task.Run(Installer).ConfigureAwait(true);
+                }
+                finally
+                {
+                    InstallationEnCours = false;
+                }
+
+                if (!ok)
+                {
+                    return;
+                }
+
+                _etape = 3;
+            }
+            else if (_etape == 3 && AfficherRelier && !string.IsNullOrWhiteSpace(CodeSaisi))
+            {
+                InstallationEnCours = true;
+                try
+                {
+                    await Task.Run(() => Relier(CodeSaisi)).ConfigureAwait(true);
+                }
+                finally
+                {
+                    InstallationEnCours = false;
+                }
+
+                _etape = 4;
+            }
+            else
+            {
+                Application.Current?.Windows.OfType<FenetreInstallation>().FirstOrDefault()?.Close();
+            }
         }
-        else if (_etape == 2)
+        catch (Exception ex)
         {
-            if (!NomPosteValide)
-            {
-                Message = Textes.Lire("install.nom_poste.a_corriger");
-                return;
-            }
-
-            if (AfficherNomCabinet && string.IsNullOrWhiteSpace(NomCabinet))
-            {
-                Message = Textes.Lire("install.nom_cabinet.manquant");
-                return;
-            }
-
-            if (AfficherHeure && !HeureConfirmee)
-            {
-                Message = LibelleHeure;
-                return;
-            }
-
-            if (AfficherServeurTravail && ServeurAussiTravail is null)
-            {
-                Message = LibelleServeurTravail;
-                return;
-            }
-
-            Message = Textes.Lire("install.en_cours");
-            await Task.Run(Installer).ConfigureAwait(true);
-            _etape = 3;
-        }
-        else if (_etape == 3 && AfficherRelier && !string.IsNullOrWhiteSpace(CodeSaisi))
-        {
-            await Task.Run(() => Relier(CodeSaisi)).ConfigureAwait(true);
-            _etape = 4;
-        }
-        else
-        {
-            Application.Current?.Windows.OfType<FenetreInstallation>().FirstOrDefault()?.Close();
+            InstallationEnCours = false;
+            AfficherEchec(Textes.Lire("install.echec"), ex.GetType().Name + " : " + ex.Message);
         }
 
         RafraichirEtape();
     }
 
-    private bool PeutAvancer() => _etape != 0 || Compris;
+    private bool ValiderInfos()
+    {
+        if (!NomPosteValide)
+        {
+            SignalerBlocage(Textes.Lire("install.nom_poste.a_corriger"), "nomPoste");
+            return false;
+        }
+
+        if (AfficherNomCabinet && string.IsNullOrWhiteSpace(NomCabinet))
+        {
+            SignalerBlocage(Textes.Lire("install.nom_cabinet.manquant"), "nomCabinet");
+            return false;
+        }
+
+        if (AfficherHeure && !HeureConfirmee)
+        {
+            SignalerBlocage(Textes.Lire("install.heure.manquant"), "heure");
+            return false;
+        }
+
+        if (AfficherServeurTravail && ServeurAussiTravail is null)
+        {
+            SignalerBlocage(Textes.Lire("install.serveur_travail.manquant"), "serveurTravail");
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool PeutAvancer() => !InstallationEnCours && (_etape != 0 || Compris);
 
     private bool Installer()
     {
-        if (_fabrique is null)
+        if (_executerInstallation is null && _fabrique is null)
         {
             CodeSortie = 0;
             ResumeVerification = Textes.Lire("verif.titre_ok");
+            DetailsErreur = "";
             return true;
         }
 
@@ -521,7 +715,9 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             CheminApp = Path.Combine(programme, "Vigie.App.exe"),
             EstVersionDeTest = IdentiteFabricationVigie.Production.EstVersionDeTest,
         };
-        var resultat = _fabrique.Installation.Executer(demande);
+        var resultat = _executerInstallation is not null
+            ? _executerInstallation(demande)
+            : _fabrique!.Installation.Executer(demande);
         AfficherVerification(resultat);
         if (resultat.Ok && resultat.CodeCabinet is not null && Role == "serveur")
         {
@@ -530,6 +726,15 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         }
 
         CodeSortie = resultat.Ok ? 0 : 1;
+        if (!resultat.Ok)
+        {
+            AfficherEchec(TexteEchec(resultat), DetailsDepuisResultat(resultat));
+        }
+        else
+        {
+            DetailsErreur = "";
+        }
+
         return resultat.Ok;
     }
 
@@ -609,6 +814,54 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
 
     public void AppliquerVerificationPourEssai(ResultatInstallation resultat) => AfficherVerification(resultat);
 
+    private void ParcourirDossierSauvegarde()
+    {
+        var choisi = ChoisirDossier?.Invoke();
+        if (!string.IsNullOrWhiteSpace(choisi))
+        {
+            DossierSauvegarde = choisi;
+        }
+    }
+
+    private void SignalerBlocage(string texte, string champ)
+    {
+        MessageBlocage = texte;
+        ChampACorriger = champ;
+        DemanderFocus?.Invoke(champ);
+    }
+
+    private void EffacerBlocage()
+    {
+        if (string.IsNullOrEmpty(MessageBlocage) && string.IsNullOrEmpty(ChampACorriger))
+        {
+            return;
+        }
+
+        MessageBlocage = "";
+        ChampACorriger = "";
+    }
+
+    private void AfficherEchec(string texte, string details)
+    {
+        MessageBlocage = texte;
+        DetailsErreur = details;
+        Message = texte;
+    }
+
+    private static string TexteEchec(ResultatInstallation resultat) => resultat.Motif switch
+    {
+        "nonEleve" => Textes.Lire("install.non_eleve"),
+        "portsOccupes" => Textes.Lire("verif.ports_occupes"),
+        _ => Textes.Lire("install.echec"),
+    };
+
+    private static string DetailsDepuisResultat(ResultatInstallation resultat)
+    {
+        var motif = string.IsNullOrWhiteSpace(resultat.Motif) ? "inconnu" : resultat.Motif;
+        var etapes = resultat.Etapes.Count == 0 ? "" : string.Join(", ", resultat.Etapes);
+        return string.IsNullOrWhiteSpace(etapes) ? motif : motif + " — " + etapes;
+    }
+
     private static string TexteRole(string role) => role switch
     {
         "serveur" => Textes.Lire("install.role.serveur"),
@@ -627,6 +880,10 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         OnPropertyChanged(nameof(AfficherRelier));
         OnPropertyChanged(nameof(LibelleContinuer));
         OnPropertyChanged(nameof(AfficherCodeServeur));
+        OnPropertyChanged(nameof(AfficherCorrigerRole));
+        OnPropertyChanged(nameof(AfficherChoixManuel));
+        OnPropertyChanged(nameof(AfficherDetailsResultat));
+        OnPropertyChanged(nameof(Etape));
         (Continuer as CommandeSimple)?.Rafraichir();
     }
 
@@ -634,17 +891,36 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nom));
 }
 
-public sealed class ChoixRole
+public sealed class ChoixRole : INotifyPropertyChanged
 {
+    private bool _estChoisi;
+
     public ChoixRole(string role, string libelle)
     {
         Role = role;
         Libelle = libelle;
     }
 
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public string Role { get; }
 
     public string Libelle { get; }
+
+    public bool EstChoisi
+    {
+        get => _estChoisi;
+        set
+        {
+            if (_estChoisi == value)
+            {
+                return;
+            }
+
+            _estChoisi = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(EstChoisi)));
+        }
+    }
 }
 
 internal sealed class CommandeSimple : ICommand

@@ -53,6 +53,63 @@
                 <Setter Property="BorderThickness" Value="1" />
             </Style>
 
+            <Style x:Key="CarteChoix" TargetType="RadioButton">
+                <Setter Property="FontFamily" Value="Segoe UI" />
+                <Setter Property="FontSize" Value="15" />
+                <Setter Property="MinHeight" Value="48" />
+                <Setter Property="Margin" Value="0,4" />
+                <Setter Property="Padding" Value="12,10" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Left" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource StyleFocusVisible}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Border x:Name="fond"
+                                    Background="White"
+                                    BorderBrush="#8AA0B8"
+                                    BorderThickness="2"
+                                    CornerRadius="6"
+                                    Padding="{TemplateBinding Padding}"
+                                    SnapsToDevicePixels="True">
+                                <DockPanel>
+                                    <Grid Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Ellipse x:Name="rond"
+                                                 Stroke="#1F4E8C"
+                                                 StrokeThickness="2"
+                                                 Fill="White" />
+                                        <Ellipse x:Name="coche"
+                                                 Width="12"
+                                                 Height="12"
+                                                 Fill="#1F4E8C"
+                                                 Visibility="Collapsed" />
+                                    </Grid>
+                                    <ContentPresenter VerticalAlignment="Center"
+                                                      RecognizesAccessKey="True" />
+                                </DockPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="fond" Property="Background" Value="#D6E4F5" />
+                                    <Setter TargetName="fond" Property="BorderBrush" Value="#1F4E8C" />
+                                    <Setter TargetName="fond" Property="BorderThickness" Value="3" />
+                                    <Setter TargetName="coche" Property="Visibility" Value="Visible" />
+                                    <Setter Property="Foreground" Value="#1F4E8C" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="fond" Property="BorderBrush" Value="#1F4E8C" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="fond" Property="BorderBrush" Value="#1F4E8C" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <Style x:Key="BoutonNavigation" TargetType="RadioButton">
                 <Setter Property="FontFamily" Value="Segoe UI" />
                 <Setter Property="FontSize" Value="14" />

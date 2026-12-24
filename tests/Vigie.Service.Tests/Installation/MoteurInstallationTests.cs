@@ -63,7 +63,7 @@ public sealed class MoteurInstallationTests
         var resultat = env.Moteur.Executer(env.Demande("serveur"));
         Assert.True(resultat.Ok, resultat.Motif + " " + string.Join(",", resultat.Verification?.Points.Select(p => p.Cle + ":" + p.Niveau) ?? []));
         Assert.Equal(
-            new[] { "elevation", "portsLibres", "acl", "etat", "autoritePareFeu", "service", "icone", "verification" },
+            new[] { "elevation", "portsLibres", "acl", "etat", "autoritePareFeu", "secrets", "service", "icone", "verification" },
             resultat.Etapes);
         Assert.True(env.PareFeu.AReglesPermanentes);
         Assert.True(env.Acl.SecretsAppliques);

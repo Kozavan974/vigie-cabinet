@@ -54,6 +54,19 @@ public sealed class MoteurInstallation
         ArgumentNullException.ThrowIfNull(demande);
         _etapes.Clear();
 
+        try
+        {
+            return ExecuterInterne(demande);
+        }
+        catch (Exception)
+        {
+            _etapes.Add("interrompu");
+            return Echec("interrompu");
+        }
+    }
+
+    private ResultatInstallation ExecuterInterne(DemandeInstallation demande)
+    {
         if (!_elevation.EstEleve())
         {
             _etapes.Add("refusNonEleve");
@@ -90,7 +103,10 @@ public sealed class MoteurInstallation
         _acl.AppliquerDonnees(demande.RacineDonnees);
         var secrets = Path.Combine(demande.RacineDonnees, "secrets");
         Directory.CreateDirectory(secrets);
-        _acl.AppliquerSecrets(secrets);
+        // L'installateur tourne en administrateur, pas en SYSTEM. Le dossier secrets
+        // doit rester accessible jusqu'a l'ecriture des secrets, y compris lors d'une
+        // nouvelle tentative apres un essai interrompu.
+        _acl.AppliquerDonnees(secrets);
         _etapes.Add("acl");
 
         var magasin = MagasinVigie.Ouvrir(demande.RacineDonnees, horloge: _horloge);
@@ -107,7 +123,11 @@ public sealed class MoteurInstallation
         etat.Cabinet.DossierSauvegardeAlmapro = demande.DossierSauvegardeAlmapro;
         etat.ServeurAussiPosteDeTravail = demande.ServeurAussiPosteDeTravail;
         etat.Appairage.AdresseServeur = demande.AdresseServeur;
-        magasin.EcrireEtat(etat);
+        if (!magasin.EcrireEtat(etat))
+        {
+            return Echec("etat");
+        }
+
         _etapes.Add("etat");
 
         string? codeCabinet = null;
@@ -140,6 +160,9 @@ public sealed class MoteurInstallation
         {
             return Echec("pfxInterdit");
         }
+
+        _acl.AppliquerSecrets(secrets);
+        _etapes.Add("secrets");
 
         _service.CreerEtConfigurer(demande.CheminService);
         _service.Demarrer();

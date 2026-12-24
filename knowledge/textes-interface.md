@@ -225,7 +225,14 @@ d'erreur : ils vont dans les journaux de Vigie et dans « Détails techniques »
 | `install.nom_poste` | Comment appelez-vous ce poste au cabinet ? Par exemple : Accueil, Bureau Dr Martin. |
 | `install.serveur_travail` | Utilise-t-on aussi ce serveur pour travailler (consultation, secrétariat) ? |
 | `install.sauvegarde` | Où AlmaPro range-t-il ses sauvegardes ? Vigie a trouvé : {dossier}. (« C'est bien ça » / « Choisir un autre dossier » / « Je ne sais pas ») |
+| `install.sauvegarde.inconnu` | Où AlmaPro range-t-il ses sauvegardes ? Cette indication est facultative. |
+| `install.sauvegarde.facultatif` | Facultatif. Si vous ne savez pas, laissez vide : votre maintenance pourra l'indiquer plus tard. |
+| `install.sauvegarde.parcourir` | Parcourir… |
 | `install.sauvegarde.je_ne_sais_pas` | Pas de problème : Vigie vous le rappellera, et votre maintenance pourra l'indiquer plus tard. |
+| `install.role.manquant` | Choisissez le rôle de ce poste pour continuer. |
+| `install.heure.manquant` | Confirmez l'heure du cabinet pour continuer. |
+| `install.serveur_travail.manquant` | Indiquez si l'on travaille aussi sur ce serveur, puis continuez. |
+| `install.echec` | L'installation n'a pas pu se terminer. Vos dossiers patients et AlmaPro ne sont pas touchés. Vous pouvez réessayer, ou demander à votre maintenance. |
 | `install.code_cabinet` | Voici le code cabinet : {code}. Notez-le ou imprimez-le : il servira à relier chaque poste du cabinet. Il est valable pour relier des postes pendant 1 heure. Plus tard, cliquez sur « Ajouter un poste » ici. |
 
 ### Poste du cabinet

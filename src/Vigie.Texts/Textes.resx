@@ -326,7 +326,13 @@
     <value>Où AlmaPro range-t-il ses sauvegardes ? Vigie a trouvé : {0}.</value>
   </data>
   <data name="install.sauvegarde.inconnu" xml:space="preserve">
-    <value>Où AlmaPro range-t-il ses sauvegardes ?</value>
+    <value>Où AlmaPro range-t-il ses sauvegardes ? Cette indication est facultative.</value>
+  </data>
+  <data name="install.sauvegarde.facultatif" xml:space="preserve">
+    <value>Facultatif. Si vous ne savez pas, laissez vide : votre maintenance pourra l'indiquer plus tard.</value>
+  </data>
+  <data name="install.sauvegarde.parcourir" xml:space="preserve">
+    <value>Parcourir…</value>
   </data>
   <data name="install.sauvegarde.je_ne_sais_pas" xml:space="preserve">
     <value>Pas de problème : Vigie vous le rappellera, et votre maintenance pourra l'indiquer plus tard.</value>
@@ -360,6 +366,21 @@
   </data>
   <data name="install.details" xml:space="preserve">
     <value>Détails techniques</value>
+  </data>
+  <data name="install.compris.manquant" xml:space="preserve">
+    <value>Cochez « J'ai compris » pour continuer.</value>
+  </data>
+  <data name="install.role.manquant" xml:space="preserve">
+    <value>Choisissez le rôle de ce poste pour continuer.</value>
+  </data>
+  <data name="install.heure.manquant" xml:space="preserve">
+    <value>Confirmez l'heure du cabinet pour continuer.</value>
+  </data>
+  <data name="install.serveur_travail.manquant" xml:space="preserve">
+    <value>Indiquez si l'on travaille aussi sur ce serveur, puis continuez.</value>
+  </data>
+  <data name="install.echec" xml:space="preserve">
+    <value>L'installation n'a pas pu se terminer. Vos dossiers patients et AlmaPro ne sont pas touchés. Vous pouvez réessayer, ou demander à votre maintenance.</value>
   </data>
   <data name="relier.recherche" xml:space="preserve">
     <value>Vigie cherche le serveur du cabinet…</value>

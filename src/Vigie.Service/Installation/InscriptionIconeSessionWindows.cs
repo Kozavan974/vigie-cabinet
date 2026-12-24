@@ -8,26 +8,71 @@ namespace Vigie.Service.Installation;
 public sealed class InscriptionIconeSessionWindows : IInscriptionIconeSession
 {
     private const string CheminRun = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
+    private const string NomTray = "Vigie.Tray.exe";
 
     public void Inscrire(string cheminTray)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(cheminTray);
-        using var cle = Registry.LocalMachine.CreateSubKey(CheminRun, writable: true)
+        using var machine = OuvrirMachine();
+        using var cle = machine.CreateSubKey(CheminRun, writable: true)
             ?? throw new InvalidOperationException("Cle Run inaccessible.");
         cle.SetValue(LimitesInstallation.NomValeurRun, "\"" + cheminTray + "\"", RegistryValueKind.String);
     }
 
     public void Retirer()
     {
-        using var cle = Registry.LocalMachine.OpenSubKey(CheminRun, writable: true);
+        using var machine = OuvrirMachine();
+        using var cle = machine.OpenSubKey(CheminRun, writable: true);
         cle?.DeleteValue(LimitesInstallation.NomValeurRun, throwOnMissingValue: false);
     }
 
     public bool EstInscrite()
     {
-        using var cle = Registry.LocalMachine.OpenSubKey(CheminRun, writable: false);
+        using var machine = OuvrirMachine();
+        using var cle = machine.OpenSubKey(CheminRun, writable: false);
         var valeur = cle?.GetValue(LimitesInstallation.NomValeurRun) as string;
-        return !string.IsNullOrWhiteSpace(valeur)
-            && valeur.Contains("Vigie.Tray.exe", StringComparison.OrdinalIgnoreCase);
+        return CheminTrayInscrit(valeur);
     }
+
+    internal static bool CheminTrayInscrit(string? valeur)
+    {
+        if (string.IsNullOrWhiteSpace(valeur))
+        {
+            return false;
+        }
+
+        var texte = valeur.Trim();
+        string chemin;
+        if (texte.StartsWith('"'))
+        {
+            var fin = texte.IndexOf('"', 1);
+            if (fin <= 1)
+            {
+                return false;
+            }
+
+            chemin = texte[1..fin].Trim();
+        }
+        else
+        {
+            chemin = texte;
+        }
+
+        if (string.IsNullOrWhiteSpace(chemin))
+        {
+            return false;
+        }
+
+        try
+        {
+            return string.Equals(Path.GetFileName(chemin), NomTray, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static RegistryKey OuvrirMachine() =>
+        RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
 }

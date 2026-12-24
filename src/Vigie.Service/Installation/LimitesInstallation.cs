@@ -22,6 +22,8 @@ public static class LimitesInstallation
 
     public static readonly TimeSpan IntervalleVerification = TimeSpan.FromHours(24);
 
+    public static readonly TimeSpan DelaiSondeCanal = TimeSpan.FromSeconds(8);
+
     public static string DossierProgrammeParDefaut =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Vigie");
 

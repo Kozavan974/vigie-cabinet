@@ -81,7 +81,7 @@ public sealed class VerificationInstallation
         magasin.EcrireEtat(etat);
         magasin.Journal.Noter(resultat.Ok
             ? "Verification d'installation : tout est en ordre."
-            : "Verification d'installation : un point a echoue.");
+            : MessageEchec(resultat));
     }
 
     private PointVerification PointService()
@@ -147,6 +147,22 @@ public sealed class VerificationInstallation
             Cle = "verif.reseau_serveur",
             Niveau = ok ? Niveau.EnOrdre : Niveau.Probleme,
         };
+    }
+
+    internal static string MessageEchec(ResultatVerificationInstallation resultat)
+    {
+        var cles = resultat.Points
+            .Where(p => p.Niveau == Niveau.Probleme)
+            .Select(p => p.Cle)
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        if (cles.Length == 0)
+        {
+            return "Verification d'installation : un point a echoue.";
+        }
+
+        return "Verification d'installation : un point a echoue (" + string.Join(", ", cles) + ").";
     }
 
     private PointVerification PointIcone()

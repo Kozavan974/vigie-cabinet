@@ -2,6 +2,7 @@ using Vigie.Core;
 using Vigie.Core.Stockage;
 using Vigie.Service.Installation;
 using Vigie.Service.Reseau;
+using Vigie.Service.Tests;
 
 namespace Vigie.Service.Tests.Installation;
 
@@ -62,6 +63,47 @@ public sealed class VerificationInstallationTests
         ctx.Canal.Ok = false;
         var r = ctx.Verif(true).Executer(ctx.Etat("serveur"));
         Assert.Equal(Niveau.Probleme, r.Points[4].Niveau);
+    }
+
+    [Fact]
+    public void Icone_en_ordre_si_run_et_canal()
+    {
+        var ctx = Contexte();
+        var r = ctx.Verif(true).Executer(ctx.Etat("serveur"));
+        Assert.Equal("verif.icone", r.Points[4].Cle);
+        Assert.Equal(Niveau.EnOrdre, r.Points[4].Niveau);
+        Assert.True(r.Ok);
+    }
+
+    [Fact]
+    public void Canal_absent_fait_echouer_icone_meme_si_run_ok()
+    {
+        var ctx = Contexte();
+        ctx.Canal.Ok = false;
+        var r = ctx.Verif(true).Executer(ctx.Etat("serveur"));
+        Assert.False(r.Ok);
+        Assert.Equal(Niveau.EnOrdre, r.Points[0].Niveau);
+        Assert.Equal(Niveau.Probleme, r.Points[4].Niveau);
+        Assert.Equal("verif.icone", r.Points[4].Cle);
+    }
+
+    [Fact]
+    public void Journal_liste_les_cles_en_echec()
+    {
+        using var dossier = new DossierEssai();
+        var magasin = MagasinVigie.Ouvrir(dossier.Racine);
+        var ctx = Contexte();
+        ctx.Canal.Ok = false;
+        var verif = ctx.Verif(true);
+        var resultat = verif.Executer(ctx.Etat("serveur"));
+        verif.Consigner(magasin, resultat);
+
+        var journaux = Directory.GetFiles(Path.Combine(dossier.Racine, "journaux"), "*.log");
+        Assert.NotEmpty(journaux);
+        var texte = string.Join(Environment.NewLine, journaux.Select(File.ReadAllText));
+        Assert.Contains("verif.icone", texte, StringComparison.Ordinal);
+        Assert.Contains("un point a echoue", texte, StringComparison.Ordinal);
+        Assert.DoesNotContain("motdepasse", texte, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

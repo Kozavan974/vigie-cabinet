@@ -18,7 +18,9 @@ public sealed class ServiceVigie : BackgroundService
         ServeurCanal? canal = null;
         try
         {
-            _coordinateur.Demarrer();
+            // Le canal doit écouter avant la vérification d'installation :
+            // Coordinateur.Demarrer() contrôle verif.icone, et l'installateur
+            // peut déjà avoir vu le service RUNNING.
             canal = new ServeurCanal(
                 new OptionsCanal(),
                 () => _coordinateur.Magasin?.Etat,
@@ -27,6 +29,7 @@ public sealed class ServiceVigie : BackgroundService
                 () => _coordinateur.Presence,
                 () => _coordinateur.DernierReleveBudget);
             canal.Demarrer();
+            _coordinateur.Demarrer();
             await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

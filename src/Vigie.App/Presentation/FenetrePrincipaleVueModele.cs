@@ -44,6 +44,8 @@ public sealed class FenetrePrincipaleVueModele : INotifyPropertyChanged
 
     public ObservableCollection<ElementNavigation> Navigation { get; }
 
+    public string LibelleFermer => Textes.Lire("app.fermer");
+
     public string TitreFenetre
     {
         get => _titreFenetre;

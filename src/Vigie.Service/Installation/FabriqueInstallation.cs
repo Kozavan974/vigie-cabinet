@@ -24,6 +24,8 @@ public sealed class FabriqueInstallation
 
     public required IMagasinClesEcdsa Cles { get; init; }
 
+    public required IGestionnaireAcl Acl { get; init; }
+
     public static FabriqueInstallation CreerProduction(string dossierProgramme, string racineDonnees)
     {
         var elevation = new ElevationProcessusWindows();
@@ -74,7 +76,8 @@ public sealed class FabriqueInstallation
             pareFeu,
             cles,
             misDeCote,
-            notifier);
+            notifier,
+            acl);
 
         return new FabriqueInstallation
         {
@@ -85,6 +88,7 @@ public sealed class FabriqueInstallation
             Service = service,
             MisDeCote = misDeCote,
             Cles = cles,
+            Acl = acl,
         };
     }
 }

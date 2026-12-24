@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using Vigie.App.Installation;
+using Vigie.Core;
 using Vigie.Core.Stockage;
 using Vigie.Service.Installation;
 
@@ -7,6 +8,12 @@ namespace Vigie.App;
 
 public partial class App : Application
 {
+    private GardeInstance? _gardeFenetre;
+    private EventWaitHandle? _signalFenetre;
+    private ManualResetEvent? _arretSignal;
+    private Thread? _filSignal;
+    private MainWindow? _fenetrePrincipale;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         var arguments = AnalyseurArguments.Lire(e.Args);
@@ -25,12 +32,134 @@ public partial class App : Application
                 Shutdown();
                 return;
             default:
-                var fenetre = new MainWindow();
-                fenetre.Show();
+                if (!PrendreInstanceFenetre())
+                {
+                    Shutdown();
+                    return;
+                }
+
+                _fenetrePrincipale = new MainWindow();
+                _fenetrePrincipale.Show();
+                DemarrerAttenteSignal();
                 break;
         }
 
         base.OnStartup(e);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        ArreterAttenteSignal();
+        _gardeFenetre?.Dispose();
+        _gardeFenetre = null;
+        base.OnExit(e);
+    }
+
+    private bool PrendreInstanceFenetre()
+    {
+        var issue = GardeInstance.Essayer(GardeInstance.NomFenetre, out _gardeFenetre);
+        if (issue == IssueGardeInstance.Acquise)
+        {
+            return true;
+        }
+
+        GardeInstance.Signaler(GardeInstance.NomSignalFenetre);
+        return false;
+    }
+
+    private void DemarrerAttenteSignal()
+    {
+        _signalFenetre = GardeInstance.CreerSignal(GardeInstance.NomSignalFenetre);
+        if (_signalFenetre is null)
+        {
+            return;
+        }
+
+        _arretSignal = new ManualResetEvent(false);
+        var signal = _signalFenetre;
+        var arret = _arretSignal;
+        _filSignal = new Thread(() => AttendreSignal(signal, arret))
+        {
+            IsBackground = true,
+            Name = "Vigie.App.RamenerFenetre",
+        };
+        _filSignal.Start();
+    }
+
+    private void AttendreSignal(EventWaitHandle signal, ManualResetEvent arret)
+    {
+        var attentes = new WaitHandle[] { signal, arret };
+        while (true)
+        {
+            int index;
+            try
+            {
+                index = WaitHandle.WaitAny(attentes);
+            }
+            catch (AbandonedMutexException)
+            {
+                continue;
+            }
+            catch (ObjectDisposedException)
+            {
+                return;
+            }
+
+            if (index != 0)
+            {
+                return;
+            }
+
+            try
+            {
+                Dispatcher.Invoke(RamenerFenetre);
+            }
+            catch (Exception)
+            {
+            }
+        }
+    }
+
+    private void RamenerFenetre()
+    {
+        var fenetre = _fenetrePrincipale ?? Current.Windows.OfType<MainWindow>().FirstOrDefault();
+        if (fenetre is null)
+        {
+            return;
+        }
+
+        if (fenetre.WindowState == WindowState.Minimized)
+        {
+            fenetre.WindowState = WindowState.Normal;
+        }
+
+        fenetre.Show();
+        fenetre.Activate();
+        fenetre.Topmost = true;
+        fenetre.Topmost = false;
+        fenetre.Focus();
+    }
+
+    private void ArreterAttenteSignal()
+    {
+        try
+        {
+            _arretSignal?.Set();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+
+        if (_filSignal is { IsAlive: true })
+        {
+            _filSignal.Join(TimeSpan.FromSeconds(2));
+        }
+
+        _filSignal = null;
+        _signalFenetre?.Dispose();
+        _signalFenetre = null;
+        _arretSignal?.Dispose();
+        _arretSignal = null;
     }
 
     private static int LancerInstallation(ArgumentsLancement arguments)

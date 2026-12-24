@@ -132,8 +132,17 @@ var
   ResultCode: Integer;
   Params: String;
   Mode: Integer;
+  AppExe: String;
 begin
   Result := True;
+  AppExe := ExpandConstant('{app}\Vigie.App.exe');
+  if not FileExists(AppExe) then
+  begin
+    if not UninstallSilent then
+      MsgBox('Vigie ne trouve plus le programme nécessaire pour se retirer. La désinstallation s''arrête. Votre maintenance peut vous aider.', mbError, MB_OK);
+    Result := False;
+    Exit;
+  end;
   Params := '--desinstaller';
   if UninstallSilent then
   begin
@@ -145,8 +154,16 @@ begin
     Mode := SW_HIDE
   else
     Mode := SW_SHOWNORMAL;
-  if not Exec(ExpandConstant('{app}\Vigie.App.exe'), Params, '', Mode, ewWaitUntilTerminated, ResultCode) then
-    Result := False
-  else if ResultCode <> 0 then
+  if not Exec(AppExe, Params, '', Mode, ewWaitUntilTerminated, ResultCode) then
+  begin
+    if not UninstallSilent then
+      MsgBox('Vigie n''a pas pu lancer le retrait. Votre maintenance peut vous aider.', mbError, MB_OK);
     Result := False;
+  end
+  else if ResultCode <> 0 then
+  begin
+    if not UninstallSilent then
+      MsgBox('Le retrait de Vigie ne s''est pas terminé (code ' + IntToStr(ResultCode) + '). Votre maintenance peut vous aider.', mbError, MB_OK);
+    Result := False;
+  end;
 end;

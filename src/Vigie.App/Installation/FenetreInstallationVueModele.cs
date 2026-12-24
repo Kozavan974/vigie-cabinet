@@ -623,6 +623,11 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
 
                 if (!ok)
                 {
+                    if (!string.IsNullOrEmpty(CodeAffiche))
+                    {
+                        _etape = 3;
+                    }
+
                     return;
                 }
 
@@ -719,16 +724,34 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             ? _executerInstallation(demande)
             : _fabrique!.Installation.Executer(demande);
         AfficherVerification(resultat);
-        if (resultat.Ok && resultat.CodeCabinet is not null && Role == "serveur")
+        if (resultat.CodeCabinet is not null && Role == "serveur")
         {
             CodeAffiche = resultat.CodeCabinet;
-            Message = string.Format(Textes.Lire("install.code_cabinet"), resultat.CodeCabinet);
+            if (resultat.Ok)
+            {
+                Message = string.Format(Textes.Lire("install.code_cabinet"), resultat.CodeCabinet);
+            }
+            else
+            {
+                var cles = ClesEnEchec(resultat);
+                Message = string.Format(Textes.Lire("install.code_non_verifie"), resultat.CodeCabinet, cles);
+                ResumeVerification = Message;
+            }
         }
 
         CodeSortie = resultat.Ok ? 0 : 1;
         if (!resultat.Ok)
         {
-            AfficherEchec(TexteEchec(resultat), DetailsDepuisResultat(resultat));
+            AfficherEchec(
+                string.IsNullOrEmpty(CodeAffiche) ? TexteEchec(resultat) : Message,
+                DetailsDepuisResultat(resultat));
+            if (!string.IsNullOrEmpty(CodeAffiche))
+            {
+                Message = string.Format(
+                    Textes.Lire("install.code_non_verifie"),
+                    CodeAffiche,
+                    ClesEnEchec(resultat));
+            }
         }
         else
         {
@@ -852,14 +875,37 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
     {
         "nonEleve" => Textes.Lire("install.non_eleve"),
         "portsOccupes" => Textes.Lire("verif.ports_occupes"),
+        "codeCabinetIllisible" => Textes.Lire("install.code_illisible"),
         _ => Textes.Lire("install.echec"),
     };
+
+    private static string ClesEnEchec(ResultatInstallation resultat)
+    {
+        if (resultat.Verification is null)
+        {
+            return resultat.Motif ?? "verification";
+        }
+
+        var cles = resultat.Verification.Points
+            .Where(p => p.Niveau == Niveau.Probleme)
+            .Select(p => p.Cle)
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        return cles.Length == 0 ? "verification" : string.Join(", ", cles);
+    }
 
     private static string DetailsDepuisResultat(ResultatInstallation resultat)
     {
         var motif = string.IsNullOrWhiteSpace(resultat.Motif) ? "inconnu" : resultat.Motif;
         var etapes = resultat.Etapes.Count == 0 ? "" : string.Join(", ", resultat.Etapes);
-        return string.IsNullOrWhiteSpace(etapes) ? motif : motif + " — " + etapes;
+        var details = string.IsNullOrWhiteSpace(etapes) ? motif : motif + " — " + etapes;
+        if (resultat.Verification is not null && !resultat.Ok)
+        {
+            details += " — " + ClesEnEchec(resultat);
+        }
+
+        return details;
     }
 
     private static string TexteRole(string role) => role switch

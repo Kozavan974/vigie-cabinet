@@ -234,6 +234,8 @@ d'erreur : ils vont dans les journaux de Vigie et dans « Détails techniques »
 | `install.serveur_travail.manquant` | Indiquez si l'on travaille aussi sur ce serveur, puis continuez. |
 | `install.echec` | L'installation n'a pas pu se terminer. Vos dossiers patients et AlmaPro ne sont pas touchés. Vous pouvez réessayer, ou demander à votre maintenance. |
 | `install.code_cabinet` | Voici le code cabinet : {code}. Notez-le ou imprimez-le : il servira à relier chaque poste du cabinet. Il est valable pour relier des postes pendant 1 heure. Plus tard, cliquez sur « Ajouter un poste » ici. |
+| `install.code_non_verifie` | L'installation n'est pas encore complètement vérifiée. Notez quand même le code cabinet : {code}. Points à corriger : {clés}. Votre maintenance peut terminer l'installation. |
+| `install.code_illisible` | Vigie a trouvé une installation commencée, mais le code cabinet n'est plus lisible. Aucun nouveau code n'a été créé. Votre maintenance peut vous aider. |
 
 ### Poste du cabinet
 
@@ -278,6 +280,8 @@ dossiers protégés, règles de pare-feu, canal nommé) est dans « Détails tec
 | `desinstall.serveur` | Ce poste est le serveur du cabinet. Si vous retirez Vigie ici, les autres postes ne seront plus reliés. Il faudra retirer Vigie partout, ou l'installer sur un nouveau serveur et relier à nouveau les postes. |
 | `desinstall.rapports` | Vos rapports restent dans Documents, Vigie, Rapports. |
 | `desinstall.fichiers_origine` | Ces fichiers ont été mis de côté par Vigie. Ils restent ici, accessibles aux seuls administrateurs, pour que votre maintenance puisse les remettre si besoin. |
+| `desinstall.incomplet` | Vigie n'a pas pu tout retirer de ce poste. Votre maintenance peut vous aider. |
+| `desinstall.programmes_ouverts` | Vigie n'a pas pu se retirer : un programme Vigie est encore ouvert. Fermez la fenêtre et l'icône, puis réessayez. Votre maintenance peut le faire pour vous. |
 
 ## 6. Textes des contrôles du lot A
 
@@ -436,6 +440,8 @@ Méthode : `knowledge/controles-lot-b.md`.
 | `extinction.bouton.annuler` | Pas ce soir |
 | `icone.menu.ouvrir` | Ouvrir Vigie |
 | `icone.menu.verifier` | Vérifier ce poste |
+| `icone.menu.fermer` | Fermer l'icône Vigie |
+| `app.fermer` | Fermer la fenêtre |
 | `icone.service_absent` | Vigie ne surveille plus ce poste |
 | `extinction.menu.eteindre` | Éteindre ce poste proprement |
 | `extinction.menu.pas_ce_soir` | Ne pas éteindre ce soir |

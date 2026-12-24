@@ -18,9 +18,11 @@ internal sealed class PortsFixes : IDetecteurPortsVigie
 
     public bool UdpOk { get; set; } = true;
 
-    public bool TcpLibre(int port) => TcpOk;
+    public ServiceMemoire? Service { get; set; }
 
-    public bool UdpLibre(int port) => UdpOk;
+    public bool TcpLibre(int port) => Service is { EnMarche: true } ? false : TcpOk;
+
+    public bool UdpLibre(int port) => Service is { EnMarche: true } ? false : UdpOk;
 }
 
 internal sealed class AclMemoire : IGestionnaireAcl
@@ -37,10 +39,22 @@ internal sealed class AclMemoire : IGestionnaireAcl
 
     public void AppliquerDonnees(string dossier) => Directory.CreateDirectory(dossier);
 
+    public int RouverturesSecrets { get; private set; }
+
     public void AppliquerSecrets(string dossier)
     {
         Directory.CreateDirectory(dossier);
         SecretsAppliques = true;
+        SecretsVerrouilles = true;
+    }
+
+    public bool SecretsVerrouilles { get; private set; }
+
+    public void RouvrirSecrets(string dossier)
+    {
+        Directory.CreateDirectory(dossier);
+        RouverturesSecrets++;
+        SecretsVerrouilles = false;
     }
 
     public void AppliquerMisDeCote(string dossier) => Directory.CreateDirectory(dossier);

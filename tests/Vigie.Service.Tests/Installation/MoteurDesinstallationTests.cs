@@ -45,7 +45,8 @@ public sealed class MoteurDesinstallationTests
             pareFeu,
             cles,
             mis,
-            notifier);
+            notifier,
+            new AclMemoire());
         var resultat = moteur.Executer(new DemandeDesinstallation
         {
             DossierProgramme = programme,
@@ -53,6 +54,7 @@ public sealed class MoteurDesinstallationTests
             DossierRapports = rapports,
             DossierMisDeCote = mis.DossierDestination,
             ChoixFichiers = ChoixFichiersMisDeCote.Garder,
+            DelaiFermeture = TimeSpan.FromMilliseconds(300),
         });
 
         Assert.True(resultat.Ok);
@@ -97,12 +99,14 @@ public sealed class MoteurDesinstallationTests
             new GestionnairePareFeuMemoire(),
             cles,
             new MisDeCoteMemoire(Path.Combine(racine, "mis")),
-            new NotifierMemoire());
+            new NotifierMemoire(),
+            new AclMemoire());
         var resultat = moteur.Executer(new DemandeDesinstallation
         {
             DossierProgramme = programme,
             RacineDonnees = donnees,
             SupprimerDossierProgrammes = false,
+            DelaiFermeture = TimeSpan.FromMilliseconds(300),
         });
 
         Assert.True(resultat.Ok);
@@ -131,7 +135,8 @@ public sealed class MoteurDesinstallationTests
             new GestionnairePareFeuMemoire(),
             cles,
             new MisDeCoteMemoire(Path.GetTempPath()),
-            new NotifierMemoire());
+            new NotifierMemoire(),
+            new AclMemoire());
         var resultat = moteur.Executer(new DemandeDesinstallation
         {
             DossierProgramme = Path.GetTempPath(),
@@ -141,5 +146,50 @@ public sealed class MoteurDesinstallationTests
         });
         Assert.False(resultat.Ok);
         Assert.Equal("protectionIndisponible", resultat.Motif);
+    }
+
+    [Fact]
+    public void Echec_explicite_si_desinstallation_incomplete()
+    {
+        using var cles = new MagasinClesEssai();
+        var racine = Path.Combine(Path.GetTempPath(), "Vigie-des3-" + Guid.NewGuid().ToString("N"));
+        var programme = Path.Combine(racine, "prog");
+        var donnees = Path.Combine(racine, "donnees");
+        Directory.CreateDirectory(programme);
+        Directory.CreateDirectory(donnees);
+        var verrou = Path.Combine(donnees, "occupe.bin");
+        File.WriteAllText(verrou, "x");
+        using var flux = new FileStream(verrou, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var moteur = new MoteurDesinstallation(
+            new ElevationFixe(true),
+            new ServiceMemoire(),
+            new IconeMemoire(),
+            new RaccourciMemoire(),
+            new GestionnairePareFeuMemoire(),
+            cles,
+            new MisDeCoteMemoire(Path.Combine(racine, "mis")),
+            new NotifierMemoire(),
+            new AclMemoire());
+        var resultat = moteur.Executer(new DemandeDesinstallation
+        {
+            DossierProgramme = programme,
+            RacineDonnees = donnees,
+            SupprimerDossierProgrammes = false,
+            DelaiFermeture = TimeSpan.FromMilliseconds(300),
+        });
+
+        Assert.False(resultat.Ok);
+        Assert.Equal("incomplet", resultat.Motif);
+        Assert.True(Directory.Exists(donnees));
+
+        flux.Dispose();
+        try
+        {
+            Directory.Delete(racine, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
     }
 }

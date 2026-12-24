@@ -77,7 +77,7 @@ public sealed class GestionnaireServiceWindows : IGestionnaireServiceWindows
         {
             PInvoke.ControlService(service, PInvoke.SERVICE_CONTROL_STOP, out _);
             AttendreArret(service);
-        });
+        }, ignorerAbsent: true);
     }
 
     public void Supprimer()

@@ -1,3 +1,4 @@
+using System.Text;
 using Vigie.Core;
 using Vigie.Core.Protocole;
 using Vigie.Core.Securite;
@@ -53,19 +54,37 @@ public sealed class MoteurInstallation
     {
         ArgumentNullException.ThrowIfNull(demande);
         _etapes.Clear();
+        string? secrets = null;
+        var relockerSecrets = false;
 
         try
         {
-            return ExecuterInterne(demande);
+            return ExecuterInterne(demande, ref secrets, ref relockerSecrets);
         }
         catch (Exception)
         {
             _etapes.Add("interrompu");
             return Echec("interrompu");
         }
+        finally
+        {
+            if (relockerSecrets && secrets is not null && Directory.Exists(secrets))
+            {
+                try
+                {
+                    _acl.AppliquerSecrets(secrets);
+                }
+                catch (Exception)
+                {
+                }
+            }
+        }
     }
 
-    private ResultatInstallation ExecuterInterne(DemandeInstallation demande)
+    private ResultatInstallation ExecuterInterne(
+        DemandeInstallation demande,
+        ref string? secrets,
+        ref bool relockerSecrets)
     {
         if (!_elevation.EstEleve())
         {
@@ -88,10 +107,29 @@ public sealed class MoteurInstallation
         var serveur = demande.Role == "serveur";
         if (serveur)
         {
-            if (!_ports.TcpLibre(LimitesProtocole.PortTcp) || !_ports.UdpLibre(LimitesProtocole.PortUdp))
+            var portsLibres = _ports.TcpLibre(LimitesProtocole.PortTcp) && _ports.UdpLibre(LimitesProtocole.PortUdp);
+            if (!portsLibres)
             {
-                _etapes.Add("portsOccupes");
-                return Echec("portsOccupes");
+                var etatService = _service.LireEtat();
+                if (etatService.Existe && etatService.EnMarche)
+                {
+                    _etapes.Add("portsVigie");
+                    try
+                    {
+                        _service.Arreter();
+                    }
+                    catch (Exception)
+                    {
+                    }
+
+                    portsLibres = _ports.TcpLibre(LimitesProtocole.PortTcp) && _ports.UdpLibre(LimitesProtocole.PortUdp);
+                }
+
+                if (!portsLibres)
+                {
+                    _etapes.Add("portsOccupes");
+                    return Echec("portsOccupes");
+                }
             }
 
             _etapes.Add("portsLibres");
@@ -101,12 +139,13 @@ public sealed class MoteurInstallation
         Directory.CreateDirectory(demande.RacineDonnees);
         _acl.AppliquerProgramme(demande.DossierProgramme);
         _acl.AppliquerDonnees(demande.RacineDonnees);
-        var secrets = Path.Combine(demande.RacineDonnees, "secrets");
+        secrets = Path.Combine(demande.RacineDonnees, "secrets");
         Directory.CreateDirectory(secrets);
         // L'installateur tourne en administrateur, pas en SYSTEM. Le dossier secrets
         // doit rester accessible jusqu'a l'ecriture des secrets, y compris lors d'une
         // nouvelle tentative apres un essai interrompu.
-        _acl.AppliquerDonnees(secrets);
+        _acl.RouvrirSecrets(secrets);
+        relockerSecrets = true;
         _etapes.Add("acl");
 
         var magasin = MagasinVigie.Ouvrir(demande.RacineDonnees, horloge: _horloge);
@@ -137,18 +176,39 @@ public sealed class MoteurInstallation
                 magasin.DossierAutorite,
                 _magasinCles,
                 _horloge);
-            var creation = autorite.Creer(demande.NomCabinet, magasin);
-            if (!creation.Ok)
+            if (autorite.Existe)
             {
-                return Echec("autorite");
-            }
+                var octets = magasin.Secrets.Lire(
+                    LimitesProtocole.ReferenceCodeCabinet,
+                    LimitesProtocole.UsageCodeCabinet);
+                if (octets is null || octets.Length == 0)
+                {
+                    _etapes.Add("codeCabinetIllisible");
+                    return Echec("codeCabinetIllisible");
+                }
 
-            codeCabinet = creation.CodeCabinet;
-            var courant = magasin.Etat;
-            courant.Cabinet.IdentifiantCabinet = IdentifiantCabinet.Calculer(
-                demande.NomCabinet,
-                creation.EmpreinteAutorite);
-            magasin.EcrireEtat(courant);
+                codeCabinet = Encoding.UTF8.GetString(octets);
+                var courantExistant = magasin.Etat;
+                courantExistant.Cabinet.IdentifiantCabinet = IdentifiantCabinet.Calculer(
+                    demande.NomCabinet,
+                    autorite.EmpreinteAutorite());
+                magasin.EcrireEtat(courantExistant);
+            }
+            else
+            {
+                var creation = autorite.Creer(demande.NomCabinet, magasin);
+                if (!creation.Ok)
+                {
+                    return Echec("autorite");
+                }
+
+                codeCabinet = creation.CodeCabinet;
+                var courant = magasin.Etat;
+                courant.Cabinet.IdentifiantCabinet = IdentifiantCabinet.Calculer(
+                    demande.NomCabinet,
+                    creation.EmpreinteAutorite);
+                magasin.EcrireEtat(courant);
+            }
 
             var fenetre = new FenetreAppairageService(magasin, _pareFeu, _horloge);
             fenetre.OuvrirInstallation();
@@ -162,6 +222,7 @@ public sealed class MoteurInstallation
         }
 
         _acl.AppliquerSecrets(secrets);
+        relockerSecrets = false;
         _etapes.Add("secrets");
 
         _service.CreerEtConfigurer(demande.CheminService);

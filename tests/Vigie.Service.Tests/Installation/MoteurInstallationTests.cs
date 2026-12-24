@@ -85,6 +85,74 @@ public sealed class MoteurInstallationTests
         Assert.Empty(Directory.GetFiles(env.Racine, "*.pfx", SearchOption.AllDirectories));
         Assert.DoesNotContain("autoritePareFeu", resultat.Etapes);
     }
+
+    [Fact]
+    public void Ports_occupes_par_un_tiers_restent_un_echec()
+    {
+        using var env = new EnvInstall();
+        env.Ports.TcpOk = false;
+        env.Service.Existe = false;
+        env.Service.EnMarche = false;
+        var resultat = env.Moteur.Executer(env.Demande("serveur"));
+        Assert.False(resultat.Ok);
+        Assert.Equal("portsOccupes", resultat.Motif);
+        Assert.DoesNotContain("portsVigie", resultat.Etapes);
+    }
+
+    [Fact]
+    public void Reessai_si_vigie_tient_deja_les_ports()
+    {
+        using var env = new EnvInstall();
+        env.Ecoute.Tcp = true;
+        env.Ecoute.Udp = true;
+        env.Ports.Service = env.Service;
+        var premier = env.Moteur.Executer(env.Demande("serveur"));
+        Assert.True(premier.Ok, premier.Motif);
+        Assert.False(string.IsNullOrWhiteSpace(premier.CodeCabinet));
+
+        env.Canal.Ok = false;
+        var second = env.Moteur.Executer(env.Demande("serveur"));
+        Assert.Contains("portsVigie", second.Etapes);
+        Assert.Equal(premier.CodeCabinet, second.CodeCabinet);
+        Assert.True(env.Acl.SecretsVerrouilles);
+        Assert.True(env.Acl.RouverturesSecrets >= 2);
+    }
+
+    [Fact]
+    public void Autorite_partielle_au_reessai_est_une_erreur()
+    {
+        using var env = new EnvInstall();
+        env.Ecoute.Tcp = true;
+        env.Ecoute.Udp = true;
+        var premier = env.Moteur.Executer(env.Demande("serveur"));
+        Assert.True(premier.Ok, premier.Motif);
+
+        var secret = Path.Combine(env.Racine, "secrets", "codeCabinet.bin");
+        Assert.True(File.Exists(secret));
+        File.Delete(secret);
+
+        env.Ports.Service = env.Service;
+        var second = env.Moteur.Executer(env.Demande("serveur"));
+        Assert.False(second.Ok);
+        Assert.Equal("codeCabinetIllisible", second.Motif);
+        Assert.Null(second.CodeCabinet);
+        Assert.True(env.Acl.SecretsVerrouilles);
+    }
+
+    [Fact]
+    public void Secrets_reverrouilles_apres_reessai_en_echec()
+    {
+        using var env = new EnvInstall();
+        env.Ecoute.Tcp = true;
+        env.Ecoute.Udp = true;
+        env.Canal.Ok = false;
+        var resultat = env.Moteur.Executer(env.Demande("serveur"));
+        Assert.False(resultat.Ok);
+        Assert.Equal("verification", resultat.Motif);
+        Assert.False(string.IsNullOrWhiteSpace(resultat.CodeCabinet));
+        Assert.Contains(resultat.Verification!.Points, p => p.Cle == "verif.icone");
+        Assert.True(env.Acl.SecretsVerrouilles);
+    }
 }
 
 internal sealed class EnvInstall : IDisposable

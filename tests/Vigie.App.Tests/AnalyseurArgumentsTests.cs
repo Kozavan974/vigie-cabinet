@@ -37,4 +37,13 @@ public sealed class AnalyseurArgumentsTests
         var a = AnalyseurArguments.Lire(["--preparer-fichiers"]);
         Assert.Equal(ModeLancement.PreparerFichiers, a.Mode);
     }
+
+    [Fact]
+    public void Commandes_installation_sans_mutex_fenetre()
+    {
+        Assert.True(AnalyseurArguments.UtiliseMutexFenetre(ModeLancement.Normal));
+        Assert.False(AnalyseurArguments.UtiliseMutexFenetre(ModeLancement.Installer));
+        Assert.False(AnalyseurArguments.UtiliseMutexFenetre(ModeLancement.Desinstaller));
+        Assert.False(AnalyseurArguments.UtiliseMutexFenetre(ModeLancement.PreparerFichiers));
+    }
 }

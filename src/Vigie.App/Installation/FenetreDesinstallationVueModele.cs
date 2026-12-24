@@ -39,6 +39,7 @@ public sealed class FenetreDesinstallationVueModele : INotifyPropertyChanged
         var serveur = false;
         try
         {
+            fabrique.Acl.RouvrirSecrets(Path.Combine(MagasinVigie.RacineParDefaut, "secrets"));
             if (File.Exists(Path.Combine(MagasinVigie.RacineParDefaut, "etat.json")))
             {
                 serveur = MagasinVigie.Ouvrir(MagasinVigie.RacineParDefaut).Etat.Role == "serveur";
@@ -135,39 +136,56 @@ public sealed class FenetreDesinstallationVueModele : INotifyPropertyChanged
             return true;
         }
 
-        var programme = LimitesInstallation.DossierProgrammeParDefaut;
-        var resultat = _fabrique.Desinstallation.Executer(new DemandeDesinstallation
+        try
         {
-            DossierProgramme = programme,
-            RacineDonnees = MagasinVigie.RacineParDefaut,
-            ChoixFichiers = Choix,
-            CodeProtection = _arguments.CodeProtection,
-            ProtectionActive = ProtectionEstActive(),
-            SupprimerDossierProgrammes = false,
-        });
-        if (!resultat.Ok && resultat.Motif == "nonEleve")
-        {
-            CompteRendu = Textes.Lire("desinstall.non_eleve");
-            CodeSortie = 2;
-            return false;
-        }
+            var programme = LimitesInstallation.DossierProgrammeParDefaut;
+            var resultat = _fabrique.Desinstallation.Executer(new DemandeDesinstallation
+            {
+                DossierProgramme = programme,
+                RacineDonnees = MagasinVigie.RacineParDefaut,
+                ChoixFichiers = Choix,
+                CodeProtection = _arguments.CodeProtection,
+                ProtectionActive = ProtectionEstActive(),
+                SupprimerDossierProgrammes = false,
+            });
+            if (!resultat.Ok && resultat.Motif == "nonEleve")
+            {
+                CompteRendu = Textes.Lire("desinstall.non_eleve");
+                CodeSortie = 2;
+                return false;
+            }
 
-        if (!resultat.Ok && resultat.Motif == "protectionIndisponible")
+            if (!resultat.Ok && resultat.Motif == "protectionIndisponible")
+            {
+                CompteRendu = Textes.Lire("desinstall.protection");
+                CodeSortie = 1;
+                return false;
+            }
+
+            if (!resultat.Ok && resultat.Motif == "programmesOuverts")
+            {
+                CompteRendu = Textes.Lire("desinstall.programmes_ouverts");
+                CodeSortie = 1;
+                return false;
+            }
+
+            CompteRendu = resultat.Ok ? Textes.Lire("desinstall.termine") : Textes.Lire("desinstall.incomplet");
+            CodeSortie = resultat.Ok ? 0 : 1;
+            return resultat.Ok;
+        }
+        catch (Exception)
         {
-            CompteRendu = Textes.Lire("desinstall.protection");
+            CompteRendu = Textes.Lire("desinstall.incomplet");
             CodeSortie = 1;
             return false;
         }
-
-        CompteRendu = resultat.Ok ? Textes.Lire("desinstall.termine") : Textes.Lire("desinstall.interrompu");
-        CodeSortie = resultat.Ok ? 0 : 1;
-        return resultat.Ok;
     }
 
-    private static bool ProtectionEstActive()
+    private bool ProtectionEstActive()
     {
         try
         {
+            _fabrique?.Acl.RouvrirSecrets(Path.Combine(MagasinVigie.RacineParDefaut, "secrets"));
             var chemin = Path.Combine(MagasinVigie.RacineParDefaut, "etat.json");
             if (!File.Exists(chemin))
             {

@@ -18,6 +18,7 @@ internal sealed class IconeBarre : IDisposable
     private const uint MessageEtat = 0x8000 + 2;
     private const uint IdOuvrir = 1;
     private const uint IdVerifier = 2;
+    private const uint IdFermer = 3;
     private const int NinSelect = 0x0400;
     private const int NinKeySelect = 0x0401;
     private const uint NotifyIconVersion4 = 4;
@@ -313,6 +314,7 @@ internal sealed class IconeBarre : IDisposable
         {
             PInvoke.AppendMenu(menuSafe, MENU_ITEM_FLAGS.MF_STRING, IdOuvrir, Textes.Lire("icone.menu.ouvrir"));
             PInvoke.AppendMenu(menuSafe, MENU_ITEM_FLAGS.MF_STRING, IdVerifier, Textes.Lire("icone.menu.verifier"));
+            PInvoke.AppendMenu(menuSafe, MENU_ITEM_FLAGS.MF_STRING, IdFermer, Textes.Lire("icone.menu.fermer"));
             PInvoke.SetForegroundWindow(_fenetre);
             PInvoke.GetCursorPos(out var point);
             var choix = PInvoke.TrackPopupMenu(
@@ -331,6 +333,10 @@ internal sealed class IconeBarre : IDisposable
             else if (choix == IdVerifier)
             {
                 _liaison.DemanderVerification();
+            }
+            else if (choix == IdFermer)
+            {
+                PInvoke.DestroyWindow(_fenetre);
             }
         }
         finally

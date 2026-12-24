@@ -11,14 +11,18 @@ public static class FermetureProgrammesVigie
 {
     public const string ClasseFenetreTray = "Vigie.Tray.Fenetre";
 
-    public static void DemanderFermeture()
+    public static readonly TimeSpan DelaiParDefaut = TimeSpan.FromSeconds(8);
+
+    public static bool DemanderFermeture(TimeSpan? delai = null, int? pidCourant = null)
     {
+        var pid = pidCourant ?? Environment.ProcessId;
+        var delaiEffectif = delai ?? DelaiParDefaut;
         DemanderFermetureTray();
         foreach (var processus in Process.GetProcessesByName("Vigie.App"))
         {
             try
             {
-                if (processus.Id != Environment.ProcessId)
+                if (DoitFermer(processus.Id, pid))
                 {
                     processus.CloseMainWindow();
                 }
@@ -32,9 +36,13 @@ public static class FermetureProgrammesVigie
             }
         }
 
-        AttendreSortie("Vigie.Tray", TimeSpan.FromSeconds(4));
-        AttendreSortieSaufSoi("Vigie.App", TimeSpan.FromSeconds(4));
+        return AttendreSortie(delaiEffectif, pid);
     }
+
+    internal static bool DoitFermer(int pid, int pidCourant) => pid != pidCourant;
+
+    internal static IReadOnlyList<int> PidsAFermer(IEnumerable<int> pids, int pidCourant) =>
+        pids.Where(p => DoitFermer(p, pidCourant)).ToArray();
 
     private static void DemanderFermetureTray()
     {
@@ -42,42 +50,48 @@ public static class FermetureProgrammesVigie
         {
             fixed (char* classe = ClasseFenetreTray)
             {
-                var fenetre = PInvoke.FindWindow(classe, null);
-                if (!fenetre.IsNull)
+                for (var i = 0; i < 32; i++)
                 {
+                    var fenetre = PInvoke.FindWindow(classe, null);
+                    if (fenetre.IsNull)
+                    {
+                        return;
+                    }
+
                     PInvoke.PostMessage(fenetre, PInvoke.WM_CLOSE, 0, 0);
+                    Thread.Sleep(50);
                 }
             }
         }
     }
 
-    private static void AttendreSortie(string nom, TimeSpan delai)
+    private static bool AttendreSortie(TimeSpan delai, int pidCourant)
     {
-        foreach (var processus in Process.GetProcessesByName(nom))
+        var fin = DateTime.UtcNow + delai;
+        while (DateTime.UtcNow < fin)
         {
-            try
+            if (!Reste("Vigie.Tray", pidCourant, ignorerSoi: false)
+                && !Reste("Vigie.App", pidCourant, ignorerSoi: true))
             {
-                processus.WaitForExit((int)delai.TotalMilliseconds);
+                return true;
             }
-            catch (Exception)
-            {
-            }
-            finally
-            {
-                processus.Dispose();
-            }
+
+            Thread.Sleep(200);
         }
+
+        return !Reste("Vigie.Tray", pidCourant, ignorerSoi: false)
+            && !Reste("Vigie.App", pidCourant, ignorerSoi: true);
     }
 
-    private static void AttendreSortieSaufSoi(string nom, TimeSpan delai)
+    private static bool Reste(string nom, int pidCourant, bool ignorerSoi)
     {
         foreach (var processus in Process.GetProcessesByName(nom))
         {
             try
             {
-                if (processus.Id != Environment.ProcessId)
+                if (!ignorerSoi || DoitFermer(processus.Id, pidCourant))
                 {
-                    processus.WaitForExit((int)delai.TotalMilliseconds);
+                    return true;
                 }
             }
             catch (Exception)
@@ -88,5 +102,7 @@ public static class FermetureProgrammesVigie
                 processus.Dispose();
             }
         }
+
+        return false;
     }
 }

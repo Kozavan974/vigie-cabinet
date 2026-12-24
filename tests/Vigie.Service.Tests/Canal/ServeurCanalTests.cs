@@ -230,6 +230,16 @@ public sealed class ServeurCanalTests
     }
 
     [Fact]
+    public void Appelant_non_reconnu_peut_se_connecter_sans_reponse()
+    {
+        using var canal = new CanalEssai(new IdentiteEssai { ProgrammeReconnu = false });
+        using var client = canal.Connecter();
+        Assert.True(client.EstConnecte);
+        var reponse = client.Echanger(CanalEssai.DemandeEtat());
+        Assert.Null(reponse);
+    }
+
+    [Fact]
     public void Programme_hors_dossier_est_refuse()
     {
         var ailleurs = Path.Combine(Path.GetTempPath(), "VigieAilleurs" + Guid.NewGuid().ToString("N"));

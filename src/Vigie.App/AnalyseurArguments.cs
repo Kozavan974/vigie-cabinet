@@ -27,6 +27,12 @@ public sealed class ArgumentsLancement
 /// </summary>
 public static class AnalyseurArguments
 {
+    /// <summary>
+    /// Les commandes d’installation, de désinstallation et de préparation
+    /// n’utilisent pas le mutex de la fenêtre principale.
+    /// </summary>
+    public static bool UtiliseMutexFenetre(ModeLancement mode) => mode == ModeLancement.Normal;
+
     public static ArgumentsLancement Lire(IReadOnlyList<string> args)
     {
         var mode = ModeLancement.Normal;

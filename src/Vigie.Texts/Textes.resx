@@ -88,6 +88,12 @@
   <data name="icone.menu.verifier" xml:space="preserve">
     <value>Vérifier ce poste</value>
   </data>
+  <data name="icone.menu.fermer" xml:space="preserve">
+    <value>Fermer l'icône Vigie</value>
+  </data>
+  <data name="app.fermer" xml:space="preserve">
+    <value>Fermer la fenêtre</value>
+  </data>
   <data name="icone.service_absent" xml:space="preserve">
     <value>Vigie ne surveille plus ce poste</value>
   </data>
@@ -346,6 +352,12 @@
   <data name="install.code_cabinet" xml:space="preserve">
     <value>Voici le code cabinet : {0}. Notez-le ou imprimez-le : il servira à relier chaque poste du cabinet. Il est valable pour relier des postes pendant 1 heure. Plus tard, cliquez sur « Ajouter un poste » ici.</value>
   </data>
+  <data name="install.code_non_verifie" xml:space="preserve">
+    <value>L'installation n'est pas encore complètement vérifiée. Notez quand même le code cabinet : {0}. Points à corriger : {1}. Votre maintenance peut terminer l'installation.</value>
+  </data>
+  <data name="install.code_illisible" xml:space="preserve">
+    <value>Vigie a trouvé une installation commencée, mais le code cabinet n'est plus lisible. Aucun nouveau code n'a été créé. Votre maintenance peut vous aider.</value>
+  </data>
   <data name="install.code.rappel" xml:space="preserve">
     <value>Ne communiquez ce code qu'aux personnes du cabinet qui installent Vigie.</value>
   </data>
@@ -477,6 +489,12 @@
   </data>
   <data name="desinstall.interrompu" xml:space="preserve">
     <value>Vigie n'a pas pu être retiré complètement. Votre maintenance peut vous aider.</value>
+  </data>
+  <data name="desinstall.incomplet" xml:space="preserve">
+    <value>Vigie n'a pas pu tout retirer de ce poste. Votre maintenance peut vous aider.</value>
+  </data>
+  <data name="desinstall.programmes_ouverts" xml:space="preserve">
+    <value>Vigie n'a pas pu se retirer : un programme Vigie est encore ouvert. Fermez la fenêtre et l'icône, puis réessayez. Votre maintenance peut le faire pour vous.</value>
   </data>
   <data name="desinstall.annuler" xml:space="preserve">
     <value>Ne rien retirer</value>

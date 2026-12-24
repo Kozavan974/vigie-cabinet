@@ -17,6 +17,7 @@ public sealed class MoteurDesinstallation
     private readonly IMagasinClesEcdsa _magasinCles;
     private readonly IGestionnaireFichiersMisDeCote _misDeCote;
     private readonly INotifierDesinstallation _notifier;
+    private readonly IGestionnaireAcl _acl;
 
     public MoteurDesinstallation(
         IElevationProcessus elevation,
@@ -26,7 +27,8 @@ public sealed class MoteurDesinstallation
         IGestionnairePareFeu pareFeu,
         IMagasinClesEcdsa magasinCles,
         IGestionnaireFichiersMisDeCote misDeCote,
-        INotifierDesinstallation notifier)
+        INotifierDesinstallation notifier,
+        IGestionnaireAcl acl)
     {
         _elevation = elevation;
         _service = service;
@@ -36,6 +38,7 @@ public sealed class MoteurDesinstallation
         _magasinCles = magasinCles;
         _misDeCote = misDeCote;
         _notifier = notifier;
+        _acl = acl;
     }
 
     public ResultatDesinstallation Executer(DemandeDesinstallation demande)
@@ -49,6 +52,15 @@ public sealed class MoteurDesinstallation
         if (demande.ProtectionActive)
         {
             return new ResultatDesinstallation { Ok = false, Motif = "protectionIndisponible" };
+        }
+
+        var secrets = Path.Combine(demande.RacineDonnees, "secrets");
+        try
+        {
+            _acl.RouvrirSecrets(secrets);
+        }
+        catch (Exception)
+        {
         }
 
         try
@@ -66,32 +78,59 @@ public sealed class MoteurDesinstallation
         {
         }
 
-        _service.Arreter();
-        FermetureProgrammesVigie.DemanderFermeture();
-        _service.Supprimer();
-        _icone.Retirer();
-        _raccourci.Retirer();
-        _pareFeu.RetirerReglesVigie();
-
-        _misDeCote.Appliquer(demande.ChoixFichiers);
-
-        _magasinCles.SupprimerCle(AutoriteCabinet.NomConteneurAutorite);
-        _magasinCles.SupprimerCle(AutoriteCabinet.NomConteneurServeur);
-        _magasinCles.SupprimerCle(AutoriteCabinet.NomConteneurPoste);
-
-        SupprimerDossier(demande.RacineDonnees);
-        if (demande.SupprimerDossierProgrammes)
+        try
         {
-            SupprimerDossier(demande.DossierProgramme);
+            _service.Arreter();
+        }
+        catch (Exception)
+        {
+        }
+
+        if (!FermetureProgrammesVigie.DemanderFermeture(demande.DelaiFermeture))
+        {
+            return new ResultatDesinstallation { Ok = false, Motif = "programmesOuverts" };
+        }
+
+        try
+        {
+            _service.Supprimer();
+            _icone.Retirer();
+            _raccourci.Retirer();
+            _pareFeu.RetirerReglesVigie();
+
+            _misDeCote.Appliquer(demande.ChoixFichiers);
+
+            _magasinCles.SupprimerCle(AutoriteCabinet.NomConteneurAutorite);
+            _magasinCles.SupprimerCle(AutoriteCabinet.NomConteneurServeur);
+            _magasinCles.SupprimerCle(AutoriteCabinet.NomConteneurPoste);
+
+            if (!SupprimerDossier(demande.RacineDonnees))
+            {
+                return new ResultatDesinstallation { Ok = false, Motif = "incomplet" };
+            }
+
+            if (demande.SupprimerDossierProgrammes && !SupprimerDossier(demande.DossierProgramme))
+            {
+                return new ResultatDesinstallation { Ok = false, Motif = "incomplet" };
+            }
+        }
+        catch (Exception)
+        {
+            return new ResultatDesinstallation { Ok = false, Motif = "incomplet" };
         }
 
         // Documents\Vigie\Rapports : jamais touché.
         _ = demande.DossierRapports;
 
+        if (Directory.Exists(demande.RacineDonnees))
+        {
+            return new ResultatDesinstallation { Ok = false, Motif = "incomplet" };
+        }
+
         return new ResultatDesinstallation { Ok = true };
     }
 
-    private static void SupprimerDossier(string dossier)
+    private static bool SupprimerDossier(string dossier)
     {
         try
         {
@@ -99,12 +138,16 @@ public sealed class MoteurDesinstallation
             {
                 Directory.Delete(dossier, recursive: true);
             }
+
+            return !Directory.Exists(dossier);
         }
         catch (IOException)
         {
+            return false;
         }
         catch (UnauthorizedAccessException)
         {
+            return false;
         }
     }
 }

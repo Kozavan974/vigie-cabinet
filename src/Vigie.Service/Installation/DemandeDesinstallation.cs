@@ -22,4 +22,7 @@ public sealed class DemandeDesinstallation
     /// Vrai dans le test « aucune trace ».
     /// </summary>
     public bool SupprimerDossierProgrammes { get; init; } = true;
+
+    /// <summary>Délai d’attente de la fermeture propre de l’icône et de la fenêtre.</summary>
+    public TimeSpan DelaiFermeture { get; init; } = FermetureProgrammesVigie.DelaiParDefaut;
 }

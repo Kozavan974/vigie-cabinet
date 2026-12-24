@@ -25,6 +25,12 @@ public sealed class FenetreInstallationVueModeleTests
         Assert.True(Textes.Existe("install.heure.manquant"));
         Assert.True(Textes.Existe("install.serveur_travail.manquant"));
         Assert.True(Textes.Existe("install.echec"));
+        Assert.True(Textes.Existe("install.code_non_verifie"));
+        Assert.True(Textes.Existe("install.code_illisible"));
+        Assert.True(Textes.Existe("icone.menu.fermer"));
+        Assert.True(Textes.Existe("app.fermer"));
+        Assert.True(Textes.Existe("desinstall.incomplet"));
+        Assert.True(Textes.Existe("desinstall.programmes_ouverts"));
         Assert.True(Textes.Existe("install.compris.manquant"));
         Assert.Contains("Dr L. Cruanes", Textes.Lire("a_propos.editeur"), StringComparison.Ordinal);
         Assert.Contains("laurent.cruanes@gmail.com", Textes.Lire("a_propos.contact"), StringComparison.Ordinal);
@@ -203,6 +209,40 @@ public sealed class FenetreInstallationVueModeleTests
         Assert.Equal(Textes.Lire("install.echec"), modele.MessageBlocage);
         Assert.True(modele.AfficherDetailsErreur);
         Assert.Contains("interrompu", modele.DetailsErreur, StringComparison.Ordinal);
+        Assert.Equal(1, modele.CodeSortie);
+    }
+
+    [Fact]
+    public async Task Code_cabinet_affiche_si_verification_incomplete()
+    {
+        var modele = Creer(
+            ResultatDetectionRole.RoleTrouve("serveur", 1),
+            _ => new ResultatInstallation
+            {
+                Ok = false,
+                Motif = "verification",
+                CodeCabinet = "LI-1234",
+                Verification = new ResultatVerificationInstallation
+                {
+                    Ok = false,
+                    Points =
+                    [
+                        new PointVerification { Cle = "verif.icone", Niveau = Vigie.Core.Niveau.Probleme },
+                    ],
+                },
+            });
+
+        await AllerJusquAuxInfosServeurAsync(modele);
+        modele.NomCabinet = "Cabinet des Lilas";
+        modele.NomPoste = "SERVEUR-LABO";
+        modele.HeureConfirmee = true;
+        await modele.AvancerPourEssaiAsync();
+
+        Assert.Equal(3, modele.Etape);
+        Assert.True(modele.AfficherCodeServeur);
+        Assert.Equal("LI-1234", modele.CodeAffiche);
+        Assert.Contains("pas encore complètement vérifiée", modele.Message, StringComparison.Ordinal);
+        Assert.Contains("verif.icone", modele.DetailsErreur, StringComparison.Ordinal);
         Assert.Equal(1, modele.CodeSortie);
     }
 

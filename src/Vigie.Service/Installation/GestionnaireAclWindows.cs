@@ -30,6 +30,23 @@ public sealed class GestionnaireAclWindows : IGestionnaireAcl
             Ace(Systeme, FileSystemRights.FullControl),
         ]);
 
+    public void RouvrirSecrets(string dossier)
+    {
+        if (!Directory.Exists(dossier))
+        {
+            return;
+        }
+
+        PrivilegePrisePossession.Activer();
+        PrendrePossession(dossier);
+        AppliquerDonnees(dossier);
+        foreach (var fichier in Directory.EnumerateFiles(dossier))
+        {
+            PrendrePossessionFichier(fichier);
+            AppliquerDonneesFichier(fichier);
+        }
+    }
+
     public void AppliquerMisDeCote(string dossier) =>
         Appliquer(dossier, [
             Ace(Administrateurs, FileSystemRights.FullControl),
@@ -72,6 +89,70 @@ public sealed class GestionnaireAclWindows : IGestionnaireAcl
         }
 
         info.SetAccessControl(securite);
+    }
+
+    private static void AppliquerDonneesFichier(string fichier)
+    {
+        var info = new FileInfo(fichier);
+        var securite = new FileSecurity();
+        securite.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        securite.AddAccessRule(new FileSystemAccessRule(Systeme, FileSystemRights.FullControl, AccessControlType.Allow));
+        securite.AddAccessRule(new FileSystemAccessRule(Administrateurs, FileSystemRights.FullControl, AccessControlType.Allow));
+        info.SetAccessControl(securite);
+    }
+
+    private static void PrendrePossession(string dossier)
+    {
+        try
+        {
+            var info = new DirectoryInfo(dossier);
+            var securite = info.GetAccessControl(AccessControlSections.Owner);
+            var proprietaire = securite.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+            if (proprietaire is not null
+                && (proprietaire.Equals(Systeme) || proprietaire.Equals(Administrateurs)))
+            {
+                if (proprietaire.Equals(Administrateurs))
+                {
+                    return;
+                }
+            }
+
+            securite.SetOwner(Administrateurs);
+            info.SetAccessControl(securite);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException or System.Security.SecurityException)
+        {
+            PrivilegePrisePossession.Activer();
+            var info = new DirectoryInfo(dossier);
+            var securite = new DirectorySecurity();
+            securite.SetOwner(Administrateurs);
+            info.SetAccessControl(securite);
+        }
+    }
+
+    private static void PrendrePossessionFichier(string fichier)
+    {
+        try
+        {
+            var info = new FileInfo(fichier);
+            var securite = info.GetAccessControl(AccessControlSections.Owner);
+            var proprietaire = securite.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+            if (proprietaire is not null && proprietaire.Equals(Administrateurs))
+            {
+                return;
+            }
+
+            securite.SetOwner(Administrateurs);
+            info.SetAccessControl(securite);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException or System.Security.SecurityException)
+        {
+            PrivilegePrisePossession.Activer();
+            var info = new FileInfo(fichier);
+            var securite = new FileSecurity();
+            securite.SetOwner(Administrateurs);
+            info.SetAccessControl(securite);
+        }
     }
 
     private static bool Herite(string dossier)

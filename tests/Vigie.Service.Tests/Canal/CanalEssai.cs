@@ -113,46 +113,68 @@ internal sealed class CanalEssai : IDisposable
 
     public static EnveloppeCanal? LireReponse(NamedPipeClientStream tuyau, TimeSpan delai)
     {
-        var tampon = new byte[LimitesCanal.TailleMaxMessage + 1];
-        var tache = Task.Run(() =>
+        EnveloppeCanal? enveloppe = null;
+        Exception? erreur = null;
+        using var fini = new ManualResetEventSlim(false);
+        var fil = new Thread(() =>
         {
             try
             {
-                var total = 0;
-                do
-                {
-                    var lus = tuyau.Read(tampon, total, tampon.Length - total);
-                    if (lus == 0)
-                    {
-                        return null;
-                    }
-
-                    total += lus;
-                }
-                while (!tuyau.IsMessageComplete);
-
-                return LecteurEnveloppe.Lire(tampon.AsSpan(0, total), out var enveloppe) == IssueLectureCanal.Ok
-                    ? enveloppe
-                    : null;
+                enveloppe = LireMessage(tuyau);
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException)
             {
-                return null;
+                enveloppe = null;
             }
-            catch (ObjectDisposedException)
+            catch (Exception ex)
             {
-                return null;
+                erreur = ex;
             }
-        });
+            finally
+            {
+                fini.Set();
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "Vigie.EssaiLectureCanal",
+        };
+        fil.Start();
 
-        if (!tache.Wait(delai))
+        if (!fini.Wait(delai))
         {
             tuyau.Dispose();
-            tache.Wait(TimeSpan.FromSeconds(1));
+            fini.Wait(TimeSpan.FromSeconds(1));
             return null;
         }
 
-        return tache.Result;
+        if (erreur is not null)
+        {
+            throw erreur;
+        }
+
+        return enveloppe;
+    }
+
+    private static EnveloppeCanal? LireMessage(NamedPipeClientStream tuyau)
+    {
+        var tampon = new byte[LimitesCanal.TailleMaxMessage + 1];
+        var total = 0;
+        do
+        {
+            var lus = tuyau.Read(tampon, total, tampon.Length - total);
+            if (lus == 0)
+            {
+                return null;
+            }
+
+            total += lus;
+        }
+        while (!tuyau.IsMessageComplete);
+
+        return LecteurEnveloppe.Lire(tampon.AsSpan(0, total), out var enveloppe) == IssueLectureCanal.Ok
+            ? enveloppe
+            : null;
     }
 
     public void Dispose() => _serveur.Dispose();

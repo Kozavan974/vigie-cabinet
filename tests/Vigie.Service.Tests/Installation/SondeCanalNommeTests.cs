@@ -28,7 +28,7 @@ public sealed class SondeCanalNommeTests
     }
 
     [Fact]
-    public async Task Canal_apparait_pendant_le_delai()
+    public void Canal_apparait_pendant_le_delai()
     {
         var nom = "VigieRetard" + Guid.NewGuid().ToString("N");
         var sonde = new SondeCanalNomme(
@@ -44,19 +44,27 @@ public sealed class SondeCanalNommeTests
             () => null,
             _ => { },
             TimeProvider.System);
-        var demarrage = Task.Run(async () =>
+        using var demarre = new ManualResetEventSlim(false);
+        var fil = new Thread(() =>
         {
-            await Task.Delay(400);
+            Thread.Sleep(400);
             serveur.Demarrer();
-        });
+            demarre.Set();
+        })
+        {
+            IsBackground = true,
+            Name = "Vigie.EssaiDemarrageCanal",
+        };
+        fil.Start();
 
         try
         {
             Assert.True(sonde.Joignable());
+            Assert.True(demarre.Wait(TimeSpan.FromSeconds(2)));
         }
         finally
         {
-            await demarrage;
+            fil.Join(TimeSpan.FromSeconds(5));
         }
     }
 }

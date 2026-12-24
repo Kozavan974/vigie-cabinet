@@ -148,7 +148,14 @@ public sealed class ServeurCanal : IDisposable
                 OublierEcoute(tuyau);
 
                 var handle = tuyau;
-                ThreadPool.QueueUserWorkItem(_ => Servir(handle));
+                // Servir lit et écrit de façon synchrone : un fil dédié évite
+                // qu'une connexion déjà acceptée attende un pool occupé.
+                var fil = new Thread(() => Servir(handle))
+                {
+                    IsBackground = true,
+                    Name = "Vigie.Canal.Servir",
+                };
+                fil.Start();
             }
             catch (Exception)
             {

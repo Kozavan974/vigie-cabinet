@@ -120,7 +120,10 @@ public sealed class ServeurCanalTests
         var reponse = CanalEssai.LireReponse(tuyau, TimeSpan.FromSeconds(2));
 
         Assert.NotNull(reponse);
+        Assert.Equal(TypesCanal.EtatLireReponse, reponse.Type);
         Assert.Equal(demande.Id, reponse.ReponseA);
+        Assert.NotEqual(id, reponse.ReponseA);
+        Assert.True(reponse.Donnees.GetProperty("ok").GetBoolean());
     }
 
     [Fact]

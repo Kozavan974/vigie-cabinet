@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Vigie.Core.Protocole;
@@ -48,7 +49,8 @@ public sealed class AutoriteCabinet
 
     public X509Certificate2 ChargerServeur()
     {
-        var publicSeul = X509CertificateLoader.LoadCertificate(File.ReadAllBytes(CheminCertificatServeur));
+        var octets = File.ReadAllBytes(CheminCertificatServeur);
+        var publicSeul = X509CertificateLoader.LoadCertificate(octets);
         var avecCle = _magasin.OuvrirCle(NomConteneurServeur);
         if (avecCle is null)
         {
@@ -57,10 +59,26 @@ public sealed class AutoriteCabinet
 
         try
         {
-            using var liee = publicSeul.CopyWithPrivateKey(avecCle);
-            // PFX pour que Schannel trouve la clé privée sur Windows.
-            var pfx = liee.Export(X509ContentType.Pfx);
-            return X509CertificateLoader.LoadPkcs12(pfx, (string?)null);
+            try
+            {
+                using var liee = publicSeul.CopyWithPrivateKey(avecCle);
+                // Essais (clé exportable) : PFX en mémoire pour Schannel.
+                var pfx = liee.Export(X509ContentType.Pfx);
+                return X509CertificateLoader.LoadPkcs12(pfx, (string?)null);
+            }
+            catch (CryptographicException)
+            {
+                // Production : clé CNG non exportable — association directe, comme le client.
+            }
+
+            var publicRelu = X509CertificateLoader.LoadCertificate(octets);
+            var cleRelue = _magasin.OuvrirCle(NomConteneurServeur);
+            if (cleRelue is null)
+            {
+                return publicRelu;
+            }
+
+            return publicRelu.CopyWithPrivateKey(cleRelue);
         }
         finally
         {

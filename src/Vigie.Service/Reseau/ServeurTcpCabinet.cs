@@ -113,6 +113,7 @@ public sealed class ServeurTcpCabinet : IDisposable
     {
         using (client)
         {
+            var etape = "chargementCertificat";
             try
             {
                 await using var reseau = client.GetStream();
@@ -121,6 +122,7 @@ public sealed class ServeurTcpCabinet : IDisposable
                 var certServeur = _options.Autorite.ChargerServeur();
                 var autorite = _options.Autorite.ChargerAutorite();
 
+                etape = "poigneeTls";
                 await using var ssl = new SslStream(reseau, leaveInnerStreamOpen: false);
                 var chaineServeur = new X509Certificate2Collection { autorite };
                 var optionsServeur = new SslServerAuthenticationOptions
@@ -166,10 +168,12 @@ public sealed class ServeurTcpCabinet : IDisposable
                 var rejets = new CompteurRejetsLiaison(_options.Horloge);
                 if (mode == ModeLiaison.Appairage)
                 {
+                    etape = "sessionAppairage";
                     await SessionAppairageAsync(ssl, rejets, annulation).ConfigureAwait(false);
                 }
                 else
                 {
+                    etape = "sessionCabinet";
                     _options.Hub?.EnregistrerSession(ssl);
                     try
                     {
@@ -191,9 +195,10 @@ public sealed class ServeurTcpCabinet : IDisposable
             catch (OperationCanceledException)
             {
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                _options.Noter?.Invoke("Session reseau interrompue.");
+                _options.Noter?.Invoke(
+                    "Session reseau interrompue ; " + etape + " ; " + ex.GetType().Name + ".");
             }
         }
     }

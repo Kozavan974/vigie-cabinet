@@ -46,6 +46,38 @@ public sealed class EvaluateurBudgetTests
     }
 
     [Fact]
+    public void Service_a_0_Mo_n_est_pas_un_depassement()
+    {
+        var releve = EvaluateurBudget.Evaluer(Faits(T0, serviceMo: 0, iconeMo: 10, disqueMo: 1), null);
+        Assert.Equal(EtatIndicateurBudget.Ok, releve.EtatMemoireService);
+        Assert.Equal(0, releve.MemoireServiceMo);
+        Assert.False(releve.AUnDepassement);
+    }
+
+    [Fact]
+    public void Lecture_memoire_echouee_reste_inconnue()
+    {
+        var faits = new FaitsBudget(
+            T0,
+            new FaitsProcessusBudget(
+                1,
+                0,
+                0,
+                null,
+                TimeSpan.Zero,
+                MethodeMemoireBudget.PrivateWorkingSet,
+                lectureReussie: false),
+            icone: null,
+            iconePresente: false,
+            disqueDonneesOctets: LimitesStockage.OctetsParMo,
+            processeursLogiques: 2);
+        var releve = EvaluateurBudget.Evaluer(faits, null);
+        Assert.Equal(EtatIndicateurBudget.Inconnu, releve.EtatMemoireService);
+        Assert.Null(releve.MemoireServiceMo);
+        Assert.False(releve.AUnDepassement);
+    }
+
+    [Fact]
     public void Icone_a_25_Mo_est_un_depassement()
     {
         var releve = EvaluateurBudget.Evaluer(Faits(T0, serviceMo: 10, iconeMo: 25, disqueMo: 1), null);

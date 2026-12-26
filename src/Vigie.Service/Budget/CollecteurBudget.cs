@@ -172,7 +172,7 @@ public sealed class CollecteurBudget : IDisposable
     private static string LigneDepassement(ReleveBudget releve)
     {
         var parties = new List<string> { "Budget depasse" };
-        if (releve.EtatMemoireService == EtatIndicateurBudget.Depasse)
+        if (releve.MemoireServiceMo is not null)
         {
             parties.Add("service " + Mo(releve.MemoireServiceMo));
         }

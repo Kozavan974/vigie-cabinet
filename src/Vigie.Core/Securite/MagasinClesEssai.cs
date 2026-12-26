@@ -12,7 +12,13 @@ public sealed class MagasinClesEssai : IMagasinClesEcdsa
     private readonly string _prefixe = "VigieEssai-" + Guid.NewGuid().ToString("N") + "-";
     private readonly HashSet<string> _conteneurs = new(StringComparer.Ordinal);
     private readonly object _verrou = new();
+    private readonly bool _exportable;
     private bool _dispose;
+
+    public MagasinClesEssai(bool exportable = true)
+    {
+        _exportable = exportable;
+    }
 
     public ECDsa CreerCle(string nomConteneur)
     {
@@ -20,13 +26,13 @@ public sealed class MagasinClesEssai : IMagasinClesEcdsa
         ArgumentException.ThrowIfNullOrWhiteSpace(nomConteneur);
         var nom = NomInterne(nomConteneur);
         SupprimerCleInterne(nom);
-        // Exportable en essai seulement : SslStream/Schannel exige souvent un PFX
-        // pour associer la clé ; la production (MagasinClesCng) reste non exportable.
+        // Exportable par défaut : le chargement serveur peut encore passer par un PFX.
+        // exportable: false reproduit la production (MagasinClesCng), clés hors magasin machine.
         var cle = CngKey.Create(CngAlgorithm.ECDsaP256, nom, new CngKeyCreationParameters
         {
             KeyCreationOptions = CngKeyCreationOptions.OverwriteExistingKey,
             Provider = CngProvider.MicrosoftSoftwareKeyStorageProvider,
-            ExportPolicy = CngExportPolicies.AllowPlaintextExport,
+            ExportPolicy = _exportable ? CngExportPolicies.AllowPlaintextExport : CngExportPolicies.None,
             KeyUsage = CngKeyUsages.Signing,
         });
         lock (_verrou)

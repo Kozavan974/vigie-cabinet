@@ -6,11 +6,11 @@ namespace Vigie.Service.Tests.Reseau;
 
 internal sealed class EnvironnementReseauEssai : IDisposable
 {
-    public EnvironnementReseauEssai()
+    public EnvironnementReseauEssai(bool clesExportables = true)
     {
         Dossier = Path.Combine(Path.GetTempPath(), "VigieReseau" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Dossier);
-        MagasinCles = new MagasinClesEssai();
+        MagasinCles = new MagasinClesEssai(clesExportables);
         Magasin = MagasinVigie.Ouvrir(Dossier);
         PareFeu = new GestionnairePareFeuMemoire();
         Autorite = new AutoriteCabinet(Path.Combine(Dossier, "autorite"), MagasinCles);

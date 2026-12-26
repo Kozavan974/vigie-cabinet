@@ -61,6 +61,88 @@ public sealed class AppairageTlsTests
     }
 
     [Fact]
+    public async Task Appairage_cles_non_exportables_reussit_sur_loopback()
+    {
+        using var env = new EnvironnementReseauEssai(clesExportables: false);
+        env.Fenetre.OuvrirAjoutPoste();
+        using var serveur = new ServeurTcpCabinet(env.Options);
+        serveur.Demarrer();
+
+        using var clientCles = new MagasinClesEssai(exportable: false);
+        using var client = new ClientTcpCabinet(clientCles);
+        var ok = await client.AppairerAsync(
+            "127.0.0.1",
+            serveur.PortLocal,
+            env.CodeCabinet,
+            "Accueil",
+            "posteCabinet");
+        Assert.True(ok, client.MotifRefus);
+        Assert.NotNull(client.CertificatPoste);
+        Assert.NotNull(client.CertificatAutorite);
+        Assert.Equal(0, env.Magasin.Etat.FenetreAppairage.Essais);
+
+        env.Fenetre.Fermer();
+        var mutuel = await client.ConnecterMutuelAsync("127.0.0.1", serveur.PortLocal);
+        Assert.True(mutuel, client.MotifRefus ?? "mutuel sans motif");
+    }
+
+    [Fact]
+    public async Task Certificat_serveur_illisible_journalise_etape_et_type()
+    {
+        using var env = new EnvironnementReseauEssai();
+        env.Fenetre.OuvrirAjoutPoste();
+        var journal = new List<string>();
+        var options = new OptionsReseauCabinet
+        {
+            Magasin = env.Magasin,
+            Autorite = env.Autorite,
+            Fenetre = env.Fenetre,
+            PareFeu = env.PareFeu,
+            MagasinCles = env.MagasinCles,
+            PortTcp = 0,
+            Noter = message =>
+            {
+                lock (journal)
+                {
+                    journal.Add(message);
+                }
+            },
+        };
+        using var serveur = new ServeurTcpCabinet(options);
+        serveur.Demarrer();
+
+        File.WriteAllBytes(env.Autorite.CheminCertificatServeur, [1, 2, 3, 4]);
+
+        using var tcp = new TcpClient();
+        await tcp.ConnectAsync("127.0.0.1", serveur.PortLocal);
+        var limite = DateTime.UtcNow.AddSeconds(3);
+        while (DateTime.UtcNow < limite)
+        {
+            lock (journal)
+            {
+                if (journal.Count > 0)
+                {
+                    break;
+                }
+            }
+
+            await Task.Delay(20);
+        }
+
+        string[] lignes;
+        lock (journal)
+        {
+            lignes = journal.ToArray();
+        }
+
+        Assert.Contains(
+            lignes,
+            l => l == "Session reseau interrompue ; chargementCertificat ; CryptographicException.");
+        Assert.DoesNotContain(lignes, l => l.Contains(env.CodeCabinet, StringComparison.Ordinal));
+        Assert.Equal(0, env.Magasin.Etat.FenetreAppairage.Essais);
+    }
+
+    [Fact]
     public async Task Faux_code_refuse_et_compte_essai()
     {
         using var env = new EnvironnementReseauEssai();

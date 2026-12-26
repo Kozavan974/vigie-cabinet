@@ -73,7 +73,10 @@ public sealed class CollecteurBudgetTests
         horloge.Avancer(TimeSpan.FromSeconds(10));
         sondeCpu.AvancerCpu(TimeSpan.FromSeconds(2));
         collecteurCpu.ReleverUneFois();
-        Assert.Contains(LireJournal(dossierCpu.Racine), l => l.Contains("processeur", StringComparison.Ordinal));
+        var ligneCpu = Assert.Single(LireJournal(dossierCpu.Racine));
+        Assert.Contains("processeur", ligneCpu, StringComparison.Ordinal);
+        Assert.Contains("service 12 Mo", ligneCpu, StringComparison.Ordinal);
+        Assert.Contains("privateWorkingSet", ligneCpu, StringComparison.Ordinal);
     }
 
     [Fact]

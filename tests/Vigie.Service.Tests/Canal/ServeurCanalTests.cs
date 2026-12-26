@@ -282,6 +282,35 @@ public sealed class ServeurCanalTests
     }
 
     [Fact]
+    public void Dix_septieme_connexion_est_refusee_tant_que_seize_restent_ouvertes()
+    {
+        using var canal = new CanalEssai(new IdentiteEssai());
+        var ouverts = new List<NamedPipeClientStream>();
+        try
+        {
+            for (var i = 0; i < 16; i++)
+            {
+                ouverts.Add(canal.ConnecterBrut());
+            }
+
+            using var trop = new NamedPipeClientStream(".", canal.Nom, PipeDirection.InOut, PipeOptions.None);
+            Assert.Throws<TimeoutException>(() => trop.Connect(400));
+        }
+        finally
+        {
+            foreach (var tuyau in ouverts)
+            {
+                tuyau.Dispose();
+            }
+        }
+
+        using var ensuite = canal.Connecter();
+        var reponse = ensuite.Echanger(CanalEssai.DemandeEtat());
+        Assert.NotNull(reponse);
+        Assert.Equal(TypesCanal.EtatLireReponse, reponse.Type);
+    }
+
+    [Fact]
     public void Verification_lancer_est_acceptee_sans_controle()
     {
         using var canal = new CanalEssai(new IdentiteEssai());

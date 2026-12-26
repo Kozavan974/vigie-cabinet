@@ -31,12 +31,12 @@
                 <StackPanel Visibility="{Binding AfficherFichiers, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <TextBlock Text="{Binding RemettreIndisponible}" TextWrapping="Wrap" Margin="0,0,0,8" />
                     <RadioButton Content="{Binding LibelleGarder}"
-                                 IsChecked="{Binding GarderCoche}"
+                                 IsChecked="{Binding GarderCoche, Mode=OneWay}"
                                  Command="{Binding Garder}"
                                  MinHeight="44"
                                  AutomationProperties.Name="{Binding LibelleGarder}" />
                     <RadioButton Content="{Binding LibelleSupprimer}"
-                                 IsChecked="{Binding SupprimerCoche}"
+                                 IsChecked="{Binding SupprimerCoche, Mode=OneWay}"
                                  Command="{Binding Supprimer}"
                                  MinHeight="44"
                                  AutomationProperties.Name="{Binding LibelleSupprimer}" />

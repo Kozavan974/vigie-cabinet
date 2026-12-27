@@ -36,6 +36,10 @@ public sealed class ClientTcpCabinet : IDisposable
 
     public string? MotifRefus { get; private set; }
 
+    public string DerniereEtape { get; private set; } = "";
+
+    public string? DernierTypeErreur { get; private set; }
+
     /// <summary>
     /// Appairage SRP. L’autorité vient de la chaîne TLS ; un certificat connu
     /// n’est utilisé que par les essais déjà écrits.
@@ -68,11 +72,16 @@ public sealed class ClientTcpCabinet : IDisposable
         CancellationToken annulation)
     {
         MotifRefus = null;
+        DerniereEtape = "connexion";
+        DernierTypeErreur = null;
         using var tcp = new TcpClient();
-        await tcp.ConnectAsync(hote, port, annulation).ConfigureAwait(false);
-        await using var reseau = tcp.GetStream();
         X509Certificate2? feuilleServeur = null;
         var certificatsChaine = new List<X509Certificate2>();
+        X509Certificate2? autoriteTls = null;
+        try
+        {
+        await tcp.ConnectAsync(hote, port, annulation).ConfigureAwait(false);
+        await using var reseau = tcp.GetStream();
         await using var ssl = new SslStream(reseau, leaveInnerStreamOpen: false, (_, cert, chain, _) =>
         {
             if (cert is null)
@@ -88,14 +97,17 @@ public sealed class ClientTcpCabinet : IDisposable
                 {
                     certificatsChaine.Add(new X509Certificate2(element.Certificate));
                 }
+
+                foreach (var extra in chain.ChainPolicy.ExtraStore)
+                {
+                    certificatsChaine.Add(new X509Certificate2(extra));
+                }
             }
 
             return true;
         });
 
-        X509Certificate2? autoriteTls = null;
-        try
-        {
+        DerniereEtape = "poigneeTls";
         await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
         {
             TargetHost = hote,
@@ -103,15 +115,17 @@ public sealed class ClientTcpCabinet : IDisposable
             CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
         }, annulation).ConfigureAwait(false);
 
+        DerniereEtape = "autorite";
         autoriteTls = ExtraireAutorite(feuilleServeur, certificatsChaine, certificatAutoriteConnu);
         if (autoriteTls is null
             || feuilleServeur is null
             || !ValidationCertificatCabinet.EstEmisParOuEstAutorite(feuilleServeur, autoriteTls))
         {
-            MotifRefus = "preuveRefusee";
+            MotifRefus = "autoriteRefusee";
             return false;
         }
 
+        DerniereEtape = "srpClient";
         var etat = EchangeSrp.CreerClient(codeCabinet);
         var roleEnvoye = role is "posteADistance" ? "posteADistance" : "posteCabinet";
         var clientMsg = EnveloppeCanal.Demande(
@@ -127,6 +141,7 @@ public sealed class ClientTcpCabinet : IDisposable
         await FluxTrame.EcrireAsync(ssl, clientMsg, annulation).ConfigureAwait(false);
 
         var rejets = new CompteurRejetsLiaison();
+        DerniereEtape = "srpServeur";
         var (issueServeur, serveurMsg) = await FluxTrame.LireMessageAsync(ssl, rejets, annulation).ConfigureAwait(false);
         if (issueServeur != IssueLectureTrame.Ok || serveurMsg is null)
         {
@@ -148,6 +163,7 @@ public sealed class ClientTcpCabinet : IDisposable
 
         var sel = EchangeSrp.DepuisBase64(LireChaine(serveurMsg.Donnees, "sel"));
         var b = EchangeSrp.DepuisBase64(LireChaine(serveurMsg.Donnees, "b"));
+        DerniereEtape = "preuve";
         var m1 = EchangeSrp.CalculerM1Client(etat, sel, b);
         var csr = _magasinCles.CreerDemandePkcs10(_nomConteneurPoste, nomPoste);
         var liaison = LiaisonCanalTls.LireLiaisonPointDeTerminaison(ssl);
@@ -163,6 +179,7 @@ public sealed class ClientTcpCabinet : IDisposable
             }));
         await FluxTrame.EcrireAsync(ssl, preuve, annulation).ConfigureAwait(false);
 
+        DerniereEtape = "resultat";
         var (issueResultat, resultat) = await FluxTrame.LireMessageAsync(ssl, rejets, annulation).ConfigureAwait(false);
         if (issueResultat != IssueLectureTrame.Ok || resultat is null)
         {
@@ -209,6 +226,22 @@ public sealed class ClientTcpCabinet : IDisposable
         CertificatAutorite = X509CertificateLoader.LoadCertificate(certAutoriteDer);
         AssocierCertificatPoste(certPosteDer);
         return CertificatPoste is not null;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (AuthenticationException)
+        {
+            DernierTypeErreur = "AuthenticationException";
+            MotifRefus = "tlsRefuse";
+            return false;
+        }
+        catch (Exception ex)
+        {
+            DernierTypeErreur = ex.GetType().Name;
+            MotifRefus = "reseau";
+            return false;
         }
         finally
         {

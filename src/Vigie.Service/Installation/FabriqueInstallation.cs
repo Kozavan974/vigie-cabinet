@@ -66,7 +66,8 @@ public sealed class FabriqueInstallation
                 TimeProvider.System,
                 IdentiteFabricationVigie.Production.EstVersionDeTest,
                 dossierProgramme,
-                magasin.Racine));
+                magasin.Racine,
+                TimeSpan.FromSeconds(15)));
 
         var desinstallation = new MoteurDesinstallation(
             elevation,

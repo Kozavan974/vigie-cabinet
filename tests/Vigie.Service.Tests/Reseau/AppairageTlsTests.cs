@@ -4,7 +4,11 @@ using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using Vigie.Core.Protocole;
 using Vigie.Core.Securite;
+using Vigie.Core.Stockage;
+using Vigie.Service.Installation;
 using Vigie.Service.Reseau;
+using Vigie.Service.Tests;
+using Vigie.Service.Tests.Installation;
 
 namespace Vigie.Service.Tests.Reseau;
 
@@ -140,6 +144,104 @@ public sealed class AppairageTlsTests
             l => l == "Session reseau interrompue ; chargementCertificat ; CryptographicException.");
         Assert.DoesNotContain(lignes, l => l.Contains(env.CodeCabinet, StringComparison.Ordinal));
         Assert.Equal(0, env.Magasin.Etat.FenetreAppairage.Essais);
+    }
+
+    [Fact]
+    public async Task Interruption_reseau_journalise_etape_et_ioexception()
+    {
+        using var env = new EnvironnementReseauEssai();
+        env.Fenetre.OuvrirAjoutPoste();
+        var journal = new List<string>();
+        var options = new OptionsReseauCabinet
+        {
+            Magasin = env.Magasin,
+            Autorite = env.Autorite,
+            Fenetre = env.Fenetre,
+            PareFeu = env.PareFeu,
+            MagasinCles = env.MagasinCles,
+            PortTcp = 0,
+            Noter = message =>
+            {
+                lock (journal)
+                {
+                    journal.Add(message);
+                }
+            },
+        };
+        using var serveur = new ServeurTcpCabinet(options);
+        serveur.Demarrer();
+
+        using (var tcp = new TcpClient())
+        {
+            await tcp.ConnectAsync("127.0.0.1", serveur.PortLocal);
+            await using var flux = tcp.GetStream();
+            await using var ssl = new SslStream(flux, leaveInnerStreamOpen: false, (_, _, _, _) => true);
+            await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
+            {
+                TargetHost = "127.0.0.1",
+                EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
+                CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
+            });
+        }
+
+        var limite = DateTime.UtcNow.AddSeconds(3);
+        while (DateTime.UtcNow < limite)
+        {
+            lock (journal)
+            {
+                if (journal.Exists(l => l.Contains("IOException", StringComparison.Ordinal)))
+                {
+                    break;
+                }
+            }
+
+            await Task.Delay(20);
+        }
+
+        string[] lignes;
+        lock (journal)
+        {
+            lignes = journal.ToArray();
+        }
+
+        Assert.Contains(
+            lignes,
+            l => l.StartsWith("Session reseau interrompue ; ", StringComparison.Ordinal)
+                && l.EndsWith(" ; IOException.", StringComparison.Ordinal));
+        Assert.DoesNotContain(lignes, l => l.Contains(env.CodeCabinet, StringComparison.Ordinal));
+        Assert.Equal(0, env.Magasin.Etat.FenetreAppairage.Essais);
+    }
+
+    [Fact]
+    public async Task Appairage_code_minuscule_normalise_reussit()
+    {
+        using var env = new EnvironnementReseauEssai(clesExportables: false);
+        env.Fenetre.OuvrirAjoutPoste();
+        using var serveur = new ServeurTcpCabinet(env.Options);
+        serveur.Demarrer();
+
+        using var dossier = new DossierEssai();
+        Directory.CreateDirectory(Path.Combine(dossier.Racine, "autorite"));
+        var magasinClient = MagasinVigie.Ouvrir(dossier.Racine);
+        magasinClient.Etat.Role = "posteCabinet";
+        magasinClient.EcrireEtat(magasinClient.Etat);
+
+        using var clientCles = new MagasinClesEssai(exportable: false);
+        var relieur = new RelieurCabinet(clientCles, new ServiceMemoire());
+        var (ok, motif) = await relieur.RelierAsync(
+            dossier.Racine,
+            "127.0.0.1",
+            "  " + env.CodeCabinet.ToLowerInvariant() + "  ",
+            "Accueil",
+            "posteCabinet",
+            port: serveur.PortLocal);
+        Assert.True(ok, motif);
+        Assert.True(magasinClient.Etat.Appairage.Relie || MagasinVigie.Ouvrir(dossier.Racine).Etat.Appairage.Relie);
+        var journaux = Directory.GetFiles(Path.Combine(dossier.Racine, "journaux"), "*.log");
+        Assert.NotEmpty(journaux);
+        var texte = string.Join(Environment.NewLine, journaux.Select(File.ReadAllText));
+        Assert.Contains("Appairage client ; resultat ; ok.", texte, StringComparison.Ordinal);
+        Assert.DoesNotContain(env.CodeCabinet, texte, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

@@ -4,12 +4,65 @@
         Title="{Binding Titre}"
         Height="560"
         Width="680"
-        MinHeight="440"
-        MinWidth="600"
+        MinHeight="480"
+        MinWidth="640"
         FontFamily="Segoe UI"
+        Background="#F6F7F9"
         WindowStartupLocation="CenterScreen">
-    <DockPanel Margin="24">
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+    <Window.Resources>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Padding" Value="14,6" />
+        </Style>
+    </Window.Resources>
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="{Binding TitreEtape}"
+                       FontSize="20"
+                       FontWeight="SemiBold"
+                       TextWrapping="Wrap"
+                       AutomationProperties.Name="{Binding TitreEtape}" />
+        </Border>
+
+        <Border Grid.Row="1"
+                Background="White"
+                BorderBrush="#E2E6EC"
+                BorderThickness="1"
+                CornerRadius="8">
+            <ScrollViewer Style="{StaticResource DefilementInstallation}">
+                <StackPanel>
+                    <TextBlock Text="{Binding Resume}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,12" />
+                    <TextBlock Text="{Binding Retire}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <TextBlock Text="{Binding Conserve}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <TextBlock Text="{Binding Rapports}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <TextBlock Text="{Binding Reglages}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,12" />
+                    <TextBlock Text="{Binding AvertissementServeur}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,12"
+                               Visibility="{Binding AfficherServeur, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    <StackPanel Visibility="{Binding AfficherFichiers, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <TextBlock Text="{Binding RemettreIndisponible}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <RadioButton Style="{StaticResource CarteChoix}"
+                                     Content="{Binding LibelleGarder}"
+                                     IsChecked="{Binding GarderCoche, Mode=OneWay}"
+                                     Command="{Binding Garder}"
+                                     AutomationProperties.Name="{Binding LibelleGarder}" />
+                        <RadioButton Style="{StaticResource CarteChoix}"
+                                     Content="{Binding LibelleSupprimer}"
+                                     IsChecked="{Binding SupprimerCoche, Mode=OneWay}"
+                                     Command="{Binding Supprimer}"
+                                     AutomationProperties.Name="{Binding LibelleSupprimer}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding CompteRendu}" FontSize="13" TextWrapping="Wrap" Margin="0,16,0,0" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Style="{StaticResource BoutonContour}"
                     Content="{Binding LibelleAnnuler}"
                     Click="Annuler_Click"
@@ -17,32 +70,9 @@
             <Button Style="{StaticResource BoutonPlein}"
                     Content="{Binding LibelleLancer}"
                     Command="{Binding Lancer}"
+                    Background="#1F4E8C"
+                    Margin="0"
                     AutomationProperties.Name="{Binding LibelleLancer}" />
         </StackPanel>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <TextBlock Text="{Binding Resume}" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,12" />
-                <TextBlock Text="{Binding Retire}" TextWrapping="Wrap" Margin="0,0,0,8" />
-                <TextBlock Text="{Binding Conserve}" TextWrapping="Wrap" Margin="0,0,0,8" />
-                <TextBlock Text="{Binding Rapports}" TextWrapping="Wrap" Margin="0,0,0,8" />
-                <TextBlock Text="{Binding Reglages}" TextWrapping="Wrap" Margin="0,0,0,12" />
-                <TextBlock Text="{Binding AvertissementServeur}" TextWrapping="Wrap" Margin="0,0,0,12"
-                           Visibility="{Binding AfficherServeur, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                <StackPanel Visibility="{Binding AfficherFichiers, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <TextBlock Text="{Binding RemettreIndisponible}" TextWrapping="Wrap" Margin="0,0,0,8" />
-                    <RadioButton Content="{Binding LibelleGarder}"
-                                 IsChecked="{Binding GarderCoche, Mode=OneWay}"
-                                 Command="{Binding Garder}"
-                                 MinHeight="44"
-                                 AutomationProperties.Name="{Binding LibelleGarder}" />
-                    <RadioButton Content="{Binding LibelleSupprimer}"
-                                 IsChecked="{Binding SupprimerCoche, Mode=OneWay}"
-                                 Command="{Binding Supprimer}"
-                                 MinHeight="44"
-                                 AutomationProperties.Name="{Binding LibelleSupprimer}" />
-                </StackPanel>
-                <TextBlock Text="{Binding CompteRendu}" TextWrapping="Wrap" Margin="0,16,0,0" />
-            </StackPanel>
-        </ScrollViewer>
-    </DockPanel>
+    </Grid>
 </Window>

@@ -241,6 +241,24 @@
   <data name="install.titre" xml:space="preserve">
     <value>Installer Vigie</value>
   </data>
+  <data name="install.etape.progression" xml:space="preserve">
+    <value>Étape {0} sur {1}</value>
+  </data>
+  <data name="install.etape.accueil" xml:space="preserve">
+    <value>Bienvenue</value>
+  </data>
+  <data name="install.etape.role" xml:space="preserve">
+    <value>Rôle de ce poste</value>
+  </data>
+  <data name="install.etape.infos" xml:space="preserve">
+    <value>Informations du cabinet</value>
+  </data>
+  <data name="install.etape.relier" xml:space="preserve">
+    <value>Relier ce poste au cabinet</value>
+  </data>
+  <data name="install.etape.fin" xml:space="preserve">
+    <value>Installation</value>
+  </data>
   <data name="install.bienvenue" xml:space="preserve">
     <value>Vigie veille sur le réseau AlmaPro de votre cabinet. Il vous prévient quand quelque chose empêche AlmaPro de bien fonctionner, et vous aide à le corriger.</value>
   </data>
@@ -427,8 +445,17 @@
   <data name="relier.relier" xml:space="preserve">
     <value>Relier ce poste au cabinet</value>
   </data>
+  <data name="relier.reessayer" xml:space="preserve">
+    <value>Réessayer l'appairage</value>
+  </data>
+  <data name="relier.code.manquant" xml:space="preserve">
+    <value>Saisissez le code cabinet affiché sur le serveur, puis réessayez.</value>
+  </data>
   <data name="relier.code_faux" xml:space="preserve">
     <value>Ce code ne correspond pas. Vérifiez-le sur le serveur (Paramètres, Code cabinet) et saisissez-le à nouveau.</value>
+  </data>
+  <data name="relier.reseau" xml:space="preserve">
+    <value>Ce poste n'a pas pu joindre le serveur. Vérifiez que le serveur est allumé et que l'adresse est juste, puis réessayez. Votre maintenance peut le faire pour vous.</value>
   </data>
   <data name="relier.essais_epuises" xml:space="preserve">
     <value>Trop d'essais. Sur le serveur, cliquez sur « Ajouter un poste », puis saisissez le code ici.</value>
@@ -450,6 +477,9 @@
   </data>
   <data name="desinstall.titre" xml:space="preserve">
     <value>Retirer Vigie</value>
+  </data>
+  <data name="desinstall.etape" xml:space="preserve">
+    <value>Retirer Vigie de ce poste</value>
   </data>
   <data name="desinstall.resume" xml:space="preserve">
     <value>Vigie va être retiré de ce poste. Vos dossiers patients et AlmaPro ne sont pas touchés.</value>

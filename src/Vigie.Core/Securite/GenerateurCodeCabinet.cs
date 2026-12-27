@@ -24,6 +24,9 @@ public static class GenerateurCodeCabinet
         return new string(chars);
     }
 
+    public static string Normaliser(string? code) =>
+        string.IsNullOrWhiteSpace(code) ? "" : code.Trim().ToUpperInvariant();
+
     public static bool EstValide(string? code)
     {
         if (string.IsNullOrWhiteSpace(code) || code.Length != 7 || code[2] != '-')

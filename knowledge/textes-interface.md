@@ -233,6 +233,12 @@ d'erreur : ils vont dans les journaux de Vigie et dans « Détails techniques »
 | `install.heure.manquant` | Confirmez l'heure du cabinet pour continuer. |
 | `install.serveur_travail.manquant` | Indiquez si l'on travaille aussi sur ce serveur, puis continuez. |
 | `install.echec` | L'installation n'a pas pu se terminer. Vos dossiers patients et AlmaPro ne sont pas touchés. Vous pouvez réessayer, ou demander à votre maintenance. |
+| `install.etape.progression` | Étape {n} sur {total} |
+| `install.etape.accueil` | Bienvenue |
+| `install.etape.role` | Rôle de ce poste |
+| `install.etape.infos` | Informations du cabinet |
+| `install.etape.relier` | Relier ce poste au cabinet |
+| `install.etape.fin` | Installation |
 | `install.code_cabinet` | Voici le code cabinet : {code}. Notez-le ou imprimez-le : il servira à relier chaque poste du cabinet. Il est valable pour relier des postes pendant 1 heure. Plus tard, cliquez sur « Ajouter un poste » ici. |
 | `install.code_non_verifie` | L'installation n'est pas encore complètement vérifiée. Notez quand même le code cabinet : {code}. Points à corriger : {clés}. Votre maintenance peut terminer l'installation. |
 | `install.code_illisible` | Vigie a trouvé une installation commencée, mais le code cabinet n'est plus lisible. Aucun nouveau code n'a été créé. Votre maintenance peut vous aider. |
@@ -248,7 +254,11 @@ d'erreur : ils vont dans les journaux de Vigie et dans « Détails techniques »
 | `relier.distance` | Vigie cherche le serveur par Tailscale… |
 | `relier.distance.trouve` | Serveur trouvé par Tailscale : {serveur}. Saisissez le code cabinet affiché sur le serveur. |
 | `relier.distance.introuvable` | Vigie ne trouve pas le serveur par Tailscale. Vérifiez que Tailscale est connecté sur ce poste et sur le serveur. (« Chercher à nouveau » / « Saisir le nom du serveur ») |
+| `relier.relier` | Relier ce poste au cabinet |
+| `relier.reessayer` | Réessayer l'appairage |
+| `relier.code.manquant` | Saisissez le code cabinet affiché sur le serveur, puis réessayez. |
 | `relier.code_faux` | Ce code ne correspond pas. Vérifiez-le sur le serveur (Paramètres, Code cabinet) et saisissez-le à nouveau. |
+| `relier.reseau` | Ce poste n'a pas pu joindre le serveur. Vérifiez que le serveur est allumé et que l'adresse est juste, puis réessayez. Votre maintenance peut le faire pour vous. |
 | `relier.essais_epuises` | Trop d'essais. Sur le serveur, cliquez sur « Ajouter un poste », puis saisissez le code ici. |
 | `relier.fenetre_fermee` | L'ajout de postes n'est plus ouvert. Sur le serveur, cliquez sur « Ajouter un poste », puis saisissez le code ici. |
 | `relier.reussi` | Ce poste est relié au cabinet. Vigie fait une première vérification… |
@@ -276,6 +286,7 @@ dossiers protégés, règles de pare-feu, canal nommé) est dans « Détails tec
 
 | Clé | Texte |
 | --- | --- |
+| `desinstall.etape` | Retirer Vigie de ce poste |
 | `desinstall.reglages_restent` | Ces réglages faits pour AlmaPro restent en place, car AlmaPro en a besoin : {liste en mots simples}. |
 | `desinstall.serveur` | Ce poste est le serveur du cabinet. Si vous retirez Vigie ici, les autres postes ne seront plus reliés. Il faudra retirer Vigie partout, ou l'installer sur un nouveau serveur et relier à nouveau les postes. |
 | `desinstall.rapports` | Vos rapports restent dans Documents, Vigie, Rapports. |

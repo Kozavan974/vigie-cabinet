@@ -77,8 +77,21 @@ public partial class FenetreInstallation : Window
                     ChoixServeurTravailOui.BringIntoView();
                     break;
                 case "adresse":
-                    ChampAdresse.Focus();
-                    ChampAdresse.BringIntoView();
+                    if (ChampAdresseRelier.IsVisible)
+                    {
+                        ChampAdresseRelier.Focus();
+                        ChampAdresseRelier.BringIntoView();
+                    }
+                    else
+                    {
+                        ChampAdresse.Focus();
+                        ChampAdresse.BringIntoView();
+                    }
+
+                    break;
+                case "code":
+                    CodeCabinet.Focus();
+                    CodeCabinet.BringIntoView();
                     break;
             }
 

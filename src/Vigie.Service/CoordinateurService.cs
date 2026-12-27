@@ -400,7 +400,8 @@ public sealed class CoordinateurService : IDisposable
             _horloge,
             IdentiteFabricationVigie.Production.EstVersionDeTest,
             LimitesInstallation.DossierProgrammeParDefaut,
-            _racine);
+            _racine,
+            TimeSpan.FromSeconds(15));
     }
 
     private void DemarrerVerificationQuotidienne()

@@ -17,6 +17,10 @@ public sealed class FenetreInstallationVueModeleTests
         Assert.True(Textes.Existe("install.titre"));
         Assert.True(Textes.Existe("install.bienvenue"));
         Assert.True(Textes.Existe("relier.code"));
+        Assert.True(Textes.Existe("relier.reessayer"));
+        Assert.True(Textes.Existe("relier.reseau"));
+        Assert.True(Textes.Existe("relier.code.manquant"));
+        Assert.True(Textes.Existe("install.etape.relier"));
         Assert.True(Textes.Existe("desinstall.titre"));
         Assert.True(Textes.Existe("a_propos.editeur"));
         Assert.True(Textes.Existe("install.sauvegarde.facultatif"));
@@ -244,6 +248,92 @@ public sealed class FenetreInstallationVueModeleTests
         Assert.Contains("pas encore complètement vérifiée", modele.Message, StringComparison.Ordinal);
         Assert.Contains("verif.icone", modele.DetailsErreur, StringComparison.Ordinal);
         Assert.Equal(1, modele.CodeSortie);
+    }
+
+    [Fact]
+    public async Task Appairage_client_echec_puis_succes_reste_sur_le_reessai()
+    {
+        var tentatives = 0;
+        var modele = new FenetreInstallationVueModele(
+            new ArgumentsLancement { Mode = ModeLancement.Installer, Silencieux = true, Accepte = true },
+            () => ResultatDetectionRole.RoleTrouve("posteCabinet", 4),
+            () => new LectureMedicalProject { FichierPresent = false },
+            adresseServeur: () => "192.168.7.128",
+            executerInstallation: _ => new ResultatInstallation
+            {
+                Ok = true,
+                Verification = new ResultatVerificationInstallation
+                {
+                    Ok = true,
+                    Points =
+                    [
+                        new PointVerification { Cle = "verif.veille", Niveau = Vigie.Core.Niveau.EnOrdre },
+                    ],
+                },
+            },
+            relierPourEssai: (_, _, _, _) =>
+            {
+                tentatives++;
+                return tentatives == 1 ? (false, "preuveRefusee") : (true, null);
+            });
+
+        modele.Compris = true;
+        await modele.AvancerPourEssaiAsync();
+        modele.ChoisirRole.Execute("posteCabinet");
+        await modele.AvancerPourEssaiAsync();
+        modele.NomPoste = "CLIENT-LABO";
+        modele.Adresse = "192.168.7.128";
+        await modele.AvancerPourEssaiAsync();
+
+        Assert.Equal(3, modele.Etape);
+        Assert.True(modele.AfficherRelier);
+        Assert.False(modele.AfficherResultat);
+        Assert.Contains("192.168.7.128", modele.Message, StringComparison.Ordinal);
+
+        modele.CodeSaisi = "PT-1938";
+        await modele.AvancerPourEssaiAsync();
+        Assert.Equal(3, modele.Etape);
+        Assert.True(modele.AfficherRelier);
+        Assert.False(modele.AfficherResultat);
+        Assert.Equal(Textes.Lire("relier.code_faux"), modele.Message);
+        Assert.Equal(Textes.Lire("relier.reessayer"), modele.LibelleContinuer);
+        Assert.DoesNotContain("Installation vérifiée", modele.Message, StringComparison.Ordinal);
+
+        modele.Adresse = "192.168.7.128";
+        modele.CodeSaisi = "PT-1938";
+        await modele.AvancerPourEssaiAsync();
+        Assert.Equal(4, modele.Etape);
+        Assert.False(modele.AfficherRelier);
+        Assert.True(modele.AfficherResultat);
+        Assert.Equal(Textes.Lire("relier.reussi"), modele.Message);
+        Assert.DoesNotContain("Saisissez le code cabinet", modele.Message, StringComparison.Ordinal);
+        Assert.Equal(2, tentatives);
+    }
+
+    [Fact]
+    public async Task Appairage_erreur_reseau_n_est_pas_un_code_faux()
+    {
+        var modele = new FenetreInstallationVueModele(
+            new ArgumentsLancement { Mode = ModeLancement.Installer, Silencieux = true, Accepte = true },
+            () => ResultatDetectionRole.RoleTrouve("posteCabinet", 4),
+            () => new LectureMedicalProject { FichierPresent = false },
+            adresseServeur: () => "192.168.7.128",
+            executerInstallation: _ => new ResultatInstallation { Ok = true },
+            relierPourEssai: (_, _, _, _) => (false, "reseau"));
+
+        modele.Compris = true;
+        await modele.AvancerPourEssaiAsync();
+        modele.ChoisirRole.Execute("posteCabinet");
+        await modele.AvancerPourEssaiAsync();
+        modele.NomPoste = "CLIENT-LABO";
+        await modele.AvancerPourEssaiAsync();
+        modele.CodeSaisi = "PT-1938";
+        await modele.AvancerPourEssaiAsync();
+
+        Assert.Equal(3, modele.Etape);
+        Assert.True(modele.AfficherRelier);
+        Assert.Equal(Textes.Lire("relier.reseau"), modele.Message);
+        Assert.NotEqual(Textes.Lire("relier.code_faux"), modele.Message);
     }
 
     [Fact]

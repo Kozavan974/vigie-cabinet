@@ -55,10 +55,10 @@
 
             <Style x:Key="CarteChoix" TargetType="RadioButton">
                 <Setter Property="FontFamily" Value="Segoe UI" />
-                <Setter Property="FontSize" Value="15" />
-                <Setter Property="MinHeight" Value="48" />
-                <Setter Property="Margin" Value="0,4" />
-                <Setter Property="Padding" Value="12,10" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="MinHeight" Value="38" />
+                <Setter Property="Margin" Value="0,6" />
+                <Setter Property="Padding" Value="12,8" />
                 <Setter Property="HorizontalAlignment" Value="Stretch" />
                 <Setter Property="HorizontalContentAlignment" Value="Left" />
                 <Setter Property="Cursor" Value="Hand" />
@@ -68,9 +68,9 @@
                         <ControlTemplate TargetType="RadioButton">
                             <Border x:Name="fond"
                                     Background="White"
-                                    BorderBrush="#8AA0B8"
-                                    BorderThickness="2"
-                                    CornerRadius="6"
+                                    BorderBrush="#E2E6EC"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
                                     Padding="{TemplateBinding Padding}"
                                     SnapsToDevicePixels="True">
                                 <DockPanel>
@@ -91,9 +91,9 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsChecked" Value="True">
-                                    <Setter TargetName="fond" Property="Background" Value="#D6E4F5" />
+                                    <Setter TargetName="fond" Property="Background" Value="#EEF4FB" />
                                     <Setter TargetName="fond" Property="BorderBrush" Value="#1F4E8C" />
-                                    <Setter TargetName="fond" Property="BorderThickness" Value="3" />
+                                    <Setter TargetName="fond" Property="BorderThickness" Value="1" />
                                     <Setter TargetName="coche" Property="Visibility" Value="Visible" />
                                     <Setter Property="Foreground" Value="#1F4E8C" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
@@ -105,6 +105,99 @@
                                     <Setter TargetName="fond" Property="BorderBrush" Value="#1F4E8C" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="ChampSaisie" TargetType="TextBox">
+                <Setter Property="FontFamily" Value="Segoe UI" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="MinHeight" Value="36" />
+                <Setter Property="Padding" Value="8,6" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="BorderBrush" Value="#E2E6EC" />
+                <Setter Property="BorderThickness" Value="1" />
+            </Style>
+
+            <Style x:Key="ChampSecret" TargetType="PasswordBox">
+                <Setter Property="FontFamily" Value="Segoe UI" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="MinHeight" Value="36" />
+                <Setter Property="Padding" Value="8,6" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="BorderBrush" Value="#E2E6EC" />
+                <Setter Property="BorderThickness" Value="1" />
+            </Style>
+
+            <Style x:Key="BarreDefilementFine" TargetType="ScrollBar">
+                <Setter Property="Width" Value="8" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollBar">
+                            <Grid Background="Transparent">
+                                <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="ScrollBar.PageUpCommand"
+                                                      Opacity="0"
+                                                      Focusable="False"
+                                                      IsHitTestVisible="False" />
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb>
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Border Background="#C5CDD6"
+                                                            CornerRadius="4"
+                                                            Margin="1" />
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="ScrollBar.PageDownCommand"
+                                                      Opacity="0"
+                                                      Focusable="False"
+                                                      IsHitTestVisible="False" />
+                                    </Track.IncreaseRepeatButton>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <Trigger Property="Orientation" Value="Horizontal">
+                        <Setter Property="Width" Value="Auto" />
+                        <Setter Property="Height" Value="8" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
+            <Style x:Key="DefilementInstallation" TargetType="ScrollViewer">
+                <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+                <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+                <Setter Property="Padding" Value="24,16,28,16" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollViewer">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ScrollContentPresenter x:Name="PART_ScrollContentPresenter"
+                                                        Grid.Column="0"
+                                                        Margin="{TemplateBinding Padding}"
+                                                        Content="{TemplateBinding Content}"
+                                                        ContentTemplate="{TemplateBinding ContentTemplate}" />
+                                <ScrollBar x:Name="PART_VerticalScrollBar"
+                                           Grid.Column="1"
+                                           Style="{StaticResource BarreDefilementFine}"
+                                           Orientation="Vertical"
+                                           Width="8"
+                                           Margin="4,8,8,8" />
+                            </Grid>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>

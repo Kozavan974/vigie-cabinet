@@ -21,6 +21,7 @@ public sealed class VerificationInstallation
     private readonly bool _estVersionDeTest;
     private readonly string _dossierProgramme;
     private readonly string _racineDonnees;
+    private readonly TimeSpan _attenteEcouteReseau;
 
     public VerificationInstallation(
         IGestionnaireServiceWindows service,
@@ -33,7 +34,8 @@ public sealed class VerificationInstallation
         TimeProvider horloge,
         bool estVersionDeTest,
         string dossierProgramme,
-        string racineDonnees)
+        string racineDonnees,
+        TimeSpan? attenteEcouteReseau = null)
     {
         _service = service;
         _acl = acl;
@@ -46,6 +48,9 @@ public sealed class VerificationInstallation
         _estVersionDeTest = estVersionDeTest;
         _dossierProgramme = dossierProgramme;
         _racineDonnees = racineDonnees;
+        _attenteEcouteReseau = attenteEcouteReseau is { } delai && delai > TimeSpan.Zero
+            ? delai
+            : TimeSpan.Zero;
     }
 
     public ResultatVerificationInstallation Executer(EtatPoste etat)
@@ -139,14 +144,37 @@ public sealed class VerificationInstallation
             };
         }
 
-        var ok = _pareFeu.AReglesPermanentes
-            && _ecoute.TcpEnEcoute(LimitesProtocole.PortTcp)
-            && _ecoute.UdpEnEcoute(LimitesProtocole.PortUdp);
+        if (!ReseauServeurEnOrdre() && _attenteEcouteReseau > TimeSpan.Zero)
+        {
+            AttendreEcouteServeur();
+        }
+
         return new PointVerification
         {
             Cle = "verif.reseau_serveur",
-            Niveau = ok ? Niveau.EnOrdre : Niveau.Probleme,
+            Niveau = ReseauServeurEnOrdre() ? Niveau.EnOrdre : Niveau.Probleme,
         };
+    }
+
+    private bool ReseauServeurEnOrdre() =>
+        _pareFeu.AReglesPermanentes
+        && _ecoute.TcpEnEcoute(LimitesProtocole.PortTcp)
+        && _ecoute.UdpEnEcoute(LimitesProtocole.PortUdp);
+
+    private void AttendreEcouteServeur()
+    {
+        // Comme verif.icone : le service peut être RUNNING avant d'avoir ouvert
+        // TCP 47851 et UDP 47852. On attend sans masquer un vrai échec.
+        var limite = _horloge.GetUtcNow() + _attenteEcouteReseau;
+        while (_horloge.GetUtcNow() < limite)
+        {
+            if (ReseauServeurEnOrdre())
+            {
+                return;
+            }
+
+            Thread.Sleep(200);
+        }
     }
 
     internal static string MessageEchec(ResultatVerificationInstallation resultat)

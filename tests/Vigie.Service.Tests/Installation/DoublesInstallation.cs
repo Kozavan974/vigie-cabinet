@@ -163,6 +163,23 @@ internal sealed class EcouteFixe : ISondeEcoutePorts
     public bool UdpEnEcoute(int port) => Udp;
 }
 
+internal sealed class EcouteRetardee : ISondeEcoutePorts
+{
+    private int _lectures;
+
+    public int LecturesAvantEcoute { get; set; } = 3;
+
+    public bool TcpEnEcoute(int port) => Pret();
+
+    public bool UdpEnEcoute(int port) => Pret();
+
+    private bool Pret()
+    {
+        _lectures++;
+        return _lectures > LecturesAvantEcoute;
+    }
+}
+
 internal sealed class NotifierMemoire : INotifierDesinstallation
 {
     public int Appels { get; private set; }

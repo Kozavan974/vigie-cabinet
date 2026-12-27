@@ -25,25 +25,44 @@ public sealed class RelieurCabinet
         string codeCabinet,
         string nomPoste,
         string role,
-        CancellationToken annulation = default)
+        CancellationToken annulation = default,
+        int port = LimitesProtocole.PortTcp)
     {
+        var code = GenerateurCodeCabinet.Normaliser(codeCabinet);
         using var client = new ClientTcpCabinet(_magasinCles);
-        var ok = await client.AppairerAsync(
-            hote,
-            LimitesProtocole.PortTcp,
-            codeCabinet,
-            nomPoste,
-            role,
-            annulation).ConfigureAwait(false);
+        bool ok;
+        try
+        {
+            ok = await client.AppairerAsync(
+                hote,
+                port,
+                code,
+                nomPoste,
+                role,
+                annulation).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Noter(racineDonnees, "connexion", ex.GetType().Name, "reseau");
+            return (false, "reseau");
+        }
+
         if (!ok)
         {
-            return (false, client.MotifRefus);
+            var motif = client.MotifRefus ?? "preuveRefusee";
+            Noter(
+                racineDonnees,
+                string.IsNullOrWhiteSpace(client.DerniereEtape) ? "appairage" : client.DerniereEtape,
+                client.DernierTypeErreur ?? motif,
+                motif);
+            return (false, motif);
         }
 
         var magasin = MagasinVigie.Ouvrir(racineDonnees);
         client.EnregistrerCertificats(magasin.DossierAutorite);
         if (Directory.EnumerateFiles(racineDonnees, "*.pfx", SearchOption.AllDirectories).Any())
         {
+            Noter(racineDonnees, "enregistrement", "pfxInterdit", "pfxInterdit");
             return (false, "pfxInterdit");
         }
 
@@ -62,6 +81,7 @@ public sealed class RelieurCabinet
         }
 
         magasin.EcrireEtat(etat);
+        magasin.Journal.Noter("Appairage client ; resultat ; ok.");
 
         try
         {
@@ -73,5 +93,18 @@ public sealed class RelieurCabinet
         }
 
         return (true, null);
+    }
+
+    private static void Noter(string racineDonnees, string etape, string type, string motif)
+    {
+        try
+        {
+            var magasin = MagasinVigie.Ouvrir(racineDonnees);
+            magasin.Journal.Noter(
+                "Appairage client ; " + etape + " ; " + type + " ; " + motif + ".");
+        }
+        catch (Exception)
+        {
+        }
     }
 }

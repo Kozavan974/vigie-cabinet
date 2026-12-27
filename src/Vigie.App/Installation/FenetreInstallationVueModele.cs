@@ -21,7 +21,10 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
     private readonly Func<string?> _adresseServeur;
     private readonly Func<LectureMedicalProject> _lireMedical;
     private readonly Func<DemandeInstallation, ResultatInstallation>? _executerInstallation;
+    private readonly Func<string, string, string, string, (bool Ok, string? Motif)>? _relierPourEssai;
     private int _etape;
+    private bool _relie;
+    private bool _essaiRelierFait;
     private string _message = "";
     private string _messageBlocage = "";
     private string _nomCabinet = "";
@@ -50,7 +53,8 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         Func<string?>? nomServeur = null,
         Func<string?>? adresseServeur = null,
         FabriqueInstallation? fabrique = null,
-        Func<DemandeInstallation, ResultatInstallation>? executerInstallation = null)
+        Func<DemandeInstallation, ResultatInstallation>? executerInstallation = null,
+        Func<string, string, string, string, (bool Ok, string? Motif)>? relierPourEssai = null)
     {
         _arguments = arguments;
         _detecter = detecter;
@@ -59,6 +63,7 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         _adresseServeur = adresseServeur ?? (() => null);
         _fabrique = fabrique;
         _executerInstallation = executerInstallation;
+        _relierPourEssai = relierPourEssai;
         Continuer = new CommandeSimple(() => _ = AvancerAsync(), PeutAvancer);
         ChoixRoles =
         [
@@ -157,7 +162,24 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
 
     public string Titre => Textes.Lire("install.titre");
 
-    public string LibelleContinuer => Textes.Lire(_etape >= 3 ? "install.ferme" : "install.continuer");
+    public string LibelleContinuer => AfficherRelier
+        ? Textes.Lire(_essaiRelierFait ? "relier.reessayer" : "relier.relier")
+        : Textes.Lire(_etape >= 3 ? "install.ferme" : "install.continuer");
+
+    public string TitreEtape => Textes.Lire(_etape switch
+    {
+        0 => "install.etape.accueil",
+        1 => "install.etape.role",
+        2 => "install.etape.infos",
+        3 when AfficherRelier => "install.etape.relier",
+        _ => "install.etape.fin",
+    });
+
+    public string LibelleProgression => string.Format(
+        CultureInfo.GetCultureInfo("fr-FR"),
+        Textes.Lire("install.etape.progression"),
+        Math.Min(_etape + 1, 4),
+        4);
 
     public string LibelleCompris => Textes.Lire("install.jai_compris");
 
@@ -221,13 +243,17 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
 
     public bool AfficherInfos => _etape == 2;
 
-    public bool AfficherResultat => _etape >= 3;
+    public bool AfficherResultat => _etape >= 3 && (!EstClientARelier || _relie);
 
     public bool AfficherCodeServeur => AfficherResultat && Role == "serveur" && !string.IsNullOrEmpty(CodeAffiche);
 
-    public bool AfficherRelier => Role is "posteCabinet" or "posteADistance" && _etape == 3;
+    public bool AfficherRelier => EstClientARelier && _etape == 3 && !_relie;
 
-    public bool AfficherAdresse => Role is "posteCabinet" or "posteADistance";
+    public bool AfficherAdresse => Role is "posteCabinet" or "posteADistance" && (_etape == 2 || AfficherRelier);
+
+    public bool AfficherVerificationLocale => AfficherResultat && !string.IsNullOrWhiteSpace(ResumeVerification);
+
+    private bool EstClientARelier => Role is "posteCabinet" or "posteADistance";
 
     public bool AfficherNomCabinet => Role is "serveur" or "posteUnique";
 
@@ -493,6 +519,9 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             OnPropertyChanged(nameof(AfficherServeurTravail));
             OnPropertyChanged(nameof(AfficherAdresse));
             OnPropertyChanged(nameof(AfficherRelier));
+            OnPropertyChanged(nameof(AfficherVerificationLocale));
+            OnPropertyChanged(nameof(TitreEtape));
+            OnPropertyChanged(nameof(LibelleContinuer));
             OnPropertyChanged(nameof(AfficherCodeServeur));
             foreach (var choix in ChoixRoles)
             {
@@ -632,20 +661,44 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
                 }
 
                 _etape = 3;
+                if (AfficherRelier)
+                {
+                    await ChercherServeurAsync().ConfigureAwait(true);
+                }
             }
-            else if (_etape == 3 && AfficherRelier && !string.IsNullOrWhiteSpace(CodeSaisi))
+            else if (_etape == 3 && AfficherRelier)
             {
+                if (string.IsNullOrWhiteSpace(CodeSaisi))
+                {
+                    SignalerBlocage(Textes.Lire("relier.code.manquant"), "code");
+                    RafraichirEtape();
+                    return;
+                }
+
                 InstallationEnCours = true;
+                bool relie;
                 try
                 {
-                    await Task.Run(() => Relier(CodeSaisi)).ConfigureAwait(true);
+                    relie = await Task.Run(() => Relier(CodeSaisi)).ConfigureAwait(true);
                 }
                 finally
                 {
                     InstallationEnCours = false;
                 }
 
+                _essaiRelierFait = true;
+                if (!relie)
+                {
+                    RafraichirEtape();
+                    return;
+                }
+
+                _relie = true;
                 _etape = 4;
+                if (!string.IsNullOrWhiteSpace(ResumeVerification) && ResumeVerification.StartsWith(Textes.Lire("verif.titre_ok"), StringComparison.Ordinal))
+                {
+                    Message = Textes.Lire("relier.reussi");
+                }
             }
             else
             {
@@ -783,12 +836,6 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
 
     private bool Relier(string code)
     {
-        if (_fabrique is null)
-        {
-            Message = Textes.Lire("relier.reussi");
-            return true;
-        }
-
         var hote = string.IsNullOrWhiteSpace(Adresse) ? _adresseServeur() : Adresse;
         if (string.IsNullOrWhiteSpace(hote))
         {
@@ -796,19 +843,36 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             return false;
         }
 
-        var (ok, motif) = _fabrique.Relieur.RelierAsync(
-            Vigie.Core.Stockage.MagasinVigie.RacineParDefaut,
-            hote,
-            code,
-            NomPoste,
-            Role).GetAwaiter().GetResult();
+        bool ok;
+        string? motif;
+        if (_relierPourEssai is not null)
+        {
+            (ok, motif) = _relierPourEssai(hote, code, NomPoste, Role);
+        }
+        else if (_fabrique is null)
+        {
+            Message = Textes.Lire("relier.reussi");
+            return true;
+        }
+        else
+        {
+            (ok, motif) = _fabrique.Relieur.RelierAsync(
+                Vigie.Core.Stockage.MagasinVigie.RacineParDefaut,
+                hote,
+                code,
+                NomPoste,
+                Role).GetAwaiter().GetResult();
+        }
+
         Message = ok
             ? Textes.Lire("relier.reussi")
             : motif switch
             {
                 "fenetreFermee" => Textes.Lire("relier.fenetre_fermee"),
                 "essaisEpuises" => Textes.Lire("relier.essais_epuises"),
-                _ => Textes.Lire("relier.code_faux"),
+                "preuveRefusee" => Textes.Lire("relier.code_faux"),
+                "reseau" or "tlsRefuse" or "autoriteRefusee" => Textes.Lire("relier.reseau"),
+                _ => Textes.Lire("relier.reseau"),
             };
         CodeSortie = ok ? 0 : 1;
         return ok;
@@ -924,7 +988,11 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         OnPropertyChanged(nameof(AfficherInfos));
         OnPropertyChanged(nameof(AfficherResultat));
         OnPropertyChanged(nameof(AfficherRelier));
+        OnPropertyChanged(nameof(AfficherAdresse));
+        OnPropertyChanged(nameof(AfficherVerificationLocale));
         OnPropertyChanged(nameof(LibelleContinuer));
+        OnPropertyChanged(nameof(TitreEtape));
+        OnPropertyChanged(nameof(LibelleProgression));
         OnPropertyChanged(nameof(AfficherCodeServeur));
         OnPropertyChanged(nameof(AfficherCorrigerRole));
         OnPropertyChanged(nameof(AfficherChoixManuel));

@@ -57,6 +57,76 @@ public sealed class VerificationInstallationTests
     }
 
     [Fact]
+    public void Reseau_serveur_attend_l_ecoute_puis_reussit()
+    {
+        var ctx = Contexte();
+        var ecoute = new EcouteRetardee { LecturesAvantEcoute = 2 };
+        var verif = new VerificationInstallation(
+            ctx.Service,
+            ctx.Acl,
+            ctx.Signature,
+            ctx.PareFeu,
+            ecoute,
+            ctx.Icone,
+            ctx.Canal,
+            TimeProvider.System,
+            true,
+            "prog",
+            "donnees",
+            TimeSpan.FromSeconds(3));
+        var r = verif.Executer(ctx.Etat("serveur"));
+        Assert.Equal("verif.reseau_serveur", r.Points[3].Cle);
+        Assert.Equal(Niveau.EnOrdre, r.Points[3].Niveau);
+        Assert.True(r.Ok);
+    }
+
+    [Fact]
+    public void Reseau_serveur_echoue_si_les_ports_restent_fermes()
+    {
+        var ctx = Contexte();
+        ctx.Ecoute.Tcp = false;
+        ctx.Ecoute.Udp = false;
+        var verif = new VerificationInstallation(
+            ctx.Service,
+            ctx.Acl,
+            ctx.Signature,
+            ctx.PareFeu,
+            ctx.Ecoute,
+            ctx.Icone,
+            ctx.Canal,
+            TimeProvider.System,
+            true,
+            "prog",
+            "donnees",
+            TimeSpan.FromMilliseconds(400));
+        var r = verif.Executer(ctx.Etat("serveur"));
+        Assert.Equal(Niveau.Probleme, r.Points[3].Niveau);
+        Assert.False(r.Ok);
+    }
+
+    [Fact]
+    public void Reseau_serveur_echoue_si_pare_feu_absent_meme_apres_attente()
+    {
+        var ctx = Contexte();
+        ctx.PareFeu.RetirerReglesVigie();
+        var verif = new VerificationInstallation(
+            ctx.Service,
+            ctx.Acl,
+            ctx.Signature,
+            ctx.PareFeu,
+            ctx.Ecoute,
+            ctx.Icone,
+            ctx.Canal,
+            TimeProvider.System,
+            true,
+            "prog",
+            "donnees",
+            TimeSpan.FromMilliseconds(400));
+        var r = verif.Executer(ctx.Etat("serveur"));
+        Assert.Equal(Niveau.Probleme, r.Points[3].Niveau);
+    }
+
+    [Fact]
     public void Echec_icone()
     {
         var ctx = Contexte();

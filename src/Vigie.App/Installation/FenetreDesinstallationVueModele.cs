@@ -68,6 +68,8 @@ public sealed class FenetreDesinstallationVueModele : INotifyPropertyChanged
 
     public string Titre => Textes.Lire("desinstall.titre");
 
+    public string TitreEtape => Textes.Lire("desinstall.etape");
+
     public string Resume => Textes.Lire("desinstall.resume");
 
     public string Retire => Textes.Lire("desinstall.retire");

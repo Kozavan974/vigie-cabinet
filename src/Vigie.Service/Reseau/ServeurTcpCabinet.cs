@@ -23,6 +23,8 @@ public sealed class ServeurTcpCabinet : IDisposable
     private Task? _boucle;
     private readonly List<Task> _sessions = [];
     private readonly object _verrou = new();
+    private DateTime _dernierJournalIo = DateTime.MinValue;
+    private string _dernierEtapeIo = "";
 
     public ServeurTcpCabinet(OptionsReseauCabinet options)
     {
@@ -191,6 +193,7 @@ public sealed class ServeurTcpCabinet : IDisposable
             }
             catch (IOException)
             {
+                NoterIoInterrompue(etape);
             }
             catch (OperationCanceledException)
             {
@@ -201,6 +204,23 @@ public sealed class ServeurTcpCabinet : IDisposable
                     "Session reseau interrompue ; " + etape + " ; " + ex.GetType().Name + ".");
             }
         }
+    }
+
+    private void NoterIoInterrompue(string etape)
+    {
+        var maintenant = DateTime.UtcNow;
+        lock (_verrou)
+        {
+            if (etape == _dernierEtapeIo && maintenant - _dernierJournalIo < TimeSpan.FromSeconds(5))
+            {
+                return;
+            }
+
+            _dernierEtapeIo = etape;
+            _dernierJournalIo = maintenant;
+        }
+
+        _options.Noter?.Invoke("Session reseau interrompue ; " + etape + " ; IOException.");
     }
 
     private async Task SessionAppairageAsync(SslStream ssl, CompteurRejetsLiaison rejets, CancellationToken annulation)

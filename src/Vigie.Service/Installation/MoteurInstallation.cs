@@ -216,7 +216,7 @@ public sealed class MoteurInstallation
             _etapes.Add("autoritePareFeu");
         }
 
-        if (Directory.EnumerateFiles(demande.RacineDonnees, "*.pfx", SearchOption.AllDirectories).Any())
+        if (EnumerationDossierVigie.ContientFichierPfx(demande.RacineDonnees))
         {
             return Echec("pfxInterdit");
         }

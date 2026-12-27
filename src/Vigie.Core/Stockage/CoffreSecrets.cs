@@ -15,7 +15,7 @@ public sealed class CoffreSecrets
     {
         _chemins = chemins;
         _journal = journal;
-        Directory.CreateDirectory(_chemins.Secrets);
+        CheminsStockage.CreerDossierSiAccessible(_chemins.Secrets);
     }
 
     public bool Enregistrer(string reference, string usage, ReadOnlySpan<byte> secret)

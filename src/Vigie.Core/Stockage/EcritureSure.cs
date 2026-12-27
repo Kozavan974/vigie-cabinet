@@ -18,7 +18,10 @@ internal static class EcritureSure
             return;
         }
 
-        foreach (var fichier in Directory.EnumerateFiles(racine, "*" + SuffixeTemporaire, SearchOption.AllDirectories))
+        foreach (var fichier in Directory.EnumerateFiles(
+                     racine,
+                     "*" + SuffixeTemporaire,
+                     EnumerationDossierVigie.Options))
         {
             try
             {

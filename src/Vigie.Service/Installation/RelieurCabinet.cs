@@ -41,10 +41,21 @@ public sealed class RelieurCabinet
                 role,
                 annulation).ConfigureAwait(false);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
-            Noter(racineDonnees, "connexion", ex.GetType().Name, "reseau");
-            return (false, "reseau");
+            var etape = string.IsNullOrWhiteSpace(client.DerniereEtape) ? "connexion" : client.DerniereEtape;
+            var type = string.IsNullOrWhiteSpace(client.DernierTypeErreur)
+                ? ex.GetType().Name
+                : client.DernierTypeErreur;
+            var motif = string.IsNullOrWhiteSpace(client.MotifRefus)
+                ? (ExceptionReseau.EstErreurReseau(ex) ? "reseau" : "technique")
+                : client.MotifRefus;
+            Noter(racineDonnees, etape, type, motif);
+            return (false, motif);
         }
 
         if (!ok)
@@ -58,9 +69,19 @@ public sealed class RelieurCabinet
             return (false, motif);
         }
 
-        var magasin = MagasinVigie.Ouvrir(racineDonnees);
+        MagasinVigie magasin;
+        try
+        {
+            magasin = MagasinVigie.Ouvrir(racineDonnees);
+        }
+        catch (Exception ex)
+        {
+            Noter(racineDonnees, "enregistrement", ex.GetType().Name, "enregistrement");
+            return (false, "enregistrement");
+        }
+
         client.EnregistrerCertificats(magasin.DossierAutorite);
-        if (Directory.EnumerateFiles(racineDonnees, "*.pfx", SearchOption.AllDirectories).Any())
+        if (EnumerationDossierVigie.ContientFichierPfx(racineDonnees))
         {
             Noter(racineDonnees, "enregistrement", "pfxInterdit", "pfxInterdit");
             return (false, "pfxInterdit");
@@ -95,16 +116,20 @@ public sealed class RelieurCabinet
         return (true, null);
     }
 
-    private static void Noter(string racineDonnees, string etape, string type, string motif)
+    public static void NoterParcours(string racineDonnees, string message)
     {
         try
         {
-            var magasin = MagasinVigie.Ouvrir(racineDonnees);
-            magasin.Journal.Noter(
-                "Appairage client ; " + etape + " ; " + type + " ; " + motif + ".");
+            var journaux = Path.Combine(racineDonnees, "journaux");
+            Directory.CreateDirectory(journaux);
+            var journal = new JournalTechnique(journaux, LimitesStockage.Production, TimeProvider.System);
+            journal.Noter(message);
         }
         catch (Exception)
         {
         }
     }
+
+    private static void Noter(string racineDonnees, string etape, string type, string motif) =>
+        NoterParcours(racineDonnees, "Appairage client ; " + etape + " ; " + type + " ; " + motif + ".");
 }

@@ -7,6 +7,7 @@ using System.Windows.Input;
 using Vigie.Core;
 using Vigie.Core.Almapro;
 using Vigie.Core.Role;
+using Vigie.Core.Stockage;
 using Vigie.Service.Installation;
 using Vigie.Texts;
 
@@ -22,8 +23,10 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
     private readonly Func<LectureMedicalProject> _lireMedical;
     private readonly Func<DemandeInstallation, ResultatInstallation>? _executerInstallation;
     private readonly Func<string, string, string, string, (bool Ok, string? Motif)>? _relierPourEssai;
+    private readonly Func<EtatPoste?> _lireEtat;
     private int _etape;
     private bool _relie;
+    private bool _reporteSansRelier;
     private bool _essaiRelierFait;
     private string _message = "";
     private string _messageBlocage = "";
@@ -54,7 +57,8 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         Func<string?>? adresseServeur = null,
         FabriqueInstallation? fabrique = null,
         Func<DemandeInstallation, ResultatInstallation>? executerInstallation = null,
-        Func<string, string, string, string, (bool Ok, string? Motif)>? relierPourEssai = null)
+        Func<string, string, string, string, (bool Ok, string? Motif)>? relierPourEssai = null,
+        Func<EtatPoste?>? lireEtat = null)
     {
         _arguments = arguments;
         _detecter = detecter;
@@ -64,6 +68,7 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         _fabrique = fabrique;
         _executerInstallation = executerInstallation;
         _relierPourEssai = relierPourEssai;
+        _lireEtat = lireEtat ?? (() => null);
         Continuer = new CommandeSimple(() => _ = AvancerAsync(), PeutAvancer);
         ChoixRoles =
         [
@@ -91,8 +96,10 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         });
         ContinuerSansRelier = new CommandeSimple(() =>
         {
+            _reporteSansRelier = true;
             Message = Textes.Lire("relier.plus_tard");
-            Application.Current?.Windows.OfType<FenetreInstallation>().FirstOrDefault()?.Close();
+            CodeSortie = 0;
+            RafraichirEtape();
         });
         ChercherServeur = new CommandeSimple(() => _ = ChercherServeurAsync());
         CorrigerRole = new CommandeSimple(() =>
@@ -123,7 +130,20 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             () => lecteur.LireDepuisDossierWindows(),
             () => sondeServeur.DernierNomWindows,
             () => sondeServeur.DerniereAdresse,
-            fabrique);
+            fabrique,
+            lireEtat: LireEtatProduction);
+    }
+
+    private static EtatPoste? LireEtatProduction()
+    {
+        try
+        {
+            return MagasinVigie.Ouvrir(MagasinVigie.RacineParDefaut).Etat;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -243,15 +263,18 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
 
     public bool AfficherInfos => _etape == 2;
 
-    public bool AfficherResultat => _etape >= 3 && (!EstClientARelier || _relie);
+    public bool AfficherResultat => _etape >= 3 && (!EstClientARelier || _relie || _reporteSansRelier);
 
     public bool AfficherCodeServeur => AfficherResultat && Role == "serveur" && !string.IsNullOrEmpty(CodeAffiche);
 
-    public bool AfficherRelier => EstClientARelier && _etape == 3 && !_relie;
+    public bool AfficherRelier => EstClientARelier && _etape == 3 && !_relie && !_reporteSansRelier;
 
     public bool AfficherAdresse => Role is "posteCabinet" or "posteADistance" && (_etape == 2 || AfficherRelier);
 
-    public bool AfficherVerificationLocale => AfficherResultat && !string.IsNullOrWhiteSpace(ResumeVerification);
+    public bool AfficherVerificationLocale =>
+        AfficherResultat
+        && !string.IsNullOrWhiteSpace(ResumeVerification)
+        && (!EstClientARelier || _relie);
 
     private bool EstClientARelier => Role is "posteCabinet" or "posteADistance";
 
@@ -661,13 +684,16 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
                 }
 
                 _etape = 3;
+                PreparerAppairageDepuisEtat();
                 if (AfficherRelier)
                 {
+                    NoterParcoursClient("Appairage client ; etape ; saisie.");
                     await ChercherServeurAsync().ConfigureAwait(true);
                 }
             }
             else if (_etape == 3 && AfficherRelier)
             {
+                NoterParcoursClient("Appairage client ; etape ; soumission.");
                 if (string.IsNullOrWhiteSpace(CodeSaisi))
                 {
                     SignalerBlocage(Textes.Lire("relier.code.manquant"), "code");
@@ -816,22 +842,73 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
 
     private async Task ChercherServeurAsync()
     {
+        var adresseAvant = Adresse;
         Message = Role == "posteADistance"
             ? Textes.Lire("relier.distance")
             : Textes.Lire("relier.recherche");
-        await Task.Run(DetecterRole).ConfigureAwait(true);
-        if (!string.IsNullOrWhiteSpace(Adresse))
+        await Task.Run(() => _ = _detecter()).ConfigureAwait(true);
+        var trouvee = _adresseServeur();
+        if (!string.IsNullOrWhiteSpace(trouvee))
         {
+            Adresse = trouvee;
+            NoterParcoursClient("Appairage client ; decouverte ; serveur trouve.");
             Message = string.Format(
                 Role == "posteADistance" ? Textes.Lire("relier.distance.trouve") : Textes.Lire("relier.trouve"),
                 Adresse);
+            return;
         }
-        else
+
+        if (string.IsNullOrWhiteSpace(Adresse))
         {
-            Message = Role == "posteADistance"
-                ? Textes.Lire("relier.distance.introuvable")
-                : Textes.Lire("relier.introuvable");
+            Adresse = adresseAvant;
         }
+
+        if (string.IsNullOrWhiteSpace(Adresse))
+        {
+            Adresse = LireAdresseEtat() ?? "";
+        }
+
+        NoterParcoursClient("Appairage client ; decouverte ; aucun serveur trouve.");
+        Message = Role == "posteADistance"
+            ? Textes.Lire("relier.distance.introuvable")
+            : Textes.Lire("relier.introuvable");
+    }
+
+    private void PreparerAppairageDepuisEtat()
+    {
+        var etat = _lireEtat();
+        if (etat is null)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Role)
+            && etat.Role is "posteCabinet" or "posteADistance"
+            && !etat.Appairage.Relie)
+        {
+            Role = etat.Role;
+        }
+
+        if (string.IsNullOrWhiteSpace(Adresse) && !string.IsNullOrWhiteSpace(etat.Appairage.AdresseServeur))
+        {
+            Adresse = etat.Appairage.AdresseServeur;
+        }
+    }
+
+    private string? LireAdresseEtat()
+    {
+        var adresse = _lireEtat()?.Appairage.AdresseServeur;
+        return string.IsNullOrWhiteSpace(adresse) ? null : adresse;
+    }
+
+    private void NoterParcoursClient(string message)
+    {
+        if (_fabrique is null)
+        {
+            return;
+        }
+
+        RelieurCabinet.NoterParcours(MagasinVigie.RacineParDefaut, message);
     }
 
     private bool Relier(string code)
@@ -871,8 +948,12 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
                 "fenetreFermee" => Textes.Lire("relier.fenetre_fermee"),
                 "essaisEpuises" => Textes.Lire("relier.essais_epuises"),
                 "preuveRefusee" => Textes.Lire("relier.code_faux"),
-                "reseau" or "tlsRefuse" or "autoriteRefusee" => Textes.Lire("relier.reseau"),
-                _ => Textes.Lire("relier.reseau"),
+                "tlsRefuse" or "tls_refuse" => Textes.Lire("relier.tls"),
+                "autoriteRefusee" => Textes.Lire("relier.autorite"),
+                "reseau" => Textes.Lire("relier.reseau"),
+                "enregistrement" => Textes.Lire("relier.enregistrement"),
+                "technique" or "pfxInterdit" => Textes.Lire("relier.technique"),
+                _ => Textes.Lire("relier.technique"),
             };
         CodeSortie = ok ? 0 : 1;
         return ok;
@@ -1001,8 +1082,17 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         (Continuer as CommandeSimple)?.Rafraichir();
     }
 
-    private void OnPropertyChanged([CallerMemberName] string? nom = null) =>
+    private void OnPropertyChanged([CallerMemberName] string? nom = null)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess())
+        {
+            dispatcher.Invoke(() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nom)));
+            return;
+        }
+
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nom));
+    }
 }
 
 public sealed class ChoixRole : INotifyPropertyChanged
@@ -1054,7 +1144,17 @@ internal sealed class CommandeSimple : ICommand
 
     public void Execute(object? parameter) => _action();
 
-    public void Rafraichir() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+    public void Rafraichir()
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess())
+        {
+            dispatcher.Invoke(() => CanExecuteChanged?.Invoke(this, EventArgs.Empty));
+            return;
+        }
+
+        CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+    }
 }
 
 internal sealed class CommandeRole : ICommand

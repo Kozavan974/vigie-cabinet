@@ -9,12 +9,6 @@
         FontFamily="Segoe UI"
         Background="#F6F7F9"
         WindowStartupLocation="CenterScreen">
-    <Window.Resources>
-        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="MinHeight" Value="36" />
-            <Setter Property="Padding" Value="14,6" />
-        </Style>
-    </Window.Resources>
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -30,11 +24,14 @@
                        AutomationProperties.Name="{Binding TitreEtape}" />
         </Border>
 
-        <Border Grid.Row="1"
+        <Border x:Name="Carte"
+                Grid.Row="1"
                 Background="White"
                 BorderBrush="#E2E6EC"
                 BorderThickness="1"
-                CornerRadius="8">
+                CornerRadius="8"
+                ClipToBounds="True"
+                SizeChanged="Carte_SizeChanged">
             <ScrollViewer Style="{StaticResource DefilementInstallation}">
                 <StackPanel>
                     <TextBlock Text="{Binding Resume}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,12" />

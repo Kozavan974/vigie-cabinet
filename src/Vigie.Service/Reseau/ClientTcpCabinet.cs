@@ -240,7 +240,7 @@ public sealed class ClientTcpCabinet : IDisposable
         catch (Exception ex)
         {
             DernierTypeErreur = ex.GetType().Name;
-            MotifRefus = "reseau";
+            MotifRefus = ExceptionReseau.EstErreurReseau(ex) ? "reseau" : "technique";
             return false;
         }
         finally

@@ -245,6 +245,47 @@ public sealed class AppairageTlsTests
     }
 
     [Fact]
+    public async Task Relieur_journalise_meme_si_secrets_sont_reserves_au_systeme()
+    {
+        using var env = new EnvironnementReseauEssai(clesExportables: false);
+        env.Fenetre.OuvrirAjoutPoste();
+        using var serveur = new ServeurTcpCabinet(env.Options);
+        serveur.Demarrer();
+
+        using var dossier = new DossierEssai();
+        Directory.CreateDirectory(Path.Combine(dossier.Racine, "autorite"));
+        var magasinClient = MagasinVigie.Ouvrir(dossier.Racine);
+        magasinClient.Etat.Role = "posteCabinet";
+        magasinClient.EcrireEtat(magasinClient.Etat);
+
+        var secrets = Path.Combine(dossier.Racine, "secrets");
+        var acl = new GestionnaireAclWindows();
+        acl.AppliquerSecrets(secrets);
+        var magasin = MagasinVigie.Ouvrir(dossier.Racine);
+        Assert.Equal("posteCabinet", magasin.Etat.Role);
+
+        using var clientCles = new MagasinClesEssai(exportable: false);
+        var relieur = new RelieurCabinet(clientCles, new ServiceMemoire());
+        var (ok, motif) = await relieur.RelierAsync(
+            dossier.Racine,
+            "127.0.0.1",
+            "mauvais-code",
+            "Accueil",
+            "posteCabinet",
+            port: serveur.PortLocal);
+        Assert.False(ok);
+        Assert.False(string.IsNullOrWhiteSpace(motif));
+        var journaux = Directory.GetFiles(Path.Combine(dossier.Racine, "journaux"), "*.log");
+        Assert.NotEmpty(journaux);
+        var texte = string.Join(Environment.NewLine, journaux.Select(File.ReadAllText));
+        Assert.Contains("Appairage client ;", texte, StringComparison.Ordinal);
+        Assert.DoesNotContain("mauvais-code", texte, StringComparison.OrdinalIgnoreCase);
+        RelieurCabinet.NoterParcours(dossier.Racine, "Appairage client ; decouverte ; serveur trouve.");
+        texte = string.Join(Environment.NewLine, Directory.GetFiles(Path.Combine(dossier.Racine, "journaux"), "*.log").Select(File.ReadAllText));
+        Assert.Contains("Appairage client ; decouverte ; serveur trouve.", texte, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Faux_code_refuse_et_compte_essai()
     {
         using var env = new EnvironnementReseauEssai();

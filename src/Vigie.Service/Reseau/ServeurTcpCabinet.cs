@@ -23,8 +23,7 @@ public sealed class ServeurTcpCabinet : IDisposable
     private Task? _boucle;
     private readonly List<Task> _sessions = [];
     private readonly object _verrou = new();
-    private DateTime _dernierJournalIo = DateTime.MinValue;
-    private string _dernierEtapeIo = "";
+    private readonly Dictionary<string, long> _dernierJournalIoParEtape = new(StringComparer.Ordinal);
 
     public ServeurTcpCabinet(OptionsReseauCabinet options)
     {
@@ -206,18 +205,18 @@ public sealed class ServeurTcpCabinet : IDisposable
         }
     }
 
-    private void NoterIoInterrompue(string etape)
+    internal void NoterIoInterrompue(string etape)
     {
-        var maintenant = DateTime.UtcNow;
+        var maintenant = Environment.TickCount64;
         lock (_verrou)
         {
-            if (etape == _dernierEtapeIo && maintenant - _dernierJournalIo < TimeSpan.FromSeconds(5))
+            if (_dernierJournalIoParEtape.TryGetValue(etape, out var dernier)
+                && maintenant - dernier < 5_000)
             {
                 return;
             }
 
-            _dernierEtapeIo = etape;
-            _dernierJournalIo = maintenant;
+            _dernierJournalIoParEtape[etape] = maintenant;
         }
 
         _options.Noter?.Invoke("Session reseau interrompue ; " + etape + " ; IOException.");

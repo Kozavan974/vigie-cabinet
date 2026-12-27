@@ -1,3 +1,5 @@
+using System.Security.Principal;
+
 namespace Vigie.Core.Stockage;
 
 internal sealed class CheminsStockage
@@ -45,8 +47,31 @@ internal sealed class CheminsStockage
         Directory.CreateDirectory(Resultats);
         Directory.CreateDirectory(Copies);
         Directory.CreateDirectory(Journaux);
-        Directory.CreateDirectory(Secrets);
+        CreerDossierSiAccessible(Secrets);
         Directory.CreateDirectory(Autorite);
+    }
+
+    internal static void CreerDossierSiAccessible(string dossier)
+    {
+        try
+        {
+            Directory.CreateDirectory(dossier);
+        }
+        catch (UnauthorizedAccessException) when (PeutIgnorerAccesSecrets())
+        {
+            // Assistant Admin : secrets déjà réservé au système.
+        }
+    }
+
+    private static bool PeutIgnorerAccesSecrets()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return false;
+        }
+
+        using var identite = WindowsIdentity.GetCurrent();
+        return !identite.IsSystem;
     }
 
     public string ResultatsDuPoste(string nomPoste) =>

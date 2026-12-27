@@ -157,21 +157,28 @@
                                  AutomationProperties.Name="{Binding LibelleAdresse}" />
                     </StackPanel>
 
-                    <StackPanel Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <TextBlock Text="{Binding LibelleAdresse}" TextWrapping="Wrap" FontSize="13" />
+                    <StackPanel x:Name="PanneauRelier"
+                                Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <TextBlock Text="{Binding LibelleAdresse}" TextWrapping="Wrap" FontSize="13"
+                                   Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <TextBox x:Name="ChampAdresseRelier"
                                  Text="{Binding Adresse, UpdateSourceTrigger=PropertyChanged}"
                                  Margin="0,4,0,12"
+                                 Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}"
                                  AutomationProperties.Name="{Binding LibelleAdresse}" />
-                        <TextBlock Text="{Binding LibelleCode}" FontSize="13" />
+                        <TextBlock Text="{Binding LibelleCode}" FontSize="13"
+                                   Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <PasswordBox x:Name="CodeCabinet" Margin="0,4,0,12"
                                      PasswordChanged="CodeCabinet_PasswordChanged"
+                                     Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}"
                                      AutomationProperties.Name="{Binding LibelleCode}" />
                         <Button Style="{StaticResource BoutonContour}" Content="{Binding LibelleChercher}"
                                 Command="{Binding ChercherServeur}" HorizontalAlignment="Left"
+                                Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 AutomationProperties.Name="{Binding LibelleChercher}" />
                         <Button Style="{StaticResource BoutonContour}" Content="{Binding LibelleContinuerSans}"
                                 Command="{Binding ContinuerSansRelier}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 AutomationProperties.Name="{Binding LibelleContinuerSans}" />
                     </StackPanel>
 

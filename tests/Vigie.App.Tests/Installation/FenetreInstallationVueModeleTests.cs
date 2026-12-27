@@ -4,6 +4,7 @@ using Vigie.App.Presentation;
 using Vigie.App.Services;
 using Vigie.Core.Almapro;
 using Vigie.Core.Role;
+using Vigie.Core.Stockage;
 using Vigie.Service.Installation;
 using Vigie.Texts;
 
@@ -19,7 +20,10 @@ public sealed class FenetreInstallationVueModeleTests
         Assert.True(Textes.Existe("relier.code"));
         Assert.True(Textes.Existe("relier.reessayer"));
         Assert.True(Textes.Existe("relier.reseau"));
+        Assert.True(Textes.Existe("relier.tls"));
+        Assert.True(Textes.Existe("relier.autorite"));
         Assert.True(Textes.Existe("relier.code.manquant"));
+        Assert.Contains("pas encore relié", Textes.Lire("relier.plus_tard"), StringComparison.Ordinal);
         Assert.True(Textes.Existe("install.etape.relier"));
         Assert.True(Textes.Existe("desinstall.titre"));
         Assert.True(Textes.Existe("a_propos.editeur"));
@@ -251,6 +255,147 @@ public sealed class FenetreInstallationVueModeleTests
     }
 
     [Fact]
+    public async Task Poste_cabinet_serveur_detecte_affiche_l_appairage_avec_adresse()
+    {
+        var modele = CreerClient(() => "192.168.7.128");
+        await AllerJusquALAppairageAsync(modele);
+
+        Assert.Equal(3, modele.Etape);
+        Assert.True(modele.AfficherRelier);
+        Assert.False(modele.AfficherResultat);
+        Assert.Equal("192.168.7.128", modele.Adresse);
+        Assert.Contains("192.168.7.128", modele.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Installation vérifiée", modele.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Poste_cabinet_sans_serveur_affiche_l_appairage_et_l_adresse_saisissable()
+    {
+        var modele = CreerClient(() => null);
+        await AllerJusquALAppairageAsync(modele);
+
+        Assert.Equal(3, modele.Etape);
+        Assert.True(modele.AfficherRelier);
+        Assert.False(modele.AfficherResultat);
+        Assert.True(string.IsNullOrWhiteSpace(modele.Adresse));
+        Assert.Equal(Textes.Lire("relier.introuvable"), modele.Message);
+        modele.Adresse = "192.168.7.128";
+        Assert.Equal("192.168.7.128", modele.Adresse);
+        Assert.DoesNotContain("Installation vérifiée", modele.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Poste_cabinet_reprise_adresse_deja_connue_affiche_l_appairage()
+    {
+        var etat = EtatPoste.CreerDefaut();
+        etat.Role = "posteCabinet";
+        etat.Appairage.Relie = false;
+        etat.Appairage.AdresseServeur = "192.168.7.128";
+        var modele = CreerClient(() => null, () => etat);
+        await AllerJusquALAppairageAsync(modele);
+
+        Assert.Equal(3, modele.Etape);
+        Assert.True(modele.AfficherRelier);
+        Assert.False(modele.AfficherResultat);
+        Assert.Equal("192.168.7.128", modele.Adresse);
+        Assert.DoesNotContain("Installation vérifiée", modele.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Poste_cabinet_non_relie_n_atteint_pas_installation_verifiee()
+    {
+        var modele = CreerClient(() => "192.168.7.128");
+        await AllerJusquALAppairageAsync(modele);
+        await modele.AvancerPourEssaiAsync();
+
+        Assert.Equal(3, modele.Etape);
+        Assert.True(modele.AfficherRelier);
+        Assert.False(modele.AfficherResultat);
+        Assert.Equal(Textes.Lire("relier.code.manquant"), modele.MessageBlocage);
+
+        modele.ContinuerSansRelier.Execute(null);
+        Assert.False(modele.AfficherRelier);
+        Assert.True(modele.AfficherResultat);
+        Assert.False(modele.AfficherVerificationLocale);
+        Assert.Equal(Textes.Lire("relier.plus_tard"), modele.Message);
+        Assert.Contains("pas encore relié", modele.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Installation vérifiée", modele.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Appairage_tls_et_autorite_ont_des_messages_distincts()
+    {
+        var tls = CreerClient(() => "192.168.7.128", relier: (_, _, _, _) => (false, "tlsRefuse"));
+        await AllerJusquALAppairageAsync(tls);
+        tls.CodeSaisi = "PT-1938";
+        await tls.AvancerPourEssaiAsync();
+        Assert.Equal(Textes.Lire("relier.tls"), tls.Message);
+        Assert.NotEqual(Textes.Lire("relier.reseau"), tls.Message);
+
+        var autorite = CreerClient(() => "192.168.7.128", relier: (_, _, _, _) => (false, "autoriteRefusee"));
+        await AllerJusquALAppairageAsync(autorite);
+        autorite.CodeSaisi = "PT-1938";
+        await autorite.AvancerPourEssaiAsync();
+        Assert.Equal(Textes.Lire("relier.autorite"), autorite.Message);
+        Assert.NotEqual(Textes.Lire("relier.reseau"), autorite.Message);
+        Assert.NotEqual(Textes.Lire("relier.code_faux"), autorite.Message);
+    }
+
+    [Fact]
+    public async Task Appairage_enregistrement_et_technique_ont_des_messages_distincts()
+    {
+        var enregistrement = CreerClient(() => "192.168.7.128", relier: (_, _, _, _) => (false, "enregistrement"));
+        await AllerJusquALAppairageAsync(enregistrement);
+        enregistrement.CodeSaisi = "PT-1938";
+        await enregistrement.AvancerPourEssaiAsync();
+        Assert.Equal(Textes.Lire("relier.enregistrement"), enregistrement.Message);
+        Assert.NotEqual(Textes.Lire("relier.reseau"), enregistrement.Message);
+        Assert.NotEqual(Textes.Lire("relier.code_faux"), enregistrement.Message);
+
+        var technique = CreerClient(() => "192.168.7.128", relier: (_, _, _, _) => (false, "technique"));
+        await AllerJusquALAppairageAsync(technique);
+        technique.CodeSaisi = "PT-1938";
+        await technique.AvancerPourEssaiAsync();
+        Assert.Equal(Textes.Lire("relier.technique"), technique.Message);
+        Assert.NotEqual(Textes.Lire("relier.reseau"), technique.Message);
+        Assert.NotEqual(Textes.Lire("relier.code_faux"), technique.Message);
+        Assert.True(technique.AfficherRelier);
+    }
+
+    [Fact]
+    public async Task Appairage_client_reste_affiche_si_la_seconde_detection_redemande_le_role()
+    {
+        var appels = 0;
+        var modele = new FenetreInstallationVueModele(
+            new ArgumentsLancement { Mode = ModeLancement.Installer, Silencieux = true, Accepte = true },
+            () =>
+            {
+                appels++;
+                return appels == 1
+                    ? ResultatDetectionRole.RoleTrouve("posteCabinet", 4)
+                    : ResultatDetectionRole.Demander(6);
+            },
+            () => new LectureMedicalProject { FichierPresent = false },
+            adresseServeur: () => appels <= 1 ? "192.168.7.128" : null,
+            executerInstallation: _ => new ResultatInstallation { Ok = true });
+
+        modele.Compris = true;
+        await modele.AvancerPourEssaiAsync();
+        modele.ChoisirRole.Execute("posteCabinet");
+        await modele.AvancerPourEssaiAsync();
+        modele.NomPoste = "CLIENT-LABO";
+        modele.Adresse = "192.168.7.128";
+        await modele.AvancerPourEssaiAsync();
+
+        Assert.Equal(3, modele.Etape);
+        Assert.Equal("posteCabinet", modele.Role);
+        Assert.True(modele.AfficherRelier);
+        Assert.False(modele.AfficherResultat);
+        Assert.Equal("192.168.7.128", modele.Adresse);
+        Assert.DoesNotContain("Installation vérifiée", modele.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Appairage_client_echec_puis_succes_reste_sur_le_reessai()
     {
         var tentatives = 0;
@@ -378,6 +523,40 @@ public sealed class FenetreInstallationVueModeleTests
         Assert.Equal(2, modele.Etape);
         Assert.True(modele.AfficherInfos);
     }
+
+    private static async Task AllerJusquALAppairageAsync(FenetreInstallationVueModele modele)
+    {
+        modele.Compris = true;
+        await modele.AvancerPourEssaiAsync();
+        modele.ChoisirRole.Execute("posteCabinet");
+        await modele.AvancerPourEssaiAsync();
+        modele.NomPoste = "CLIENT-LABO";
+        await modele.AvancerPourEssaiAsync();
+    }
+
+    private static FenetreInstallationVueModele CreerClient(
+        Func<string?> adresseServeur,
+        Func<EtatPoste?>? lireEtat = null,
+        Func<string, string, string, string, (bool Ok, string? Motif)>? relier = null) =>
+        new(
+            new ArgumentsLancement { Mode = ModeLancement.Installer, Silencieux = true, Accepte = true },
+            () => ResultatDetectionRole.RoleTrouve("posteCabinet", 4),
+            () => new LectureMedicalProject { FichierPresent = false },
+            adresseServeur: adresseServeur,
+            executerInstallation: _ => new ResultatInstallation
+            {
+                Ok = true,
+                Verification = new ResultatVerificationInstallation
+                {
+                    Ok = true,
+                    Points =
+                    [
+                        new PointVerification { Cle = "verif.veille", Niveau = Vigie.Core.Niveau.EnOrdre },
+                    ],
+                },
+            },
+            relierPourEssai: relier,
+            lireEtat: lireEtat);
 
     private static FenetreInstallationVueModele Creer(
         ResultatDetectionRole detection,

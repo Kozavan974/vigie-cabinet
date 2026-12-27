@@ -259,10 +259,14 @@ d'erreur : ils vont dans les journaux de Vigie et dans « Détails techniques »
 | `relier.code.manquant` | Saisissez le code cabinet affiché sur le serveur, puis réessayez. |
 | `relier.code_faux` | Ce code ne correspond pas. Vérifiez-le sur le serveur (Paramètres, Code cabinet) et saisissez-le à nouveau. |
 | `relier.reseau` | Ce poste n'a pas pu joindre le serveur. Vérifiez que le serveur est allumé et que l'adresse est juste, puis réessayez. Votre maintenance peut le faire pour vous. |
+| `relier.enregistrement` | Ce poste n'a pas pu enregistrer la liaison avec le cabinet. Réessayez. Votre maintenance peut le faire pour vous. |
+| `relier.technique` | La liaison avec le serveur n'a pas pu se terminer. Réessayez. Votre maintenance peut le faire pour vous. |
+| `relier.tls` | La liaison sécurisée avec le serveur n'a pas pu s'établir. Vérifiez que le serveur est allumé, puis réessayez. Votre maintenance peut le faire pour vous. |
+| `relier.autorite` | Ce serveur n'est pas reconnu comme celui du cabinet. Vérifiez l'adresse du serveur, puis réessayez. Votre maintenance peut le faire pour vous. |
 | `relier.essais_epuises` | Trop d'essais. Sur le serveur, cliquez sur « Ajouter un poste », puis saisissez le code ici. |
 | `relier.fenetre_fermee` | L'ajout de postes n'est plus ouvert. Sur le serveur, cliquez sur « Ajouter un poste », puis saisissez le code ici. |
 | `relier.reussi` | Ce poste est relié au cabinet. Vigie fait une première vérification… |
-| `relier.plus_tard` | Vous pourrez relier ce poste plus tard : Paramètres, « Relier ce poste au cabinet ». |
+| `relier.plus_tard` | Ce poste n'est pas encore relié au cabinet. Vous pourrez le relier plus tard : Paramètres, « Relier ce poste au cabinet ». |
 
 ### Vérification de l'installation
 

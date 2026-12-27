@@ -1,8 +1,12 @@
+using System.Threading;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using Vigie.App.Installation;
 using Vigie.Core.Almapro;
 using Vigie.Core.Role;
+using Vigie.Core.Stockage;
+using Vigie.Service.Installation;
 
 namespace Vigie.App.Tests.Installation;
 
@@ -61,6 +65,124 @@ public sealed class FenetresInstallationStaTests
             }
         });
     }
+
+    [Fact]
+    public void Poste_cabinet_serveur_detecte_montre_le_code_cabinet()
+    {
+        VerifierEtapeAppairageVisible(() => "192.168.7.128", null, "192.168.7.128");
+    }
+
+    [Fact]
+    public void Poste_cabinet_sans_serveur_montre_le_code_cabinet()
+    {
+        VerifierEtapeAppairageVisible(() => null, null, adresseAttendue: null);
+    }
+
+    [Fact]
+    public void Poste_cabinet_reprise_montre_le_code_cabinet()
+    {
+        var etat = EtatPoste.CreerDefaut();
+        etat.Role = "posteCabinet";
+        etat.Appairage.Relie = false;
+        etat.Appairage.AdresseServeur = "192.168.7.128";
+        VerifierEtapeAppairageVisible(() => null, () => etat, "192.168.7.128");
+    }
+
+    [Fact]
+    public void Poste_cabinet_non_relie_ne_montre_pas_installation_verifiee()
+    {
+        FilSta.Executer(() =>
+        {
+            var modele = new FenetreInstallationVueModele(
+                new ArgumentsLancement { Mode = ModeLancement.Installer },
+                () => ResultatDetectionRole.RoleTrouve("posteCabinet", 4),
+                () => new LectureMedicalProject { FichierPresent = false },
+                adresseServeur: () => "192.168.7.128",
+                executerInstallation: _ => new ResultatInstallation { Ok = true });
+            var fenetre = new FenetreInstallation(modele);
+            try
+            {
+                fenetre.Show();
+                modele.Compris = true;
+                FilSta.Attendre(modele.AvancerPourEssaiAsync());
+                modele.ChoisirRole.Execute("posteCabinet");
+                FilSta.Attendre(modele.AvancerPourEssaiAsync());
+                modele.NomPoste = "CLIENT-LABO";
+                FilSta.Attendre(modele.AvancerPourEssaiAsync());
+                FilSta.Attendre(modele.AvancerPourEssaiAsync());
+                fenetre.UpdateLayout();
+
+                var code = Assert.IsType<PasswordBox>(fenetre.FindName("CodeCabinet"));
+                Assert.Equal(3, modele.Etape);
+                Assert.True(modele.AfficherRelier);
+                Assert.False(modele.AfficherResultat);
+                Assert.Equal(Visibility.Visible, code.Visibility);
+                Assert.DoesNotContain("Installation vérifiée", modele.Message, StringComparison.Ordinal);
+            }
+            finally
+            {
+                fenetre.Close();
+            }
+        });
+    }
+
+    private static void VerifierEtapeAppairageVisible(
+        Func<string?> adresseServeur,
+        Func<EtatPoste?>? lireEtat,
+        string? adresseAttendue)
+    {
+        FilSta.Executer(() =>
+        {
+            var modele = new FenetreInstallationVueModele(
+                new ArgumentsLancement { Mode = ModeLancement.Installer },
+                () => ResultatDetectionRole.RoleTrouve("posteCabinet", 4),
+                () => new LectureMedicalProject { FichierPresent = false },
+                adresseServeur: adresseServeur,
+                executerInstallation: _ => new ResultatInstallation { Ok = true },
+                lireEtat: lireEtat);
+            var fenetre = new FenetreInstallation(modele);
+            try
+            {
+                fenetre.Show();
+                modele.Compris = true;
+                FilSta.Attendre(modele.AvancerPourEssaiAsync());
+                modele.ChoisirRole.Execute("posteCabinet");
+                FilSta.Attendre(modele.AvancerPourEssaiAsync());
+                modele.NomPoste = "CLIENT-LABO";
+                FilSta.Attendre(modele.AvancerPourEssaiAsync());
+                fenetre.UpdateLayout();
+                fenetre.Dispatcher.Invoke(() => { }, DispatcherPriority.DataBind);
+
+                Assert.Equal(3, modele.Etape);
+                Assert.Equal("posteCabinet", modele.Role);
+                Assert.True(modele.AfficherRelier, "etape=" + modele.Etape + " role=" + modele.Role);
+                Assert.False(modele.AfficherResultat);
+                var panneau = Assert.IsType<StackPanel>(fenetre.FindName("PanneauRelier"));
+                var adresse = Assert.IsType<TextBox>(fenetre.FindName("ChampAdresseRelier"));
+                var code = Assert.IsType<PasswordBox>(fenetre.FindName("CodeCabinet"));
+                Assert.Equal(Visibility.Visible, panneau.Visibility);
+                Assert.Equal(Visibility.Visible, adresse.Visibility);
+                Assert.Equal(Visibility.Visible, code.Visibility);
+                Assert.True(adresse.IsEnabled);
+                Assert.True(code.IsEnabled);
+                Assert.True(adresse.IsVisible);
+                Assert.True(code.IsVisible);
+                if (adresseAttendue is null)
+                {
+                    Assert.True(string.IsNullOrWhiteSpace(modele.Adresse));
+                }
+                else
+                {
+                    Assert.Equal(adresseAttendue, modele.Adresse);
+                    Assert.Equal(adresseAttendue, adresse.Text);
+                }
+            }
+            finally
+            {
+                fenetre.Close();
+            }
+        });
+    }
 }
 
 [CollectionDefinition("Wpf", DisableParallelization = true)]
@@ -85,6 +207,18 @@ internal static class FilSta
             }
         });
         Assert.Null(erreur);
+    }
+
+    public static void Attendre(Task tache)
+    {
+        var cadre = new DispatcherFrame();
+        tache.ContinueWith(
+            _ => cadre.Continue = false,
+            CancellationToken.None,
+            TaskContinuationOptions.None,
+            TaskScheduler.FromCurrentSynchronizationContext());
+        Dispatcher.PushFrame(cadre);
+        tache.GetAwaiter().GetResult();
     }
 
     private static Dispatcher Demarrer()

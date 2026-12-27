@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media;
 
 namespace Vigie.App.Installation;
 
@@ -22,5 +23,10 @@ public partial class FenetreDesinstallation : Window
     {
         CodeSortie = 1;
         Close();
+    }
+
+    private void Carte_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        Carte.Clip = new RectangleGeometry(new Rect(Carte.RenderSize), 8, 8);
     }
 }

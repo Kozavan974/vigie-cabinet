@@ -457,6 +457,18 @@
   <data name="relier.reseau" xml:space="preserve">
     <value>Ce poste n'a pas pu joindre le serveur. Vérifiez que le serveur est allumé et que l'adresse est juste, puis réessayez. Votre maintenance peut le faire pour vous.</value>
   </data>
+  <data name="relier.enregistrement" xml:space="preserve">
+    <value>Ce poste n'a pas pu enregistrer la liaison avec le cabinet. Réessayez. Votre maintenance peut le faire pour vous.</value>
+  </data>
+  <data name="relier.technique" xml:space="preserve">
+    <value>La liaison avec le serveur n'a pas pu se terminer. Réessayez. Votre maintenance peut le faire pour vous.</value>
+  </data>
+  <data name="relier.tls" xml:space="preserve">
+    <value>La liaison sécurisée avec le serveur n'a pas pu s'établir. Vérifiez que le serveur est allumé, puis réessayez. Votre maintenance peut le faire pour vous.</value>
+  </data>
+  <data name="relier.autorite" xml:space="preserve">
+    <value>Ce serveur n'est pas reconnu comme celui du cabinet. Vérifiez l'adresse du serveur, puis réessayez. Votre maintenance peut le faire pour vous.</value>
+  </data>
   <data name="relier.essais_epuises" xml:space="preserve">
     <value>Trop d'essais. Sur le serveur, cliquez sur « Ajouter un poste », puis saisissez le code ici.</value>
   </data>
@@ -467,7 +479,7 @@
     <value>Ce poste est relié au cabinet. Vigie fait une première vérification…</value>
   </data>
   <data name="relier.plus_tard" xml:space="preserve">
-    <value>Vous pourrez relier ce poste plus tard : Paramètres, « Relier ce poste au cabinet ».</value>
+    <value>Ce poste n'est pas encore relié au cabinet. Vous pourrez le relier plus tard : Paramètres, « Relier ce poste au cabinet ».</value>
   </data>
   <data name="relier.continuer_sans" xml:space="preserve">
     <value>Continuer sans relier ce poste</value>

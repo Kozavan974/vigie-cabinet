@@ -116,11 +116,20 @@ public sealed class ClientTcpCabinet : IDisposable
         }, annulation).ConfigureAwait(false);
 
         DerniereEtape = "autorite";
-        autoriteTls = ExtraireAutorite(feuilleServeur, certificatsChaine, certificatAutoriteConnu);
-        if (autoriteTls is null
-            || feuilleServeur is null
-            || !ValidationCertificatCabinet.EstEmisParOuEstAutorite(feuilleServeur, autoriteTls))
+        if (feuilleServeur is null)
         {
+            NoterRefusAutorite(feuilleServeur, certificatsChaine);
+            MotifRefus = "autoriteRefusee";
+            return false;
+        }
+
+        // Schannel omet souvent l'autorité auto-signée : la chaîne peut ne
+        // contenir que la feuille. L'autorité connue reste exigée si elle existe.
+        autoriteTls = ExtraireAutorite(feuilleServeur, certificatsChaine, certificatAutoriteConnu);
+        if (autoriteTls is not null
+            && !AutoriteUtilisable(feuilleServeur, autoriteTls, certificatAutoriteConnu))
+        {
+            NoterRefusAutorite(feuilleServeur, certificatsChaine);
             MotifRefus = "autoriteRefusee";
             return false;
         }
@@ -161,13 +170,25 @@ public sealed class ClientTcpCabinet : IDisposable
             return false;
         }
 
+        DerniereEtape = "autorite";
+        if (!CompleterAutoriteDepuisServeur(
+                ref autoriteTls,
+                serveurMsg.Donnees,
+                feuilleServeur,
+                certificatAutoriteConnu,
+                ssl,
+                certificatsChaine))
+        {
+            return false;
+        }
+
         var sel = EchangeSrp.DepuisBase64(LireChaine(serveurMsg.Donnees, "sel"));
         var b = EchangeSrp.DepuisBase64(LireChaine(serveurMsg.Donnees, "b"));
         DerniereEtape = "preuve";
         var m1 = EchangeSrp.CalculerM1Client(etat, sel, b);
         var csr = _magasinCles.CreerDemandePkcs10(_nomConteneurPoste, nomPoste);
         var liaison = LiaisonCanalTls.LireLiaisonPointDeTerminaison(ssl);
-        var hmac = EchangeSrp.HmacClient(etat.CleSession!, liaison, autoriteTls.RawData, csr);
+        var hmac = EchangeSrp.HmacClient(etat.CleSession!, liaison, autoriteTls!.RawData, csr);
 
         var preuve = EnveloppeCanal.Demande(
             TypesProtocole.AppairagePreuve,
@@ -216,7 +237,8 @@ public sealed class ClientTcpCabinet : IDisposable
             return false;
         }
 
-        if (!autoriteTls.RawData.AsSpan().SequenceEqual(certAutoriteDer)
+        if (autoriteTls is null
+            || !autoriteTls.RawData.AsSpan().SequenceEqual(certAutoriteDer)
             || !ValidationCertificatCabinet.EstEmisParOuEstAutorite(feuilleServeur, autoriteTls))
         {
             MotifRefus = "preuveRefusee";
@@ -516,7 +538,7 @@ public sealed class ClientTcpCabinet : IDisposable
         }
     }
 
-    private static X509Certificate2? ExtraireAutorite(
+    internal static X509Certificate2? ExtraireAutorite(
         X509Certificate2? feuille,
         List<X509Certificate2> chaine,
         X509Certificate2? connue)
@@ -546,6 +568,119 @@ public sealed class ClientTcpCabinet : IDisposable
 
         return null;
     }
+
+    internal static string DetailAutoriteRefusee(
+        X509Certificate2? feuille,
+        IReadOnlyCollection<X509Certificate2> chaine)
+    {
+        var feuillePresente = feuille is not null ? "oui" : "non";
+        var emetteurEgalSujet = feuille is not null
+            && string.Equals(feuille.Issuer, feuille.Subject, StringComparison.Ordinal)
+            ? "oui"
+            : "non";
+        return "chaine=" + chaine.Count
+            + ";feuille=" + feuillePresente
+            + ";emetteurEgalSujet=" + emetteurEgalSujet;
+    }
+
+    private bool CompleterAutoriteDepuisServeur(
+        ref X509Certificate2? autoriteTls,
+        JsonElement donnees,
+        X509Certificate2 feuilleServeur,
+        X509Certificate2? certificatAutoriteConnu,
+        SslStream ssl,
+        List<X509Certificate2> certificatsChaine)
+    {
+        _ = LiaisonCanalTls.LireLiaisonPointDeTerminaison(ssl);
+        var transmise = LireChaine(donnees, "certificatAutorite");
+        if (autoriteTls is not null)
+        {
+            if (string.IsNullOrWhiteSpace(transmise))
+            {
+                return true;
+            }
+
+            var recue = LireAutoriteTransmise(transmise);
+            if (recue is null
+                || !autoriteTls.RawData.AsSpan().SequenceEqual(recue.RawData)
+                || !AutoriteUtilisable(feuilleServeur, recue, certificatAutoriteConnu))
+            {
+                recue?.Dispose();
+                NoterRefusAutorite(feuilleServeur, certificatsChaine);
+                MotifRefus = "autoriteRefusee";
+                return false;
+            }
+
+            recue.Dispose();
+            return true;
+        }
+
+        autoriteTls = LireAutoriteTransmise(transmise);
+        if (autoriteTls is null
+            || !AutoriteUtilisable(feuilleServeur, autoriteTls, certificatAutoriteConnu))
+        {
+            NoterRefusAutorite(feuilleServeur, certificatsChaine);
+            MotifRefus = "autoriteRefusee";
+            return false;
+        }
+
+        return true;
+    }
+
+    private static X509Certificate2? LireAutoriteTransmise(string? texte)
+    {
+        if (string.IsNullOrWhiteSpace(texte) || texte.Length > 8192)
+        {
+            return null;
+        }
+
+        try
+        {
+            var der = Convert.FromBase64String(texte);
+            if (der.Length == 0 || der.Length > 4096)
+            {
+                return null;
+            }
+
+            return X509CertificateLoader.LoadCertificate(der);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            return null;
+        }
+    }
+
+    private static bool AutoriteUtilisable(
+        X509Certificate2 feuille,
+        X509Certificate2 autorite,
+        X509Certificate2? connue)
+    {
+        if (connue is not null
+            && !connue.RawData.AsSpan().SequenceEqual(autorite.RawData))
+        {
+            return false;
+        }
+
+        var maintenant = DateTime.UtcNow;
+        if (feuille.NotBefore.ToUniversalTime() > maintenant
+            || feuille.NotAfter.ToUniversalTime() < maintenant
+            || autorite.NotBefore.ToUniversalTime() > maintenant
+            || autorite.NotAfter.ToUniversalTime() < maintenant)
+        {
+            return false;
+        }
+
+        return ValidationCertificatCabinet.EstEmisParOuEstAutorite(feuille, autorite);
+    }
+
+    private void NoterRefusAutorite(
+        X509Certificate2? feuille,
+        IReadOnlyCollection<X509Certificate2> chaine) =>
+        DernierTypeErreur = DetailAutoriteRefusee(feuille, chaine);
 
     public void Dispose()
     {

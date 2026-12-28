@@ -63,7 +63,8 @@ CloseApplications=yes
 CloseApplicationsFilter=Vigie.App.exe,Vigie.Tray.exe,Vigie.Service.exe
 RestartApplications=no
 UninstallDisplayName=Vigie
-UninstallDisplayIcon={app}\Vigie.App.exe
+UninstallDisplayIcon={app}\Vigie.App.exe,0
+SetupIconFile=..\src\Vigie.App\vigie.ico
 SetupLogging=no
 MinVersion=10.0
 UsedUserAreasWarning=no
@@ -160,10 +161,24 @@ begin
       MsgBox('Vigie n''a pas pu lancer le retrait. Votre maintenance peut vous aider.', mbError, MB_OK);
     Result := False;
   end
+  else if ResultCode = 1 then
+  begin
+    // Annulation volontaire : « Ne rien retirer » ou fermeture de la fenêtre.
+    Result := False;
+  end
   else if ResultCode <> 0 then
   begin
     if not UninstallSilent then
-      MsgBox('Le retrait de Vigie ne s''est pas terminé (code ' + IntToStr(ResultCode) + '). Votre maintenance peut vous aider.', mbError, MB_OK);
+      MsgBox('Le retrait de Vigie ne s''est pas terminé. Votre maintenance peut vous aider.', mbError, MB_OK);
+    Result := False;
+  end
+  else if not UninstallSilent then
+  begin
+    // La fenêtre Vigie a déjà confirmé : terminer sans seconde fenêtre ni question.
+    if (not Exec(ExpandConstant('{uninstallexe}'), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0) then
+    begin
+      MsgBox('Vigie n''a pas pu terminer le retrait. Votre maintenance peut vous aider.', mbError, MB_OK);
+    end;
     Result := False;
   end;
 end;

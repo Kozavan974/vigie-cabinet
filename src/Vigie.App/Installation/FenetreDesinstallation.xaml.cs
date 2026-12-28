@@ -12,9 +12,7 @@ public partial class FenetreDesinstallation : Window
         InitializeComponent();
         _modele = modele;
         DataContext = modele;
-        Closed += (_, _) => CodeSortie = _modele.CodeSortie == 1 && string.IsNullOrEmpty(_modele.CompteRendu)
-            ? 1
-            : _modele.CodeSortie;
+        Closed += (_, _) => CodeSortie = _modele.CodeSortie;
     }
 
     public int CodeSortie { get; private set; } = 1;
@@ -22,6 +20,12 @@ public partial class FenetreDesinstallation : Window
     private void Annuler_Click(object sender, RoutedEventArgs e)
     {
         CodeSortie = 1;
+        Close();
+    }
+
+    private void Fermer_Click(object sender, RoutedEventArgs e)
+    {
+        CodeSortie = _modele.CodeSortie;
         Close();
     }
 

@@ -124,6 +124,59 @@ public sealed class MoteurDesinstallationTests
     }
 
     [Fact]
+    public void Second_passage_apres_retrait_reussi_reste_en_ordre()
+    {
+        using var cles = new MagasinClesEssai();
+        var racine = Path.Combine(Path.GetTempPath(), "Vigie-des4-" + Guid.NewGuid().ToString("N"));
+        var programme = Path.Combine(racine, "prog");
+        var donnees = Path.Combine(racine, "donnees");
+        Directory.CreateDirectory(programme);
+        File.WriteAllText(Path.Combine(programme, "Vigie.App.exe"), "x");
+        Directory.CreateDirectory(donnees);
+        var magasin = MagasinVigie.Ouvrir(donnees);
+        magasin.EcrireEtat(magasin.Etat);
+
+        var service = new ServiceMemoire();
+        service.CreerEtConfigurer("x");
+        service.Demarrer();
+        var moteur = new MoteurDesinstallation(
+            new ElevationFixe(true),
+            service,
+            new IconeMemoire(),
+            new RaccourciMemoire(),
+            new GestionnairePareFeuMemoire(),
+            cles,
+            new MisDeCoteMemoire(Path.Combine(racine, "mis")),
+            new NotifierMemoire(),
+            new AclMemoire());
+        var demande = new DemandeDesinstallation
+        {
+            DossierProgramme = programme,
+            RacineDonnees = donnees,
+            SupprimerDossierProgrammes = false,
+            DelaiFermeture = TimeSpan.FromMilliseconds(300),
+        };
+
+        var premier = moteur.Executer(demande);
+        Assert.True(premier.Ok);
+        Assert.False(Directory.Exists(donnees));
+        Assert.False(service.Existe);
+
+        var second = moteur.Executer(demande);
+        Assert.True(second.Ok);
+        Assert.True(Directory.Exists(programme));
+        Assert.False(Directory.Exists(donnees));
+
+        try
+        {
+            Directory.Delete(racine, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    [Fact]
     public void Protection_active_refuse_sans_j35()
     {
         using var cles = new MagasinClesEssai();

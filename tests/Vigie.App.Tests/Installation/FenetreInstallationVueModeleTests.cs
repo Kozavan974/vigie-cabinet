@@ -18,6 +18,11 @@ public sealed class FenetreInstallationVueModeleTests
         Assert.True(Textes.Existe("install.titre"));
         Assert.True(Textes.Existe("install.bienvenue"));
         Assert.True(Textes.Existe("relier.code"));
+        Assert.True(Textes.Existe("relier.afficher_code"));
+        Assert.True(Textes.Existe("desinstall.suite"));
+        Assert.True(Textes.Existe("desinstall.fermer"));
+        Assert.True(Textes.Existe("desinstall.titre_retire"));
+        Assert.True(Textes.Existe("desinstall.titre_reste"));
         Assert.True(Textes.Existe("relier.reessayer"));
         Assert.True(Textes.Existe("relier.reseau"));
         Assert.True(Textes.Existe("relier.tls"));

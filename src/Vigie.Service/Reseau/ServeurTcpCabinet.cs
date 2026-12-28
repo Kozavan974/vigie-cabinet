@@ -273,6 +273,7 @@ public sealed class ServeurTcpCabinet : IDisposable
                 aClient = EchangeSrp.DepuisBase64(LireChaine(message.Donnees, "a"));
                 nomPoste = LireChaine(message.Donnees, "nomPoste") ?? Environment.MachineName;
                 etatSrp = EchangeSrp.CreerServeur(sel, verificateur);
+                using var autoritePublique = _options.Autorite.ChargerAutorite();
                 var reponse = EnveloppeCanal.Reponse(
                     TypesProtocole.AppairageServeur,
                     message.Id,
@@ -280,6 +281,7 @@ public sealed class ServeurTcpCabinet : IDisposable
                     {
                         ["sel"] = EchangeSrp.VersBase64(etatSrp.Sel),
                         ["b"] = EchangeSrp.VersBase64(etatSrp.B),
+                        ["certificatAutorite"] = Convert.ToBase64String(autoritePublique.Export(X509ContentType.Cert)),
                     }));
                 await FluxTrame.EcrireAsync(ssl, reponse, annulation).ConfigureAwait(false);
                 continue;

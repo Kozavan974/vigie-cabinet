@@ -230,7 +230,7 @@
     <value>Ces fichiers ont été mis de côté par Vigie. Ils restent ici, accessibles aux seuls administrateurs, pour que votre maintenance puisse les remettre si besoin.</value>
   </data>
   <data name="desinstall.rapports" xml:space="preserve">
-    <value>Vos rapports restent dans Documents, Vigie, Rapports.</value>
+    <value>• Vos rapports, dans Documents › Vigie › Rapports</value>
   </data>
   <data name="commun.avertissement" xml:space="preserve">
     <value>Vigie est gratuit et open source. Il est fourni en l'état, sans garantie. Vous l'utilisez sous votre responsabilité. Il ne remplace ni un prestataire informatique, ni une sauvegarde, ni un antivirus.</value>
@@ -442,6 +442,9 @@
   <data name="relier.code" xml:space="preserve">
     <value>Code cabinet</value>
   </data>
+  <data name="relier.afficher_code" xml:space="preserve">
+    <value>Afficher le code</value>
+  </data>
   <data name="relier.relier" xml:space="preserve">
     <value>Relier ce poste au cabinet</value>
   </data>
@@ -494,7 +497,22 @@
     <value>Retirer Vigie de ce poste</value>
   </data>
   <data name="desinstall.resume" xml:space="preserve">
-    <value>Vigie va être retiré de ce poste. Vos dossiers patients et AlmaPro ne sont pas touchés.</value>
+    <value>Vous pouvez retirer Vigie de ce poste. Vos dossiers patients et AlmaPro ne sont pas touchés.</value>
+  </data>
+  <data name="desinstall.titre_retire" xml:space="preserve">
+    <value>Ce qui sera retiré</value>
+  </data>
+  <data name="desinstall.retire.veille" xml:space="preserve">
+    <value>• La veille de Vigie sur ce poste</value>
+  </data>
+  <data name="desinstall.retire.icone" xml:space="preserve">
+    <value>• L'icône de Vigie près de l'heure</value>
+  </data>
+  <data name="desinstall.retire.donnees" xml:space="preserve">
+    <value>• Les données de Vigie sur ce poste</value>
+  </data>
+  <data name="desinstall.titre_reste" xml:space="preserve">
+    <value>Ce qui reste en sécurité</value>
   </data>
   <data name="desinstall.retire" xml:space="preserve">
     <value>Sera retiré : la veille de Vigie, l'icône, et les données de Vigie sur ce poste.</value>
@@ -505,8 +523,26 @@
   <data name="desinstall.reglages_restent" xml:space="preserve">
     <value>Ces réglages faits pour AlmaPro restent en place, car AlmaPro en a besoin : réseau Privé, découverte du réseau, autorisations d'AlmaPro, exclusions de l'antivirus, heure locale.</value>
   </data>
+  <data name="desinstall.reste.reseau" xml:space="preserve">
+    <value>• Le réseau Privé, utile à AlmaPro</value>
+  </data>
+  <data name="desinstall.reste.decouverte" xml:space="preserve">
+    <value>• La découverte du réseau</value>
+  </data>
+  <data name="desinstall.reste.almapro" xml:space="preserve">
+    <value>• Les autorisations d'AlmaPro</value>
+  </data>
+  <data name="desinstall.reste.antivirus" xml:space="preserve">
+    <value>• Les exclusions de l'antivirus</value>
+  </data>
+  <data name="desinstall.reste.heure" xml:space="preserve">
+    <value>• L'heure locale du cabinet</value>
+  </data>
+  <data name="desinstall.titre_serveur" xml:space="preserve">
+    <value>Attention : ce poste est le serveur du cabinet</value>
+  </data>
   <data name="desinstall.serveur" xml:space="preserve">
-    <value>Ce poste est le serveur du cabinet. Si vous retirez Vigie ici, les autres postes ne seront plus reliés. Il faudra retirer Vigie partout, ou l'installer sur un nouveau serveur et relier à nouveau les postes.</value>
+    <value>Si vous retirez Vigie ici, les autres postes ne seront plus reliés. Il faudra retirer Vigie partout, ou l'installer sur un nouveau serveur et relier à nouveau les postes.</value>
   </data>
   <data name="desinstall.garder" xml:space="preserve">
     <value>Garder les fichiers mis de côté</value>
@@ -528,6 +564,12 @@
   </data>
   <data name="desinstall.termine" xml:space="preserve">
     <value>Vigie a été retiré de ce poste. Vos rapports et les réglages d'AlmaPro sont toujours là.</value>
+  </data>
+  <data name="desinstall.suite" xml:space="preserve">
+    <value>Le service et les données de Vigie sont retirés. Fermez cette fenêtre pour terminer le retrait du programme. Vos rapports et les réglages d'AlmaPro restent en place.</value>
+  </data>
+  <data name="desinstall.fermer" xml:space="preserve">
+    <value>Fermer</value>
   </data>
   <data name="desinstall.interrompu" xml:space="preserve">
     <value>Vigie n'a pas pu être retiré complètement. Votre maintenance peut vous aider.</value>

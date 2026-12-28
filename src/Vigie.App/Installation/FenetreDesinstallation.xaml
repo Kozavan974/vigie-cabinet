@@ -2,9 +2,10 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{Binding Titre}"
-        Height="560"
-        Width="680"
-        MinHeight="480"
+        Icon="pack://application:,,,/Vigie.App;component/vigie.ico"
+        Height="620"
+        Width="700"
+        MinHeight="520"
         MinWidth="640"
         FontFamily="Segoe UI"
         Background="#F6F7F9"
@@ -34,42 +35,132 @@
                 SizeChanged="Carte_SizeChanged">
             <ScrollViewer Style="{StaticResource DefilementInstallation}">
                 <StackPanel>
-                    <TextBlock Text="{Binding Resume}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,12" />
-                    <TextBlock Text="{Binding Retire}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" />
-                    <TextBlock Text="{Binding Conserve}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" />
-                    <TextBlock Text="{Binding Rapports}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" />
-                    <TextBlock Text="{Binding Reglages}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,12" />
-                    <TextBlock Text="{Binding AvertissementServeur}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,12"
-                               Visibility="{Binding AfficherServeur, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                    <StackPanel Visibility="{Binding AfficherFichiers, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <TextBlock Text="{Binding RemettreIndisponible}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" />
-                        <RadioButton Style="{StaticResource CarteChoix}"
-                                     Content="{Binding LibelleGarder}"
-                                     IsChecked="{Binding GarderCoche, Mode=OneWay}"
-                                     Command="{Binding Garder}"
-                                     AutomationProperties.Name="{Binding LibelleGarder}" />
-                        <RadioButton Style="{StaticResource CarteChoix}"
-                                     Content="{Binding LibelleSupprimer}"
-                                     IsChecked="{Binding SupprimerCoche, Mode=OneWay}"
-                                     Command="{Binding Supprimer}"
-                                     AutomationProperties.Name="{Binding LibelleSupprimer}" />
+                    <StackPanel Visibility="{Binding AfficherConfirmation, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <TextBlock Text="{Binding Resume}"
+                                   FontSize="14"
+                                   LineHeight="22"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,16" />
+
+                        <Border Background="#F6F7F9"
+                                BorderBrush="#E2E6EC"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="14,12"
+                                Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="{Binding TitreRetire}"
+                                           FontSize="14"
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,8" />
+                                <TextBlock Text="{Binding RetireVeille}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                <TextBlock Text="{Binding RetireIcone}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                <TextBlock Text="{Binding RetireDonnees}" FontSize="13" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#EAF6EE"
+                                BorderBrush="#B7DCC4"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="14,12"
+                                Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="{Binding TitreReste}"
+                                           FontSize="14"
+                                           FontWeight="SemiBold"
+                                           Foreground="#1E7B45"
+                                           Margin="0,0,0,8" />
+                                <TextBlock Text="{Binding Rapports}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                <TextBlock Text="{Binding ReglageReseau}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                <TextBlock Text="{Binding ReglageDecouverte}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                <TextBlock Text="{Binding ReglageAlmapro}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                <TextBlock Text="{Binding ReglageAntivirus}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                <TextBlock Text="{Binding ReglageHeure}" FontSize="13" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#FFF6E8"
+                                BorderBrush="#E0B15A"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="14,12"
+                                Margin="0,0,0,12"
+                                Visibility="{Binding AfficherServeur, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding TitreServeur}"
+                                           FontSize="14"
+                                           FontWeight="SemiBold"
+                                           Foreground="#B45309"
+                                           Margin="0,0,0,8" />
+                                <TextBlock Text="{Binding AvertissementServeur}"
+                                           FontSize="13"
+                                           LineHeight="20"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#F6F7F9"
+                                BorderBrush="#E2E6EC"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="14,12"
+                                Visibility="{Binding AfficherFichiers, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding RemettreIndisponible}"
+                                           FontSize="13"
+                                           LineHeight="20"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,8" />
+                                <RadioButton Style="{StaticResource CarteChoix}"
+                                             Content="{Binding LibelleGarder}"
+                                             IsChecked="{Binding GarderCoche, Mode=OneWay}"
+                                             Command="{Binding Garder}"
+                                             AutomationProperties.Name="{Binding LibelleGarder}" />
+                                <RadioButton Style="{StaticResource CarteChoix}"
+                                             Content="{Binding LibelleSupprimer}"
+                                             IsChecked="{Binding SupprimerCoche, Mode=OneWay}"
+                                             Command="{Binding Supprimer}"
+                                             AutomationProperties.Name="{Binding LibelleSupprimer}" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                    <TextBlock Text="{Binding CompteRendu}" FontSize="13" TextWrapping="Wrap" Margin="0,16,0,0" />
+
+                    <TextBlock Text="{Binding CompteRendu}"
+                               FontSize="14"
+                               LineHeight="22"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding AfficherBoutonFermer, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 </StackPanel>
             </ScrollViewer>
         </Border>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Style="{StaticResource BoutonContour}"
+        <DockPanel Grid.Row="2" Margin="0,12,0,0">
+            <Button x:Name="BoutonAnnuler"
+                    DockPanel.Dock="Left"
+                    Style="{StaticResource BoutonContour}"
                     Content="{Binding LibelleAnnuler}"
                     Click="Annuler_Click"
+                    Visibility="{Binding AfficherBoutonsAvant, Converter={StaticResource BooleanToVisibilityConverter}}"
                     AutomationProperties.Name="{Binding LibelleAnnuler}" />
-            <Button Style="{StaticResource BoutonPlein}"
+            <Button x:Name="BoutonLancer"
+                    DockPanel.Dock="Right"
+                    Style="{StaticResource BoutonPlein}"
                     Content="{Binding LibelleLancer}"
                     Command="{Binding Lancer}"
                     Background="#1F4E8C"
                     Margin="0"
+                    Visibility="{Binding AfficherBoutonsAvant, Converter={StaticResource BooleanToVisibilityConverter}}"
                     AutomationProperties.Name="{Binding LibelleLancer}" />
-        </StackPanel>
+            <Button x:Name="BoutonFermer"
+                    DockPanel.Dock="Right"
+                    Style="{StaticResource BoutonPlein}"
+                    Content="{Binding LibelleFermer}"
+                    Click="Fermer_Click"
+                    Background="#1F4E8C"
+                    Margin="0"
+                    Visibility="{Binding AfficherBoutonFermer, Converter={StaticResource BooleanToVisibilityConverter}}"
+                    AutomationProperties.Name="{Binding LibelleFermer}" />
+        </DockPanel>
     </Grid>
 </Window>

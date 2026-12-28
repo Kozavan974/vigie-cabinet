@@ -45,6 +45,7 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
     private bool? _serveurTravail;
     private bool _choixManuel;
     private bool _installationEnCours;
+    private bool _codeVisible;
     private string _role = "";
     private string _roleDetecte = "";
     private ResultatDetectionRole? _detection;
@@ -246,6 +247,12 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
     public string LibelleAdresse => Textes.Lire("install.adresse_serveur");
 
     public string LibelleCode => Textes.Lire("relier.code");
+
+    public string LibelleAfficherCode => Textes.Lire("relier.afficher_code");
+
+    public bool AfficherCodeMasque => AfficherRelier && !_codeVisible;
+
+    public bool AfficherCodeClair => AfficherRelier && _codeVisible;
 
     public string LibelleRelier => Textes.Lire("relier.relier");
 
@@ -487,6 +494,18 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         }
     }
 
+    public bool CodeVisible
+    {
+        get => _codeVisible;
+        set
+        {
+            _codeVisible = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(AfficherCodeMasque));
+            OnPropertyChanged(nameof(AfficherCodeClair));
+        }
+    }
+
     public string CodeAffiche
     {
         get => _codeAffiche;
@@ -542,6 +561,8 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             OnPropertyChanged(nameof(AfficherServeurTravail));
             OnPropertyChanged(nameof(AfficherAdresse));
             OnPropertyChanged(nameof(AfficherRelier));
+            OnPropertyChanged(nameof(AfficherCodeMasque));
+            OnPropertyChanged(nameof(AfficherCodeClair));
             OnPropertyChanged(nameof(AfficherVerificationLocale));
             OnPropertyChanged(nameof(TitreEtape));
             OnPropertyChanged(nameof(LibelleContinuer));
@@ -1069,6 +1090,8 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         OnPropertyChanged(nameof(AfficherInfos));
         OnPropertyChanged(nameof(AfficherResultat));
         OnPropertyChanged(nameof(AfficherRelier));
+        OnPropertyChanged(nameof(AfficherCodeMasque));
+        OnPropertyChanged(nameof(AfficherCodeClair));
         OnPropertyChanged(nameof(AfficherAdresse));
         OnPropertyChanged(nameof(AfficherVerificationLocale));
         OnPropertyChanged(nameof(LibelleContinuer));

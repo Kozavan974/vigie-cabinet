@@ -217,7 +217,13 @@ public partial class App : Application
         var modele = FenetreDesinstallationVueModele.CreerProduction(fabrique, arguments);
         if (arguments.Silencieux)
         {
-            return modele.Executer() ? 0 : 1;
+            if (modele.Executer())
+            {
+                return 0;
+            }
+
+            // 1 = annulation volontaire ; un échec silencieux ne doit pas s'y confondre.
+            return modele.CodeSortie is 0 or 1 ? 3 : modele.CodeSortie;
         }
 
         var fenetre = new FenetreDesinstallation(modele);

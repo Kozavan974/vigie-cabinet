@@ -256,6 +256,7 @@ d'erreur : ils vont dans les journaux de Vigie et dans « Détails techniques »
 | `relier.distance.introuvable` | Vigie ne trouve pas le serveur par Tailscale. Vérifiez que Tailscale est connecté sur ce poste et sur le serveur. (« Chercher à nouveau » / « Saisir le nom du serveur ») |
 | `relier.relier` | Relier ce poste au cabinet |
 | `relier.reessayer` | Réessayer l'appairage |
+| `relier.afficher_code` | Afficher le code |
 | `relier.code.manquant` | Saisissez le code cabinet affiché sur le serveur, puis réessayez. |
 | `relier.code_faux` | Ce code ne correspond pas. Vérifiez-le sur le serveur (Paramètres, Code cabinet) et saisissez-le à nouveau. |
 | `relier.reseau` | Ce poste n'a pas pu joindre le serveur. Vérifiez que le serveur est allumé et que l'adresse est juste, puis réessayez. Votre maintenance peut le faire pour vous. |
@@ -291,10 +292,23 @@ dossiers protégés, règles de pare-feu, canal nommé) est dans « Détails tec
 | Clé | Texte |
 | --- | --- |
 | `desinstall.etape` | Retirer Vigie de ce poste |
-| `desinstall.reglages_restent` | Ces réglages faits pour AlmaPro restent en place, car AlmaPro en a besoin : {liste en mots simples}. |
-| `desinstall.serveur` | Ce poste est le serveur du cabinet. Si vous retirez Vigie ici, les autres postes ne seront plus reliés. Il faudra retirer Vigie partout, ou l'installer sur un nouveau serveur et relier à nouveau les postes. |
-| `desinstall.rapports` | Vos rapports restent dans Documents, Vigie, Rapports. |
+| `desinstall.resume` | Vous pouvez retirer Vigie de ce poste. Vos dossiers patients et AlmaPro ne sont pas touchés. |
+| `desinstall.titre_retire` | Ce qui sera retiré |
+| `desinstall.retire.veille` | La veille de Vigie sur ce poste |
+| `desinstall.retire.icone` | L'icône de Vigie près de l'heure |
+| `desinstall.retire.donnees` | Les données de Vigie sur ce poste |
+| `desinstall.titre_reste` | Ce qui reste en sécurité |
+| `desinstall.rapports` | Vos rapports, dans Documents › Vigie › Rapports |
+| `desinstall.reste.reseau` | Le réseau Privé, utile à AlmaPro |
+| `desinstall.reste.decouverte` | La découverte du réseau |
+| `desinstall.reste.almapro` | Les autorisations d'AlmaPro |
+| `desinstall.reste.antivirus` | Les exclusions de l'antivirus |
+| `desinstall.reste.heure` | L'heure locale du cabinet |
+| `desinstall.titre_serveur` | Attention : ce poste est le serveur du cabinet |
+| `desinstall.serveur` | Si vous retirez Vigie ici, les autres postes ne seront plus reliés. Il faudra retirer Vigie partout, ou l'installer sur un nouveau serveur et relier à nouveau les postes. |
 | `desinstall.fichiers_origine` | Ces fichiers ont été mis de côté par Vigie. Ils restent ici, accessibles aux seuls administrateurs, pour que votre maintenance puisse les remettre si besoin. |
+| `desinstall.suite` | Le service et les données de Vigie sont retirés. Fermez cette fenêtre pour terminer le retrait du programme. Vos rapports et les réglages d'AlmaPro restent en place. |
+| `desinstall.fermer` | Fermer |
 | `desinstall.incomplet` | Vigie n'a pas pu tout retirer de ce poste. Votre maintenance peut vous aider. |
 | `desinstall.programmes_ouverts` | Vigie n'a pas pu se retirer : un programme Vigie est encore ouvert. Fermez la fenêtre et l'icône, puis réessayez. Votre maintenance peut le faire pour vous. |
 

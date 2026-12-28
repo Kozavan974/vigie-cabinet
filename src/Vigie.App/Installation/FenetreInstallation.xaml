@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{Binding Titre}"
+        Icon="pack://application:,,,/Vigie.App;component/vigie.ico"
         Height="640"
         Width="680"
         MinHeight="520"
@@ -20,6 +21,17 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Foreground" Value="{StaticResource BrosseTexteSecondaire}" />
             <Setter Property="Margin" Value="0,12,0,0" />
+        </Style>
+        <Style x:Key="Intertitre" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style x:Key="TexteCourant" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="LineHeight" Value="22" />
+            <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </Window.Resources>
     <Grid Margin="20">
@@ -44,23 +56,59 @@
             </StackPanel>
         </Border>
 
-        <Border Grid.Row="1"
+        <Border x:Name="Carte"
+                Grid.Row="1"
                 Background="White"
                 BorderBrush="#E2E6EC"
                 BorderThickness="1"
-                CornerRadius="8">
+                CornerRadius="8"
+                ClipToBounds="True"
+                SizeChanged="Carte_SizeChanged">
             <ScrollViewer Style="{StaticResource DefilementInstallation}">
                 <StackPanel>
+                    <Border x:Name="BandeauBlocage"
+                            Visibility="{Binding AfficherBlocage, Converter={StaticResource BooleanToVisibilityConverter}}"
+                            Background="#FDECEC"
+                            BorderBrush="#E8A0A0"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12,10"
+                            Margin="0,0,0,16">
+                        <DockPanel>
+                            <Border Width="8"
+                                    Height="8"
+                                    CornerRadius="4"
+                                    Background="#C62828"
+                                    Margin="0,6,10,0"
+                                    VerticalAlignment="Top" />
+                            <TextBlock Text="{Binding MessageBlocage}"
+                                       TextWrapping="Wrap"
+                                       Foreground="#8A1F1F"
+                                       FontSize="13"
+                                       LineHeight="20"
+                                       AutomationProperties.Name="{Binding MessageBlocage}"
+                                       AutomationProperties.LiveSetting="Assertive" />
+                        </DockPanel>
+                    </Border>
+
                     <TextBlock Text="{Binding Message}"
-                               FontSize="14"
-                               TextWrapping="Wrap"
+                               Style="{StaticResource TexteCourant}"
                                Margin="0,0,0,16"
                                AutomationProperties.Name="{Binding Message}" />
 
                     <StackPanel Visibility="{Binding AfficherAvertissement, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <TextBlock Text="{Binding Avertissement}" TextWrapping="Wrap" FontSize="14" Margin="0,0,0,8" />
-                        <TextBlock Text="{Binding Independance}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,12"
-                                   Foreground="{StaticResource BrosseTexteSecondaire}" />
+                        <Border Background="#F4F7FB"
+                                BorderBrush="#D5DEEA"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="14,12"
+                                Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Avertissement}" Style="{StaticResource TexteCourant}" Margin="0,0,0,8" />
+                                <TextBlock Text="{Binding Independance}" TextWrapping="Wrap" FontSize="12"
+                                           Foreground="{StaticResource BrosseTexteSecondaire}" />
+                            </StackPanel>
+                        </Border>
                         <CheckBox x:Name="CaseCompris"
                                   Content="{Binding LibelleCompris}"
                                   IsChecked="{Binding Compris}"
@@ -95,7 +143,7 @@
 
                     <StackPanel Visibility="{Binding AfficherInfos, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <StackPanel Visibility="{Binding AfficherServeurTravail, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,0,0,12">
-                            <TextBlock Text="{Binding LibelleServeurTravail}" TextWrapping="Wrap" FontSize="14" Margin="0,0,0,8" />
+                            <TextBlock Text="{Binding LibelleServeurTravail}" Style="{StaticResource Intertitre}" />
                             <RadioButton x:Name="ChoixServeurTravailOui"
                                          Style="{StaticResource CarteChoix}"
                                          GroupName="UsageServeur"
@@ -124,16 +172,16 @@
                         <TextBlock Text="{Binding MessageNomPoste}" TextWrapping="Wrap" FontSize="12"
                                    Foreground="{StaticResource BrosseTexteSecondaire}" Margin="0,0,0,12" />
                         <StackPanel Visibility="{Binding AfficherHeure, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,0,0,12">
-                            <TextBlock Text="{Binding LibelleHeure}" TextWrapping="Wrap" FontSize="14" Margin="0,0,0,8" />
+                            <TextBlock Text="{Binding LibelleHeure}" Style="{StaticResource Intertitre}" />
                             <CheckBox x:Name="CaseHeure"
                                       Content="{Binding LibelleHeureOui}"
                                       IsChecked="{Binding HeureConfirmee}"
                                       MinHeight="36"
                                       AutomationProperties.Name="{Binding LibelleHeureOui}" />
                         </StackPanel>
-                        <TextBlock Text="{Binding LibelleSauvegarde}" TextWrapping="Wrap" FontSize="13" />
+                        <TextBlock Text="{Binding LibelleSauvegarde}" Style="{StaticResource Intertitre}" />
                         <TextBlock Text="{Binding LibelleSauvegardeFacultatif}" TextWrapping="Wrap" FontSize="12"
-                                   Foreground="{StaticResource BrosseTexteSecondaire}" Margin="0,2,0,4" />
+                                   Foreground="{StaticResource BrosseTexteSecondaire}" Margin="0,0,0,4" />
                         <DockPanel Margin="0,0,0,4">
                             <Button DockPanel.Dock="Right"
                                     Style="{StaticResource BoutonContour}"
@@ -161,37 +209,57 @@
                                 Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <TextBlock Text="{Binding LibelleAdresse}" TextWrapping="Wrap" FontSize="13"
                                    Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                        <TextBox x:Name="ChampAdresseRelier"
-                                 Text="{Binding Adresse, UpdateSourceTrigger=PropertyChanged}"
-                                 Margin="0,4,0,12"
-                                 Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                 AutomationProperties.Name="{Binding LibelleAdresse}" />
+                        <DockPanel Margin="0,4,0,12"
+                                   Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Button DockPanel.Dock="Right"
+                                    Style="{StaticResource BoutonContour}"
+                                    Content="{Binding LibelleChercher}"
+                                    Command="{Binding ChercherServeur}"
+                                    Margin="8,0,0,0"
+                                    Padding="12,6"
+                                    AutomationProperties.Name="{Binding LibelleChercher}" />
+                            <TextBox x:Name="ChampAdresseRelier"
+                                     Text="{Binding Adresse, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="{Binding LibelleAdresse}" />
+                        </DockPanel>
                         <TextBlock Text="{Binding LibelleCode}" FontSize="13"
                                    Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                        <PasswordBox x:Name="CodeCabinet" Margin="0,4,0,12"
+                        <PasswordBox x:Name="CodeCabinet" Margin="0,4,0,4"
                                      PasswordChanged="CodeCabinet_PasswordChanged"
-                                     Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                     Visibility="{Binding AfficherCodeMasque, Converter={StaticResource BooleanToVisibilityConverter}}"
                                      AutomationProperties.Name="{Binding LibelleCode}" />
-                        <Button Style="{StaticResource BoutonContour}" Content="{Binding LibelleChercher}"
-                                Command="{Binding ChercherServeur}" HorizontalAlignment="Left"
-                                Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                AutomationProperties.Name="{Binding LibelleChercher}" />
-                        <Button Style="{StaticResource BoutonContour}" Content="{Binding LibelleContinuerSans}"
-                                Command="{Binding ContinuerSansRelier}" HorizontalAlignment="Left" Margin="0,8,0,0"
-                                Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                AutomationProperties.Name="{Binding LibelleContinuerSans}" />
+                        <TextBox x:Name="ChampCodeClair"
+                                 Margin="0,4,0,4"
+                                 Text="{Binding CodeSaisi, UpdateSourceTrigger=PropertyChanged}"
+                                 Visibility="{Binding AfficherCodeClair, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                 AutomationProperties.Name="{Binding LibelleCode}" />
+                        <CheckBox x:Name="CaseAfficherCode"
+                                  Content="{Binding LibelleAfficherCode}"
+                                  IsChecked="{Binding CodeVisible}"
+                                  MinHeight="32"
+                                  Margin="0,0,0,8"
+                                  Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                  AutomationProperties.Name="{Binding LibelleAfficherCode}" />
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding AfficherResultat, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <TextBlock Text="{Binding ResumeVerification}" TextWrapping="Wrap" FontSize="14" Margin="0,0,0,12"
+                        <TextBlock Text="{Binding ResumeVerification}" Style="{StaticResource TexteCourant}" Margin="0,0,0,12"
                                    Visibility="{Binding AfficherVerificationLocale, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <StackPanel Visibility="{Binding AfficherCodeServeur, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <TextBlock Text="{Binding CodeAffiche}" FontSize="28" FontWeight="SemiBold" Margin="0,8"
-                                       AutomationProperties.Name="{Binding CodeAffiche}" />
-                            <TextBlock Text="{Binding RappelCode}" TextWrapping="Wrap" FontSize="13" />
-                            <Button Style="{StaticResource BoutonContour}" Content="{Binding LibelleCopier}"
-                                    Command="{Binding CopierCode}" HorizontalAlignment="Left" Margin="0,8,0,0"
-                                    AutomationProperties.Name="{Binding LibelleCopier}" />
+                            <Border Background="#F4F7FB"
+                                    BorderBrush="#D5DEEA"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="14,12">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding CodeAffiche}" FontSize="28" FontWeight="SemiBold" Margin="0,0,0,8"
+                                               AutomationProperties.Name="{Binding CodeAffiche}" />
+                                    <TextBlock Text="{Binding RappelCode}" TextWrapping="Wrap" FontSize="13" />
+                                    <Button Style="{StaticResource BoutonContour}" Content="{Binding LibelleCopier}"
+                                            Command="{Binding CopierCode}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                            AutomationProperties.Name="{Binding LibelleCopier}" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                         <Expander Header="{Binding LibelleDetails}"
                                   Visibility="{Binding AfficherDetailsResultat, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -203,22 +271,6 @@
         </Border>
 
         <StackPanel Grid.Row="2" Margin="0,12,0,0">
-            <Border x:Name="BandeauBlocage"
-                    Visibility="{Binding AfficherBlocage, Converter={StaticResource BooleanToVisibilityConverter}}"
-                    Background="#FDECEC"
-                    BorderBrush="#C62828"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="12,10"
-                    Margin="0,0,0,12">
-                <TextBlock Text="{Binding MessageBlocage}"
-                           TextWrapping="Wrap"
-                           Foreground="#C62828"
-                           FontWeight="SemiBold"
-                           FontSize="13"
-                           AutomationProperties.Name="{Binding MessageBlocage}"
-                           AutomationProperties.LiveSetting="Assertive" />
-            </Border>
             <StackPanel Visibility="{Binding AfficherProgression, Converter={StaticResource BooleanToVisibilityConverter}}"
                         Margin="0,0,0,12">
                 <TextBlock Text="{Binding LibelleEnCours}"
@@ -235,13 +287,22 @@
                       Margin="0,0,0,12">
                 <TextBlock Text="{Binding DetailsErreur}" TextWrapping="Wrap" FontSize="12" />
             </Expander>
-            <Button Style="{StaticResource BoutonPlein}"
-                    Content="{Binding LibelleContinuer}"
-                    Command="{Binding Continuer}"
-                    HorizontalAlignment="Right"
-                    Background="#1F4E8C"
-                    AutomationProperties.Name="{Binding LibelleContinuer}"
-                    MinWidth="180" />
+            <DockPanel>
+                <Button x:Name="BoutonContinuerSans"
+                        DockPanel.Dock="Left"
+                        Style="{StaticResource BoutonContour}"
+                        Content="{Binding LibelleContinuerSans}"
+                        Command="{Binding ContinuerSansRelier}"
+                        Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}"
+                        AutomationProperties.Name="{Binding LibelleContinuerSans}" />
+                <Button Style="{StaticResource BoutonPlein}"
+                        Content="{Binding LibelleContinuer}"
+                        Command="{Binding Continuer}"
+                        HorizontalAlignment="Right"
+                        Background="#1F4E8C"
+                        AutomationProperties.Name="{Binding LibelleContinuer}"
+                        MinWidth="180" />
+            </DockPanel>
         </StackPanel>
     </Grid>
 </Window>

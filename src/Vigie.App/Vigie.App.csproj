@@ -5,8 +5,13 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <RootNamespace>Vigie.App</RootNamespace>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>vigie.ico</ApplicationIcon>
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="vigie.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Vigie.Core\Vigie.Core.csproj" />

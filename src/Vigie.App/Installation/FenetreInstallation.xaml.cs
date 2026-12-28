@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Microsoft.Win32;
 using Vigie.Texts;
 
@@ -16,21 +17,48 @@ public partial class FenetreInstallation : Window
         DataContext = modele;
         _modele.ChoisirDossier = ChoisirDossierSauvegarde;
         _modele.DemanderFocus += FocaliserChamp;
+        _modele.PropertyChanged += Modele_PropertyChanged;
         Closed += (_, _) =>
         {
             _modele.DemanderFocus -= FocaliserChamp;
+            _modele.PropertyChanged -= Modele_PropertyChanged;
             CodeSortie = _modele.CodeSortie;
         };
     }
 
     public int CodeSortie { get; private set; } = 1;
 
+    private void Modele_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(FenetreInstallationVueModele.CodeVisible))
+        {
+            return;
+        }
+
+        if (_modele.CodeVisible)
+        {
+            if (!string.IsNullOrEmpty(CodeCabinet.Password))
+            {
+                _modele.CodeSaisi = CodeCabinet.Password;
+            }
+        }
+        else
+        {
+            CodeCabinet.Password = _modele.CodeSaisi;
+        }
+    }
+
     private void CodeCabinet_PasswordChanged(object sender, RoutedEventArgs e)
     {
-        if (sender is PasswordBox boite)
+        if (sender is PasswordBox boite && !_modele.CodeVisible)
         {
             _modele.CodeSaisi = boite.Password;
         }
+    }
+
+    private void Carte_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        Carte.Clip = new RectangleGeometry(new Rect(Carte.RenderSize), 8, 8);
     }
 
     private string? ChoisirDossierSauvegarde()
@@ -90,8 +118,17 @@ public partial class FenetreInstallation : Window
 
                     break;
                 case "code":
-                    CodeCabinet.Focus();
-                    CodeCabinet.BringIntoView();
+                    if (_modele.CodeVisible)
+                    {
+                        ChampCodeClair.Focus();
+                        ChampCodeClair.BringIntoView();
+                    }
+                    else
+                    {
+                        CodeCabinet.Focus();
+                        CodeCabinet.BringIntoView();
+                    }
+
                     break;
             }
 

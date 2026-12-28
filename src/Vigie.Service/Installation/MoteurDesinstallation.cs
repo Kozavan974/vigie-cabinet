@@ -54,6 +54,13 @@ public sealed class MoteurDesinstallation
             return new ResultatDesinstallation { Ok = false, Motif = "protectionIndisponible" };
         }
 
+        // Second passage silencieux après un retrait déjà réussi : service et
+        // données absents. La protection n'est plus lisible, et n'a plus d'objet.
+        if (EstDejaRetire(demande))
+        {
+            return new ResultatDesinstallation { Ok = true };
+        }
+
         var secrets = Path.Combine(demande.RacineDonnees, "secrets");
         try
         {
@@ -128,6 +135,29 @@ public sealed class MoteurDesinstallation
         }
 
         return new ResultatDesinstallation { Ok = true };
+    }
+
+    private bool EstDejaRetire(DemandeDesinstallation demande)
+    {
+        if (demande.ProtectionActive)
+        {
+            return false;
+        }
+
+        if (File.Exists(Path.Combine(demande.RacineDonnees, "etat.json"))
+            || Directory.Exists(demande.RacineDonnees))
+        {
+            return false;
+        }
+
+        try
+        {
+            return !_service.LireEtat().Existe;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     private static bool SupprimerDossier(string dossier)

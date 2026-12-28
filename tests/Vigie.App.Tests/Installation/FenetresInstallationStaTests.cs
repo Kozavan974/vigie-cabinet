@@ -33,6 +33,19 @@ public sealed class FenetresInstallationStaTests
                 fenetre.UpdateLayout();
                 Assert.False(modele.GarderCoche);
                 Assert.True(modele.SupprimerCoche);
+                Assert.NotNull(fenetre.Icon);
+                var lancer = Assert.IsType<Button>(fenetre.FindName("BoutonLancer"));
+                var annuler = Assert.IsType<Button>(fenetre.FindName("BoutonAnnuler"));
+                var fermer = Assert.IsType<Button>(fenetre.FindName("BoutonFermer"));
+                Assert.Equal(Visibility.Visible, lancer.Visibility);
+                Assert.Equal(Visibility.Visible, annuler.Visibility);
+                Assert.Equal(Visibility.Collapsed, fermer.Visibility);
+                Assert.True(modele.Executer());
+                fenetre.UpdateLayout();
+                Assert.Equal(Visibility.Collapsed, lancer.Visibility);
+                Assert.Equal(Visibility.Collapsed, annuler.Visibility);
+                Assert.Equal(Visibility.Visible, fermer.Visibility);
+                Assert.DoesNotContain("a été retiré", modele.CompteRendu, StringComparison.Ordinal);
             }
             finally
             {
@@ -118,6 +131,19 @@ public sealed class FenetresInstallationStaTests
                 Assert.False(modele.AfficherResultat);
                 Assert.Equal(Visibility.Visible, code.Visibility);
                 Assert.DoesNotContain("Installation vérifiée", modele.Message, StringComparison.Ordinal);
+                Assert.False(modele.CodeVisible);
+                var clair = Assert.IsType<TextBox>(fenetre.FindName("ChampCodeClair"));
+                Assert.Equal(Visibility.Collapsed, clair.Visibility);
+                modele.CodeSaisi = "KQ-4821";
+                modele.CodeVisible = true;
+                fenetre.UpdateLayout();
+                Assert.Equal(Visibility.Visible, clair.Visibility);
+                Assert.Equal(Visibility.Collapsed, code.Visibility);
+                Assert.Equal("KQ-4821", clair.Text);
+                modele.CodeVisible = false;
+                fenetre.UpdateLayout();
+                Assert.Equal(Visibility.Visible, code.Visibility);
+                Assert.Equal(Visibility.Collapsed, clair.Visibility);
             }
             finally
             {

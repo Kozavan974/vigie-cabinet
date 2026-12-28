@@ -795,9 +795,18 @@ Le code cabinet n’apparaît dans aucun message.
 ```json
 {
   "sel": "<base64>",
-  "b": "<base64>"
+  "b": "<base64>",
+  "certificatAutorite": "<base64>"
 }
 ```
+
+`certificatAutorite` est le certificat public de l’autorité du cabinet (DER, Base64).
+Schannel peut omettre une autorité auto-signée dans la chaîne TLS : un client vierge
+ne voit alors que la feuille. Avant la preuve SRP, le client vérifie que la feuille
+est émise par cette autorité, que les deux certificats sont encore valides, et que
+la liaison de canal `tls-server-end-point` est lisible. Une feuille seule n’est
+jamais acceptée. Dès qu’une autorité est déjà connue, le certificat transmis doit
+être identique. Le HMAC d’appairage continue d’inclure cette autorité.
 
 **`appairage.preuve` (C→S)**
 

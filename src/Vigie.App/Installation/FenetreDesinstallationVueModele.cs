@@ -16,6 +16,7 @@ public sealed class FenetreDesinstallationVueModele : INotifyPropertyChanged
     private readonly bool _estServeur;
     private ChoixFichiersMisDeCote _choix = ChoixFichiersMisDeCote.Garder;
     private string _compteRendu = "";
+    private bool _actionTerminee;
 
     public FenetreDesinstallationVueModele(
         ArgumentsLancement arguments,
@@ -27,7 +28,7 @@ public sealed class FenetreDesinstallationVueModele : INotifyPropertyChanged
         _aDesFichiers = aDesFichiers;
         _estServeur = estServeur;
         _fabrique = fabrique;
-        Lancer = new CommandeSimple(() => Executer());
+        Lancer = new CommandeSimple(() => Executer(), () => AfficherBoutonsAvant);
         Garder = new CommandeSimple(() => Choix = ChoixFichiersMisDeCote.Garder);
         Supprimer = new CommandeSimple(() => Choix = ChoixFichiersMisDeCote.Supprimer);
     }
@@ -72,13 +73,29 @@ public sealed class FenetreDesinstallationVueModele : INotifyPropertyChanged
 
     public string Resume => Textes.Lire("desinstall.resume");
 
-    public string Retire => Textes.Lire("desinstall.retire");
+    public string TitreRetire => Textes.Lire("desinstall.titre_retire");
 
-    public string Conserve => Textes.Lire("desinstall.conserve");
+    public string RetireVeille => Textes.Lire("desinstall.retire.veille");
+
+    public string RetireIcone => Textes.Lire("desinstall.retire.icone");
+
+    public string RetireDonnees => Textes.Lire("desinstall.retire.donnees");
+
+    public string TitreReste => Textes.Lire("desinstall.titre_reste");
 
     public string Rapports => Textes.Lire("desinstall.rapports");
 
-    public string Reglages => Textes.Lire("desinstall.reglages_restent");
+    public string ReglageReseau => Textes.Lire("desinstall.reste.reseau");
+
+    public string ReglageDecouverte => Textes.Lire("desinstall.reste.decouverte");
+
+    public string ReglageAlmapro => Textes.Lire("desinstall.reste.almapro");
+
+    public string ReglageAntivirus => Textes.Lire("desinstall.reste.antivirus");
+
+    public string ReglageHeure => Textes.Lire("desinstall.reste.heure");
+
+    public string TitreServeur => Textes.Lire("desinstall.titre_serveur");
 
     public string AvertissementServeur => Textes.Lire("desinstall.serveur");
 
@@ -92,9 +109,17 @@ public sealed class FenetreDesinstallationVueModele : INotifyPropertyChanged
 
     public string LibelleAnnuler => Textes.Lire("desinstall.annuler");
 
-    public bool AfficherServeur => _estServeur;
+    public string LibelleFermer => Textes.Lire("desinstall.fermer");
 
-    public bool AfficherFichiers => _aDesFichiers;
+    public bool AfficherConfirmation => !_actionTerminee;
+
+    public bool AfficherBoutonsAvant => !_actionTerminee;
+
+    public bool AfficherBoutonFermer => _actionTerminee;
+
+    public bool AfficherServeur => _estServeur && AfficherConfirmation;
+
+    public bool AfficherFichiers => _aDesFichiers && AfficherConfirmation;
 
     public bool RemettreDisponible => false;
 
@@ -126,6 +151,11 @@ public sealed class FenetreDesinstallationVueModele : INotifyPropertyChanged
 
     public bool Executer()
     {
+        if (_actionTerminee)
+        {
+            return CodeSortie == 0;
+        }
+
         if (!string.IsNullOrWhiteSpace(_arguments.CodeProtection))
         {
             // Jalon 3 : vérification réelle. Pour l’instant, le moteur refuse si la protection est active.
@@ -133,8 +163,7 @@ public sealed class FenetreDesinstallationVueModele : INotifyPropertyChanged
 
         if (_fabrique is null)
         {
-            CompteRendu = Textes.Lire("desinstall.termine");
-            CodeSortie = 0;
+            Terminer(Textes.Lire("desinstall.suite"), 0);
             return true;
         }
 
@@ -152,34 +181,51 @@ public sealed class FenetreDesinstallationVueModele : INotifyPropertyChanged
             });
             if (!resultat.Ok && resultat.Motif == "nonEleve")
             {
-                CompteRendu = Textes.Lire("desinstall.non_eleve");
-                CodeSortie = 2;
+                Terminer(Textes.Lire("desinstall.non_eleve"), 2);
                 return false;
             }
 
             if (!resultat.Ok && resultat.Motif == "protectionIndisponible")
             {
-                CompteRendu = Textes.Lire("desinstall.protection");
-                CodeSortie = 1;
+                Terminer(Textes.Lire("desinstall.protection"), 3);
                 return false;
             }
 
             if (!resultat.Ok && resultat.Motif == "programmesOuverts")
             {
-                CompteRendu = Textes.Lire("desinstall.programmes_ouverts");
-                CodeSortie = 1;
+                Terminer(Textes.Lire("desinstall.programmes_ouverts"), 3);
                 return false;
             }
 
-            CompteRendu = resultat.Ok ? Textes.Lire("desinstall.termine") : Textes.Lire("desinstall.incomplet");
-            CodeSortie = resultat.Ok ? 0 : 1;
-            return resultat.Ok;
+            if (!resultat.Ok)
+            {
+                Terminer(Textes.Lire("desinstall.incomplet"), 3);
+                return false;
+            }
+
+            Terminer(Textes.Lire("desinstall.suite"), 0);
+            return true;
         }
         catch (Exception)
         {
-            CompteRendu = Textes.Lire("desinstall.incomplet");
-            CodeSortie = 1;
+            Terminer(Textes.Lire("desinstall.incomplet"), 3);
             return false;
+        }
+    }
+
+    private void Terminer(string compteRendu, int codeSortie)
+    {
+        CompteRendu = compteRendu;
+        CodeSortie = codeSortie;
+        _actionTerminee = true;
+        OnPropertyChanged(nameof(AfficherConfirmation));
+        OnPropertyChanged(nameof(AfficherBoutonsAvant));
+        OnPropertyChanged(nameof(AfficherBoutonFermer));
+        OnPropertyChanged(nameof(AfficherServeur));
+        OnPropertyChanged(nameof(AfficherFichiers));
+        if (Lancer is CommandeSimple commande)
+        {
+            commande.Rafraichir();
         }
     }
 

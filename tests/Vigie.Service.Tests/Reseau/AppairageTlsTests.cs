@@ -30,7 +30,7 @@ public sealed class AppairageTlsTests
             env.CodeCabinet,
             "Accueil",
             env.Autorite.ChargerAutorite());
-        Assert.True(ok, client.MotifRefus);
+        Assert.True(ok, (client.MotifRefus ?? "") + " " + client.DerniereEtape + " " + (client.DernierTypeErreur ?? ""));
         Assert.NotNull(client.CertificatPoste);
         Assert.NotNull(client.CertificatAutorite);
 
@@ -42,7 +42,7 @@ public sealed class AppairageTlsTests
     }
 
     [Fact]
-    public async Task Appairage_sans_autorite_connue_lit_la_chaine_tls()
+    public async Task Appairage_sans_autorite_connue_accepte_autorite_du_serveur()
     {
         using var env = new EnvironnementReseauEssai();
         env.Fenetre.OuvrirAjoutPoste();
@@ -57,7 +57,7 @@ public sealed class AppairageTlsTests
             env.CodeCabinet,
             "Accueil",
             "posteCabinet");
-        Assert.True(ok, client.MotifRefus);
+        Assert.True(ok, (client.MotifRefus ?? "") + " " + client.DerniereEtape + " " + (client.DernierTypeErreur ?? ""));
         Assert.NotNull(client.CertificatAutorite);
         Assert.Equal(
             env.Autorite.ChargerAutorite().RawData,
@@ -80,7 +80,7 @@ public sealed class AppairageTlsTests
             env.CodeCabinet,
             "Accueil",
             "posteCabinet");
-        Assert.True(ok, client.MotifRefus);
+        Assert.True(ok, (client.MotifRefus ?? "") + " " + client.DerniereEtape + " " + (client.DernierTypeErreur ?? ""));
         Assert.NotNull(client.CertificatPoste);
         Assert.NotNull(client.CertificatAutorite);
         Assert.Equal(0, env.Magasin.Etat.FenetreAppairage.Essais);

@@ -19,10 +19,42 @@ internal sealed class MagasinEtat
 
     public EtatPoste Charger()
     {
+        using var verrou = VerrouEtat.Prendre(_chemins.Racine, _journal);
+        return ChargerSansVerrou();
+    }
+
+    public bool Ecrire(EtatPoste etat)
+    {
+        ArgumentNullException.ThrowIfNull(etat);
+        using var verrou = VerrouEtat.Prendre(_chemins.Racine, _journal);
+        if (verrou is null)
+        {
+            return false;
+        }
+
+        return EcrireSansVerrou(etat);
+    }
+
+    public bool MettreAJour(Action<EtatPoste> mutation)
+    {
+        ArgumentNullException.ThrowIfNull(mutation);
+        using var verrou = VerrouEtat.Prendre(_chemins.Racine, _journal);
+        if (verrou is null)
+        {
+            return false;
+        }
+
+        ChargerSansVerrou();
+        mutation(Etat);
+        return EcrireSansVerrou(Etat);
+    }
+
+    private EtatPoste ChargerSansVerrou()
+    {
         if (!File.Exists(_chemins.Etat))
         {
             var defaut = EtatPoste.CreerDefaut();
-            Ecrire(defaut);
+            EcrireSansVerrou(defaut);
             Etat = defaut;
             return Etat;
         }
@@ -32,7 +64,7 @@ internal sealed class MagasinEtat
         return Etat;
     }
 
-    public bool Ecrire(EtatPoste etat)
+    private bool EcrireSansVerrou(EtatPoste etat)
     {
         ArgumentNullException.ThrowIfNull(etat);
         if (!etat.EstValide())
@@ -79,13 +111,13 @@ internal sealed class MagasinEtat
         if (depuisBak is not null)
         {
             _journal.Noter("Etat repris depuis la derniere copie valide.");
-            Ecrire(depuisBak);
+            EcrireSansVerrou(depuisBak);
             return depuisBak;
         }
 
         _journal.Noter("Etat remplace par les valeurs par defaut.");
         var defaut = EtatPoste.CreerDefaut();
-        Ecrire(defaut);
+        EcrireSansVerrou(defaut);
         return defaut;
     }
 

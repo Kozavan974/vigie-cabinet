@@ -286,6 +286,13 @@ public sealed class ClientPresence : ISourcePresenceLocale, IDisposable
             return;
         }
 
+        if (message.Type == TypesProtocole.OuvertureReponse)
+        {
+            EnregistrerNomWindowsServeur(LireChaine(message.Donnees, "nomWindowsServeur"));
+            NoterContactServeur();
+            return;
+        }
+
         if (message.Type != TypesProtocole.CabinetEtat)
         {
             return;
@@ -437,14 +444,29 @@ public sealed class ClientPresence : ISourcePresenceLocale, IDisposable
 
     private void EnregistrerAdresse(string hote)
     {
-        var etat = _magasin.Etat;
-        if (string.Equals(etat.Appairage.AdresseServeur, hote, StringComparison.OrdinalIgnoreCase))
+        _magasin.MettreAJourEtat(etat =>
+        {
+            if (!string.Equals(etat.Appairage.AdresseServeur, hote, StringComparison.OrdinalIgnoreCase))
+            {
+                etat.Appairage.AdresseServeur = hote;
+            }
+        });
+    }
+
+    private void EnregistrerNomWindowsServeur(string? nomWindowsServeur)
+    {
+        if (string.IsNullOrWhiteSpace(nomWindowsServeur))
         {
             return;
         }
 
-        etat.Appairage.AdresseServeur = hote;
-        _magasin.EcrireEtat(etat);
+        _magasin.MettreAJourEtat(etat =>
+        {
+            if (!string.Equals(etat.Appairage.NomWindowsServeur, nomWindowsServeur, StringComparison.OrdinalIgnoreCase))
+            {
+                etat.Appairage.NomWindowsServeur = nomWindowsServeur;
+            }
+        });
     }
 
     private void NoterContactServeur()

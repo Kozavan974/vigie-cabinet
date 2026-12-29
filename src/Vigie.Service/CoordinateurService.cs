@@ -140,10 +140,11 @@ public sealed class CoordinateurService : IDisposable
                 return;
             }
 
-            var etat = Magasin.Etat;
-            etat.Service ??= new ServiceEtat();
-            etat.Service.ArretPropre = true;
-            Magasin.EcrireEtat(etat);
+            Magasin.MettreAJourEtat(etat =>
+            {
+                etat.Service ??= new ServiceEtat();
+                etat.Service.ArretPropre = true;
+            });
         }
         catch (Exception)
         {
@@ -331,9 +332,10 @@ public sealed class CoordinateurService : IDisposable
             return;
         }
 
-        var etat = Magasin.Etat;
-        etat.Service = new ServiceEtat { ArretPropre = false };
-        Magasin.EcrireEtat(etat);
+        Magasin.MettreAJourEtat(etat =>
+        {
+            etat.Service = new ServiceEtat { ArretPropre = false };
+        });
     }
 
     private TypeDemarrage LireTypeDemarrage()

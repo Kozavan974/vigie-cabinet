@@ -42,11 +42,12 @@ public sealed class FenetreAppairageService
     public void Ouvrir(TimeSpan duree)
     {
         var fin = _horloge.GetUtcNow().Add(duree);
-        var etat = _magasin.Etat;
-        etat.FenetreAppairage.Ouverte = true;
-        etat.FenetreAppairage.Fin = fin;
-        etat.FenetreAppairage.Essais = 0;
-        _magasin.EcrireEtat(etat);
+        _magasin.MettreAJourEtat(etat =>
+        {
+            etat.FenetreAppairage.Ouverte = true;
+            etat.FenetreAppairage.Fin = fin;
+            etat.FenetreAppairage.Essais = 0;
+        });
         _pareFeu.AppliquerRegleAppairageTailscale(fin);
     }
 
@@ -56,10 +57,11 @@ public sealed class FenetreAppairageService
 
     public void Fermer()
     {
-        var etat = _magasin.Etat;
-        etat.FenetreAppairage.Ouverte = false;
-        etat.FenetreAppairage.Fin = null;
-        _magasin.EcrireEtat(etat);
+        _magasin.MettreAJourEtat(etat =>
+        {
+            etat.FenetreAppairage.Ouverte = false;
+            etat.FenetreAppairage.Fin = null;
+        });
         _pareFeu.RetirerRegleAppairage();
     }
 
@@ -70,19 +72,23 @@ public sealed class FenetreAppairageService
             return false;
         }
 
-        var etat = _magasin.Etat;
-        etat.FenetreAppairage.Essais++;
-        var ok = etat.FenetreAppairage.Essais < LimitesProtocole.EssaisAppairageMax;
+        var ok = true;
+        _magasin.MettreAJourEtat(etat =>
+        {
+            etat.FenetreAppairage.Essais++;
+            ok = etat.FenetreAppairage.Essais < LimitesProtocole.EssaisAppairageMax;
+            if (!ok)
+            {
+                etat.FenetreAppairage.Ouverte = false;
+                etat.FenetreAppairage.Fin = null;
+            }
+        });
         if (!ok)
         {
-            etat.FenetreAppairage.Ouverte = false;
-            etat.FenetreAppairage.Fin = null;
-            _magasin.EcrireEtat(etat);
             _pareFeu.RetirerRegleAppairage();
             return false;
         }
 
-        _magasin.EcrireEtat(etat);
         return true;
     }
 

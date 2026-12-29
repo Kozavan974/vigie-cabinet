@@ -157,6 +157,41 @@ public sealed class FenetrePrincipaleVueModeleTests
     }
 
     [Fact]
+    public void Rubrique_postes_relit_la_liste_du_serveur()
+    {
+        var lecteur = new LecteurFactice(new EtatLocalLu
+        {
+            ServiceJoignable = true,
+            ServeurJoignable = true,
+            NomPoste = "Serveur",
+            Role = "serveur",
+            Postes =
+            [
+                new PosteLu { NomPoste = "Serveur", Role = "serveur", Etat = "allume", SessionOuverte = true },
+            ],
+        });
+        var modele = new FenetrePrincipaleVueModele(lecteur);
+        Assert.Single(modele.Postes.Lignes);
+
+        lecteur.Etat = new EtatLocalLu
+        {
+            ServiceJoignable = true,
+            ServeurJoignable = true,
+            NomPoste = "Serveur",
+            Role = "serveur",
+            Postes =
+            [
+                new PosteLu { NomPoste = "Serveur", Role = "serveur", Etat = "allume", SessionOuverte = true },
+                new PosteLu { NomPoste = "Laurent", Role = "posteCabinet", Etat = "allume", SessionOuverte = true },
+            ],
+        };
+        modele.Selectionner(RubriqueId.Postes);
+
+        Assert.Equal(2, modele.Postes.Lignes.Count);
+        Assert.Contains(modele.Postes.Lignes, l => l.NomPoste == "Laurent");
+    }
+
+    [Fact]
     public void Toutes_les_cles_texts_utilisees_existent()
     {
         foreach (var cle in FenetrePrincipaleVueModele.ClesTextsUtilisees)
@@ -168,7 +203,9 @@ public sealed class FenetrePrincipaleVueModeleTests
 
     private sealed class LecteurFactice(EtatLocalLu etat) : ILecteurEtatLocal
     {
-        public EtatLocalLu Lire() => etat;
+        public EtatLocalLu Etat { get; set; } = etat;
+
+        public EtatLocalLu Lire() => Etat;
     }
 
     private sealed class IdentiteEssai(string version, bool estVersionDeTest) : IIdentiteFabricationVigie

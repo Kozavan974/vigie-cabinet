@@ -104,6 +104,86 @@ public sealed class RelieurEtMotifsTests
     }
 
     [Fact]
+    public async Task Relieur_ne_journalise_pas_ok_si_ecriture_etat_echoue()
+    {
+        using var env = new EnvironnementReseauEssai(clesExportables: false);
+        env.Fenetre.OuvrirAjoutPoste();
+        using var serveur = new ServeurTcpCabinet(env.Options);
+        serveur.Demarrer();
+
+        using var dossier = new DossierEssai();
+        Directory.CreateDirectory(Path.Combine(dossier.Racine, "autorite"));
+        var magasinClient = MagasinVigie.Ouvrir(dossier.Racine);
+        magasinClient.Etat.Role = "posteCabinet";
+        magasinClient.EcrireEtat(magasinClient.Etat);
+
+        var cheminEtat = Path.Combine(dossier.Racine, "etat.json");
+        File.SetAttributes(cheminEtat, FileAttributes.ReadOnly);
+        try
+        {
+            using var clientCles = new MagasinClesEssai(exportable: false);
+            var relieur = new RelieurCabinet(clientCles, new ServiceMemoire());
+            var (ok, motif) = await relieur.RelierAsync(
+                dossier.Racine,
+                "127.0.0.1",
+                env.CodeCabinet,
+                "Accueil",
+                "posteCabinet",
+                port: serveur.PortLocal);
+            Assert.False(ok);
+            Assert.Equal("enregistrement", motif);
+            Assert.False(MagasinVigie.Ouvrir(dossier.Racine).Etat.Appairage.Relie);
+            var journaux = Directory.GetFiles(Path.Combine(dossier.Racine, "journaux"), "*.log");
+            var texte = journaux.Length == 0
+                ? ""
+                : string.Join(Environment.NewLine, journaux.Select(File.ReadAllText));
+            Assert.DoesNotContain("Appairage client ; resultat ; ok.", texte, StringComparison.Ordinal);
+            Assert.Contains("Appairage client ; enregistrement ;", texte, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.SetAttributes(cheminEtat, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
+    public async Task Relieur_enregistre_empreintes_nom_serveur_et_identifiant()
+    {
+        using var env = new EnvironnementReseauEssai(clesExportables: false);
+        env.Fenetre.OuvrirAjoutPoste();
+        using var serveur = new ServeurTcpCabinet(env.Options);
+        serveur.Demarrer();
+
+        using var dossier = new DossierEssai();
+        Directory.CreateDirectory(Path.Combine(dossier.Racine, "autorite"));
+        var magasinClient = MagasinVigie.Ouvrir(dossier.Racine);
+        magasinClient.Etat.Role = "posteCabinet";
+        magasinClient.Etat.Cabinet.NomCabinet = "Cabinet Terra";
+        magasinClient.EcrireEtat(magasinClient.Etat);
+
+        using var clientCles = new MagasinClesEssai(exportable: false);
+        var relieur = new RelieurCabinet(clientCles, new ServiceMemoire());
+        var (ok, motif) = await relieur.RelierAsync(
+            dossier.Racine,
+            "127.0.0.1",
+            env.CodeCabinet,
+            "Accueil",
+            "posteCabinet",
+            port: serveur.PortLocal,
+            nomWindowsServeur: "SERVEUR-LABO");
+        Assert.True(ok, motif);
+        var etat = MagasinVigie.Ouvrir(dossier.Racine).Etat;
+        Assert.True(etat.Appairage.Relie);
+        Assert.Equal("SERVEUR-LABO", etat.Appairage.NomWindowsServeur);
+        Assert.False(string.IsNullOrWhiteSpace(etat.Appairage.EmpreinteAutorite));
+        Assert.False(string.IsNullOrWhiteSpace(etat.Appairage.EmpreinteCertificatPoste));
+        Assert.NotNull(etat.Appairage.FinCertificatPoste);
+        Assert.Equal(
+            Vigie.Core.IdentifiantCabinet.Calculer("Cabinet Terra", etat.Appairage.EmpreinteAutorite!),
+            etat.Cabinet.IdentifiantCabinet);
+    }
+
+    [Fact]
     public async Task Relieur_laisse_remonter_operation_annulee()
     {
         using var dossier = new DossierEssai();

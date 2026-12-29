@@ -149,20 +149,21 @@ public sealed class MoteurInstallation
         _etapes.Add("acl");
 
         var magasin = MagasinVigie.Ouvrir(demande.RacineDonnees, horloge: _horloge);
-        var etat = magasin.Etat;
-        etat.Role = demande.Role;
-        etat.RoleDetecte = demande.RoleDetecte;
-        etat.NomPoste = string.IsNullOrWhiteSpace(demande.NomPoste)
-            ? Environment.MachineName
-            : demande.NomPoste.Trim();
-        etat.Cabinet.NomCabinet = demande.NomCabinet.Trim();
-        etat.Cabinet.Fuseau = string.IsNullOrWhiteSpace(demande.Fuseau)
-            ? TimeZoneInfo.Local.Id
-            : demande.Fuseau;
-        etat.Cabinet.DossierSauvegardeAlmapro = demande.DossierSauvegardeAlmapro;
-        etat.ServeurAussiPosteDeTravail = demande.ServeurAussiPosteDeTravail;
-        etat.Appairage.AdresseServeur = demande.AdresseServeur;
-        if (!magasin.EcrireEtat(etat))
+        if (!magasin.MettreAJourEtat(etat =>
+            {
+                etat.Role = demande.Role;
+                etat.RoleDetecte = demande.RoleDetecte;
+                etat.NomPoste = string.IsNullOrWhiteSpace(demande.NomPoste)
+                    ? Environment.MachineName
+                    : demande.NomPoste.Trim();
+                etat.Cabinet.NomCabinet = demande.NomCabinet.Trim();
+                etat.Cabinet.Fuseau = string.IsNullOrWhiteSpace(demande.Fuseau)
+                    ? TimeZoneInfo.Local.Id
+                    : demande.Fuseau;
+                etat.Cabinet.DossierSauvegardeAlmapro = demande.DossierSauvegardeAlmapro;
+                etat.ServeurAussiPosteDeTravail = demande.ServeurAussiPosteDeTravail;
+                etat.Appairage.AdresseServeur = demande.AdresseServeur;
+            }))
         {
             return Echec("etat");
         }
@@ -188,11 +189,12 @@ public sealed class MoteurInstallation
                 }
 
                 codeCabinet = Encoding.UTF8.GetString(octets);
-                var courantExistant = magasin.Etat;
-                courantExistant.Cabinet.IdentifiantCabinet = IdentifiantCabinet.Calculer(
-                    demande.NomCabinet,
-                    autorite.EmpreinteAutorite());
-                magasin.EcrireEtat(courantExistant);
+                magasin.MettreAJourEtat(courantExistant =>
+                {
+                    courantExistant.Cabinet.IdentifiantCabinet = IdentifiantCabinet.Calculer(
+                        demande.NomCabinet,
+                        autorite.EmpreinteAutorite());
+                });
             }
             else
             {
@@ -203,11 +205,12 @@ public sealed class MoteurInstallation
                 }
 
                 codeCabinet = creation.CodeCabinet;
-                var courant = magasin.Etat;
-                courant.Cabinet.IdentifiantCabinet = IdentifiantCabinet.Calculer(
-                    demande.NomCabinet,
-                    creation.EmpreinteAutorite);
-                magasin.EcrireEtat(courant);
+                magasin.MettreAJourEtat(courant =>
+                {
+                    courant.Cabinet.IdentifiantCabinet = IdentifiantCabinet.Calculer(
+                        demande.NomCabinet,
+                        creation.EmpreinteAutorite);
+                });
             }
 
             var fenetre = new FenetreAppairageService(magasin, _pareFeu, _horloge);

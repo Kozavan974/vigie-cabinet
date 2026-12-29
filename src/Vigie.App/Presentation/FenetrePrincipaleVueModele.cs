@@ -18,12 +18,14 @@ public sealed class FenetrePrincipaleVueModele : INotifyPropertyChanged
     private string _messageServeurInjoignable = "";
     private bool _serveurInjoignable;
 
+    private readonly ILecteurEtatLocal _lecteur;
     private readonly IIdentiteFabricationVigie _identite;
 
     public FenetrePrincipaleVueModele(
         ILecteurEtatLocal lecteur,
         IIdentiteFabricationVigie? identite = null)
     {
+        _lecteur = lecteur;
         _identite = identite ?? IdentiteFabricationVigie.Production;
         Navigation =
         [
@@ -40,7 +42,7 @@ public sealed class FenetrePrincipaleVueModele : INotifyPropertyChanged
         Selectionner(RubriqueId.Accueil);
     }
 
-    public EtatLocalLu Etat { get; }
+    public EtatLocalLu Etat { get; private set; }
 
     public ObservableCollection<ElementNavigation> Navigation { get; }
 
@@ -210,6 +212,12 @@ public sealed class FenetrePrincipaleVueModele : INotifyPropertyChanged
 
     public void Selectionner(RubriqueId rubrique)
     {
+        if (rubrique == RubriqueId.Postes)
+        {
+            Etat = _lecteur.Lire();
+            AppliquerEtat(Etat);
+        }
+
         RubriqueActive = rubrique;
         foreach (var element in Navigation)
         {

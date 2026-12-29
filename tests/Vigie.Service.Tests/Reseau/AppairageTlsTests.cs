@@ -236,7 +236,11 @@ public sealed class AppairageTlsTests
             "posteCabinet",
             port: serveur.PortLocal);
         Assert.True(ok, motif);
-        Assert.True(magasinClient.Etat.Appairage.Relie || MagasinVigie.Ouvrir(dossier.Racine).Etat.Appairage.Relie);
+        var relu = MagasinVigie.Ouvrir(dossier.Racine).Etat;
+        Assert.True(relu.Appairage.Relie);
+        Assert.False(string.IsNullOrWhiteSpace(relu.Appairage.EmpreinteAutorite));
+        Assert.False(string.IsNullOrWhiteSpace(relu.Appairage.EmpreinteCertificatPoste));
+        Assert.NotNull(relu.Appairage.FinCertificatPoste);
         var journaux = Directory.GetFiles(Path.Combine(dossier.Racine, "journaux"), "*.log");
         Assert.NotEmpty(journaux);
         var texte = string.Join(Environment.NewLine, journaux.Select(File.ReadAllText));

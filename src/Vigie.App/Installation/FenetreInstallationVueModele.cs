@@ -959,7 +959,8 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
                 hote,
                 code,
                 NomPoste,
-                Role).GetAwaiter().GetResult();
+                Role,
+                nomWindowsServeur: _nomServeur()).GetAwaiter().GetResult();
         }
 
         Message = ok

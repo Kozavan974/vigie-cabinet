@@ -1,3 +1,4 @@
+using Vigie.Core;
 using Vigie.Core.Protocole;
 using Vigie.Core.Securite;
 using Vigie.Core.Stockage;
@@ -26,7 +27,8 @@ public sealed class RelieurCabinet
         string nomPoste,
         string role,
         CancellationToken annulation = default,
-        int port = LimitesProtocole.PortTcp)
+        int port = LimitesProtocole.PortTcp,
+        string? nomWindowsServeur = null)
     {
         var code = GenerateurCodeCabinet.Normaliser(codeCabinet);
         using var client = new ClientTcpCabinet(_magasinCles);
@@ -87,21 +89,63 @@ public sealed class RelieurCabinet
             return (false, "pfxInterdit");
         }
 
-        var etat = magasin.Etat;
-        etat.Appairage.Relie = true;
-        etat.Appairage.AdresseServeur = hote;
-        if (client.CertificatAutorite is not null)
+        var empreinteAutorite = client.CertificatAutorite is null
+            ? null
+            : EmpreinteCertificat.Sha256Hex(client.CertificatAutorite);
+        var empreintePoste = client.CertificatPoste is null
+            ? null
+            : EmpreinteCertificat.Sha256Hex(client.CertificatPoste);
+        var finPoste = client.CertificatPoste?.NotAfter.ToUniversalTime();
+
+        bool ecrit;
+        try
         {
-            etat.Appairage.EmpreinteAutorite = EmpreinteCertificat.Sha256Hex(client.CertificatAutorite);
+            ecrit = magasin.MettreAJourEtat(etat =>
+            {
+                etat.Appairage.Relie = true;
+                etat.Appairage.AdresseServeur = hote;
+                if (!string.IsNullOrWhiteSpace(nomWindowsServeur))
+                {
+                    etat.Appairage.NomWindowsServeur = nomWindowsServeur.Trim();
+                }
+
+                if (empreinteAutorite is not null)
+                {
+                    etat.Appairage.EmpreinteAutorite = empreinteAutorite;
+                    if (string.IsNullOrWhiteSpace(etat.Cabinet.IdentifiantCabinet)
+                        && !string.IsNullOrWhiteSpace(etat.Cabinet.NomCabinet))
+                    {
+                        try
+                        {
+                            etat.Cabinet.IdentifiantCabinet = IdentifiantCabinet.Calculer(
+                                etat.Cabinet.NomCabinet,
+                                empreinteAutorite);
+                        }
+                        catch (Exception)
+                        {
+                        }
+                    }
+                }
+
+                if (empreintePoste is not null)
+                {
+                    etat.Appairage.EmpreinteCertificatPoste = empreintePoste;
+                    etat.Appairage.FinCertificatPoste = finPoste;
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            Noter(racineDonnees, "enregistrement", ex.GetType().Name, "enregistrement");
+            return (false, "enregistrement");
         }
 
-        if (client.CertificatPoste is not null)
+        if (!ecrit)
         {
-            etat.Appairage.EmpreinteCertificatPoste = EmpreinteCertificat.Sha256Hex(client.CertificatPoste);
-            etat.Appairage.FinCertificatPoste = client.CertificatPoste.NotAfter.ToUniversalTime();
+            Noter(racineDonnees, "enregistrement", "ecriture", "enregistrement");
+            return (false, "enregistrement");
         }
 
-        magasin.EcrireEtat(etat);
         magasin.Journal.Noter("Appairage client ; resultat ; ok.");
 
         try

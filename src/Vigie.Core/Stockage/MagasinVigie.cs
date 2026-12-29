@@ -92,6 +92,14 @@ public sealed class MagasinVigie
 
     public bool EcrireEtat(EtatPoste etat) => _magasinEtat.Ecrire(etat);
 
+    public EtatPoste RechargerEtat() => _magasinEtat.Charger();
+
+    /// <summary>
+    /// Relit etat.json, applique la modification, puis réécrit. Évite d’écraser
+    /// un appairage enregistré par un autre processus.
+    /// </summary>
+    public bool MettreAJourEtat(Action<EtatPoste> mutation) => _magasinEtat.MettreAJour(mutation);
+
     public bool AjouterHistorique(LigneHistorique ligne)
     {
         var ok = _historique.Ajouter(ligne, Etat.Cabinet.Fuseau);

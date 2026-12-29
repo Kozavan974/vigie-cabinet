@@ -118,18 +118,22 @@ public sealed class AutoriteCabinet
             return new ResultatCreationAutorite(false, "", EmpreinteCertificat.Sha256Hex(autorite));
         }
 
-        var courant = magasin.Etat;
-        courant.Cabinet.NomCabinet = nomCabinet.Trim();
-        courant.Role = "serveur";
-        courant.RoleDetecte = "serveur";
-        courant.Secrets.VerificateurSrp = new SecretPresent { Present = true, Reference = LimitesProtocole.ReferenceVerificateurSrp };
-        courant.Secrets.CodeCabinet = new SecretPresent { Present = true, Reference = LimitesProtocole.ReferenceCodeCabinet };
-        courant.Appairage.Relie = true;
-        courant.Appairage.EmpreinteAutorite = EmpreinteCertificat.Sha256Hex(autorite);
-        courant.Appairage.EmpreinteCertificatPoste = EmpreinteCertificat.Sha256Hex(certServeur);
-        courant.Appairage.FinCertificatPoste = fin;
-        courant.Appairage.NomWindowsServeur = Environment.MachineName;
-        magasin.EcrireEtat(courant);
+        if (!magasin.MettreAJourEtat(courant =>
+            {
+                courant.Cabinet.NomCabinet = nomCabinet.Trim();
+                courant.Role = "serveur";
+                courant.RoleDetecte = "serveur";
+                courant.Secrets.VerificateurSrp = new SecretPresent { Present = true, Reference = LimitesProtocole.ReferenceVerificateurSrp };
+                courant.Secrets.CodeCabinet = new SecretPresent { Present = true, Reference = LimitesProtocole.ReferenceCodeCabinet };
+                courant.Appairage.Relie = true;
+                courant.Appairage.EmpreinteAutorite = EmpreinteCertificat.Sha256Hex(autorite);
+                courant.Appairage.EmpreinteCertificatPoste = EmpreinteCertificat.Sha256Hex(certServeur);
+                courant.Appairage.FinCertificatPoste = fin;
+                courant.Appairage.NomWindowsServeur = Environment.MachineName;
+            }))
+        {
+            return new ResultatCreationAutorite(false, "", EmpreinteCertificat.Sha256Hex(autorite));
+        }
 
         return new ResultatCreationAutorite(true, code, EmpreinteCertificat.Sha256Hex(autorite));
     }

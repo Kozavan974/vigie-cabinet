@@ -48,6 +48,7 @@ public sealed class PresenceTests
 
         await using var session = await OuvrirSessionCabinetAsync(
             client, "127.0.0.1", serveur.PortLocal, "Accueil", "posteCabinet");
+        Assert.Contains(hub.ListerPostes(), p => p.NomPoste == "Accueil" && p.Etat == EtatsPresence.Allume);
 
         await EnvoyerPresenceAsync(session.Ssl, "posteCabinet");
         await LireJusquaAsync(session.Ssl, TypesProtocole.PresenceReponse);

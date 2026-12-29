@@ -72,18 +72,19 @@ public sealed class VerificationInstallation
     {
         ArgumentNullException.ThrowIfNull(magasin);
         ArgumentNullException.ThrowIfNull(resultat);
-        var etat = magasin.Etat;
-        etat.VerificationInstallation = new VerificationInstallationEtat
+        magasin.MettreAJourEtat(etat =>
         {
-            Ok = resultat.Ok,
-            Horodatage = resultat.Horodatage,
-            Points = resultat.Points.Select(p => new PointVerificationEtat
+            etat.VerificationInstallation = new VerificationInstallationEtat
             {
-                Cle = p.Cle,
-                Niveau = NomsSchema.De(p.Niveau),
-            }).ToList(),
-        };
-        magasin.EcrireEtat(etat);
+                Ok = resultat.Ok,
+                Horodatage = resultat.Horodatage,
+                Points = resultat.Points.Select(p => new PointVerificationEtat
+                {
+                    Cle = p.Cle,
+                    Niveau = NomsSchema.De(p.Niveau),
+                }).ToList(),
+            };
+        });
         magasin.Journal.Noter(resultat.Ok
             ? "Verification d'installation : tout est en ordre."
             : MessageEchec(resultat));

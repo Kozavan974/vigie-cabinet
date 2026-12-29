@@ -225,7 +225,11 @@ public sealed class CoordinateurService : IDisposable
                 var nomPoste = string.IsNullOrWhiteSpace(Magasin.Etat.NomPoste)
                     ? Environment.MachineName
                     : Magasin.Etat.NomPoste;
-                _hub = new HubPresence(_horloge, nomPoste, Environment.MachineName);
+                _hub = new HubPresence(
+                    _horloge,
+                    nomPoste,
+                    Environment.MachineName,
+                    lireFuseauCabinet: () => Magasin.Etat.Cabinet.Fuseau);
                 Presence = _hub;
                 var options = new OptionsReseauCabinet
                 {

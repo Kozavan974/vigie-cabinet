@@ -14,6 +14,7 @@ public sealed class HubPresence : ISourcePresenceLocale, IDisposable
     private readonly string _nomPosteServeur;
     private readonly string _nomWindowsServeur;
     private readonly ILecteurSessionInteractive _sessionInteractive;
+    private readonly Func<string?>? _lireFuseauCabinet;
     private readonly object _verrou = new();
     private readonly Dictionary<string, EntreePostePresence> _postes = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<SessionCabinet> _sessions = [];
@@ -27,12 +28,14 @@ public sealed class HubPresence : ISourcePresenceLocale, IDisposable
         TimeProvider horloge,
         string nomPosteServeur,
         string nomWindowsServeur,
-        ILecteurSessionInteractive? sessionInteractive = null)
+        ILecteurSessionInteractive? sessionInteractive = null,
+        Func<string?>? lireFuseauCabinet = null)
     {
         _horloge = horloge;
         _nomPosteServeur = string.IsNullOrWhiteSpace(nomPosteServeur) ? Environment.MachineName : nomPosteServeur;
         _nomWindowsServeur = string.IsNullOrWhiteSpace(nomWindowsServeur) ? Environment.MachineName : nomWindowsServeur;
         _sessionInteractive = sessionInteractive ?? new LecteurSessionInteractiveWindows();
+        _lireFuseauCabinet = lireFuseauCabinet;
         EnregistrerServeurLocal();
         _boucleDiffusion = Task.Run(() => BoucleDiffusionAsync(_arret.Token));
     }
@@ -167,7 +170,10 @@ public sealed class HubPresence : ISourcePresenceLocale, IDisposable
 
     public async Task DiffuserEtatImmediatAsync(SslStream ssl, CancellationToken annulation)
     {
-        var payload = ConstruireCabinetEtat();
+        // Magasin.Etat est en mémoire, sans VerrouEtat. On lit quand même le fuseau
+        // hors de _verrou pour ne pas tenir ce verrou pendant FindSystemTimeZoneById.
+        var fuseau = ResoudreFuseauHorsVerrou();
+        var payload = ConstruireCabinetEtat(fuseau);
         await FluxTrame.EcrireAsync(ssl, payload, annulation).ConfigureAwait(false);
     }
 
@@ -206,6 +212,7 @@ public sealed class HubPresence : ISourcePresenceLocale, IDisposable
 
             List<SessionCabinet> cibles;
             EnveloppeCanal? message;
+            var fuseau = ResoudreFuseauHorsVerrou();
             lock (_verrou)
             {
                 RafraichirInjoignablesSansVerrou();
@@ -221,7 +228,7 @@ public sealed class HubPresence : ISourcePresenceLocale, IDisposable
                     continue;
                 }
 
-                message = ConstruireCabinetEtatSansVerrou();
+                message = ConstruireCabinetEtatSansVerrou(fuseau);
                 _dernierEnvoiEtat = maintenant;
                 _changementEnAttente = false;
                 cibles = _sessions.ToList();
@@ -241,17 +248,17 @@ public sealed class HubPresence : ISourcePresenceLocale, IDisposable
         }
     }
 
-    private EnveloppeCanal ConstruireCabinetEtat()
+    private EnveloppeCanal ConstruireCabinetEtat(TimeZoneInfo fuseau)
     {
         lock (_verrou)
         {
             RafraichirInjoignablesSansVerrou();
             ActualiserServeurLocalSansVerrou();
-            return ConstruireCabinetEtatSansVerrou();
+            return ConstruireCabinetEtatSansVerrou(fuseau);
         }
     }
 
-    private EnveloppeCanal ConstruireCabinetEtatSansVerrou()
+    private EnveloppeCanal ConstruireCabinetEtatSansVerrou(TimeZoneInfo fuseau)
     {
         var postes = _postes.Values
             .OrderBy(p => p.NomPoste, StringComparer.OrdinalIgnoreCase)
@@ -261,7 +268,7 @@ public sealed class HubPresence : ISourcePresenceLocale, IDisposable
                 ["nomWindows"] = p.NomWindows,
                 ["role"] = p.Role,
                 ["etat"] = p.Etat,
-                ["dernierContact"] = Formater(p.DernierContact),
+                ["dernierContact"] = FormatageHorodatage.Formater(p.DernierContact, fuseau),
                 ["sessionOuverte"] = p.SessionOuverte,
                 ["nomSession"] = p.NomSession,
                 ["versionVigie"] = p.VersionVigie,
@@ -276,11 +283,17 @@ public sealed class HubPresence : ISourcePresenceLocale, IDisposable
             ReponseA = null,
             Donnees = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
             {
-                ["mesureLe"] = Formater(_horloge.GetUtcNow()),
+                ["mesureLe"] = FormatageHorodatage.Formater(_horloge.GetUtcNow(), fuseau),
                 ["postes"] = postes,
                 ["croises"] = Array.Empty<object>(),
             }),
         };
+    }
+
+    private TimeZoneInfo ResoudreFuseauHorsVerrou()
+    {
+        var idCabinet = _lireFuseauCabinet?.Invoke();
+        return FormatageHorodatage.ResoudreFuseau(idCabinet, _horloge);
     }
 
     private void EnregistrerServeurLocal()
@@ -385,18 +398,6 @@ public sealed class HubPresence : ISourcePresenceLocale, IDisposable
         NomSession = source.NomSession,
         VersionVigie = source.VersionVigie,
     };
-
-    private static string? Formater(DateTimeOffset? valeur)
-    {
-        if (valeur is null)
-        {
-            return null;
-        }
-
-        var v = valeur.Value.ToOffset(TimeSpan.FromHours(4));
-        var tronque = new DateTimeOffset(v.Year, v.Month, v.Day, v.Hour, v.Minute, v.Second, v.Offset);
-        return tronque.ToString("yyyy-MM-dd'T'HH:mm:sszzz");
-    }
 
     private sealed class SessionCabinet(SslStream ssl)
     {

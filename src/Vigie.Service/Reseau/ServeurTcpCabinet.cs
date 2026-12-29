@@ -498,12 +498,12 @@ public sealed class ServeurTcpCabinet : IDisposable
         }
     }
 
-    private static string FormaterHorodatage(DateTimeOffset valeur)
+    private string FormaterHorodatage(DateTimeOffset valeur)
     {
-        var local = valeur.ToOffset(TimeSpan.FromHours(4));
-        var tronque = new DateTimeOffset(
-            local.Year, local.Month, local.Day, local.Hour, local.Minute, local.Second, local.Offset);
-        return tronque.ToString("yyyy-MM-dd'T'HH:mm:sszzz");
+        var fuseau = FormatageHorodatage.ResoudreFuseau(
+            _options.Magasin.Etat.Cabinet.Fuseau,
+            _options.Horloge);
+        return FormatageHorodatage.Formater(valeur, fuseau);
     }
 
     private static async Task EnvoyerRefusAsync(SslStream ssl, string idDemande, string motif, CancellationToken annulation)

@@ -596,11 +596,9 @@ public sealed class ClientPresence : ISourcePresenceLocale, IDisposable
         return DateTimeOffset.TryParse(texte, out var date) ? date : null;
     }
 
-    private static string Formater(DateTimeOffset valeur)
+    private string Formater(DateTimeOffset valeur)
     {
-        var local = valeur.ToOffset(TimeSpan.FromHours(4));
-        var tronque = new DateTimeOffset(
-            local.Year, local.Month, local.Day, local.Hour, local.Minute, local.Second, local.Offset);
-        return tronque.ToString("yyyy-MM-dd'T'HH:mm:sszzz");
+        var fuseau = FormatageHorodatage.ResoudreFuseau(_magasin.Etat.Cabinet.Fuseau, _horloge);
+        return FormatageHorodatage.Formater(valeur, fuseau);
     }
 }

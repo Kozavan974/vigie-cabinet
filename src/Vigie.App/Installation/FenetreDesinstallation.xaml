@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{Binding Titre}"
         Icon="pack://application:,,,/Vigie.App;component/vigie.ico"
-        Height="620"
+        Height="660"
         Width="700"
         MinHeight="520"
         MinWidth="640"

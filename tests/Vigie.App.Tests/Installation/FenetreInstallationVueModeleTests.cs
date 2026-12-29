@@ -260,6 +260,49 @@ public sealed class FenetreInstallationVueModeleTests
     }
 
     [Fact]
+    public async Task Serveur_etape_fin_intro_courte_et_liste_compacte()
+    {
+        var modele = Creer(
+            ResultatDetectionRole.RoleTrouve("serveur", 1),
+            _ => new ResultatInstallation
+            {
+                Ok = true,
+                CodeCabinet = "LI-1234",
+                Verification = new ResultatVerificationInstallation
+                {
+                    Ok = true,
+                    Points =
+                    [
+                        new PointVerification { Cle = "verif.veille", Niveau = Vigie.Core.Niveau.EnOrdre },
+                        new PointVerification { Cle = "verif.demarrage", Niveau = Vigie.Core.Niveau.EnOrdre },
+                        new PointVerification { Cle = "verif.protege", Niveau = Vigie.Core.Niveau.EnOrdre },
+                        new PointVerification { Cle = "verif.reseau_serveur", Niveau = Vigie.Core.Niveau.EnOrdre },
+                        new PointVerification { Cle = "verif.icone", Niveau = Vigie.Core.Niveau.EnOrdre },
+                        new PointVerification { Cle = "verif.version_test", Niveau = Vigie.Core.Niveau.Information },
+                    ],
+                },
+            });
+
+        await AllerJusquAuxInfosServeurAsync(modele);
+        modele.NomCabinet = "Cabinet des Lilas";
+        modele.NomPoste = "SERVEUR-LABO";
+        modele.HeureConfirmee = true;
+        await modele.AvancerPourEssaiAsync();
+
+        Assert.Equal(3, modele.Etape);
+        Assert.Equal(Textes.Lire("install.fin.serveur"), modele.Message);
+        Assert.DoesNotContain("LI-1234", modele.Message, StringComparison.Ordinal);
+        Assert.True(modele.AfficherCodeServeur);
+        Assert.Equal("LI-1234", modele.CodeAffiche);
+        Assert.True(modele.AfficherListeVerification);
+        Assert.False(modele.AfficherResumeVerification);
+        Assert.Contains(Textes.Lire("verif.veille_demarrage"), modele.LignesVerification);
+        Assert.DoesNotContain(Textes.Lire("verif.version_test"), modele.LignesVerification);
+        Assert.True(modele.AfficherVersionTest);
+        Assert.Equal(4, modele.LignesVerification.Count);
+    }
+
+    [Fact]
     public async Task Poste_cabinet_serveur_detecte_affiche_l_appairage_avec_adresse()
     {
         var modele = CreerClient(() => "192.168.7.128");

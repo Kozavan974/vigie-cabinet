@@ -239,7 +239,9 @@ d'erreur : ils vont dans les journaux de Vigie et dans « Détails techniques »
 | `install.etape.infos` | Informations du cabinet |
 | `install.etape.relier` | Relier ce poste au cabinet |
 | `install.etape.fin` | Installation |
+| `install.fin.serveur` | Vigie est installé et prêt sur ce serveur. |
 | `install.code_cabinet` | Voici le code cabinet : {code}. Notez-le ou imprimez-le : il servira à relier chaque poste du cabinet. Il est valable pour relier des postes pendant 1 heure. Plus tard, cliquez sur « Ajouter un poste » ici. |
+| `install.code.rappel` | Valable 1 heure pour relier les autres postes. Ne le partagez qu'au cabinet. Plus tard : « Ajouter un poste » dans Vigie. |
 | `install.code_non_verifie` | L'installation n'est pas encore complètement vérifiée. Notez quand même le code cabinet : {code}. Points à corriger : {clés}. Votre maintenance peut terminer l'installation. |
 | `install.code_illisible` | Vigie a trouvé une installation commencée, mais le code cabinet n'est plus lisible. Aucun nouveau code n'a été créé. Votre maintenance peut vous aider. |
 
@@ -279,6 +281,7 @@ dossiers protégés, règles de pare-feu, canal nommé) est dans « Détails tec
 | `verif.titre_ok` | Installation vérifiée. |
 | `verif.veille` | Vigie veille sur ce poste, même quand personne n'est connecté. |
 | `verif.demarrage` | Vigie démarre tout seul avec Windows. |
+| `verif.veille_demarrage` | Vigie veille sur ce poste, même quand personne n'est connecté, et démarre tout seul avec Windows. |
 | `verif.protege` | Les fichiers de Vigie sont protégés contre les modifications. |
 | `verif.reseau_serveur` | Les postes du cabinet peuvent joindre Vigie sur ce serveur. (serveur seulement) |
 | `verif.icone` | L'icône de Vigie apparaîtra à chaque connexion à Windows. |

@@ -71,6 +71,10 @@ public sealed class FenetresInstallationStaTests
                 modele.Compris = true;
                 fenetre.UpdateLayout();
                 Assert.True(modele.Compris);
+                var continuer = Assert.IsType<Button>(fenetre.FindName("BoutonContinuer"));
+                Assert.Equal(
+                    System.Windows.Media.Colors.White,
+                    Assert.IsType<System.Windows.Media.SolidColorBrush>(continuer.Foreground).Color);
             }
             finally
             {

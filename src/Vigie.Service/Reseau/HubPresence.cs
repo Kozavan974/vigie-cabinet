@@ -13,6 +13,7 @@ public sealed class HubPresence : ISourcePresenceLocale, IDisposable
     private readonly TimeProvider _horloge;
     private readonly string _nomPosteServeur;
     private readonly string _nomWindowsServeur;
+    private readonly ILecteurSessionInteractive _sessionInteractive;
     private readonly object _verrou = new();
     private readonly Dictionary<string, EntreePostePresence> _postes = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<SessionCabinet> _sessions = [];
@@ -22,11 +23,16 @@ public sealed class HubPresence : ISourcePresenceLocale, IDisposable
     private Task? _boucleDiffusion;
     private bool _dispose;
 
-    public HubPresence(TimeProvider horloge, string nomPosteServeur, string nomWindowsServeur)
+    public HubPresence(
+        TimeProvider horloge,
+        string nomPosteServeur,
+        string nomWindowsServeur,
+        ILecteurSessionInteractive? sessionInteractive = null)
     {
         _horloge = horloge;
         _nomPosteServeur = string.IsNullOrWhiteSpace(nomPosteServeur) ? Environment.MachineName : nomPosteServeur;
         _nomWindowsServeur = string.IsNullOrWhiteSpace(nomWindowsServeur) ? Environment.MachineName : nomWindowsServeur;
+        _sessionInteractive = sessionInteractive ?? new LecteurSessionInteractiveWindows();
         EnregistrerServeurLocal();
         _boucleDiffusion = Task.Run(() => BoucleDiffusionAsync(_arret.Token));
     }
@@ -203,6 +209,7 @@ public sealed class HubPresence : ISourcePresenceLocale, IDisposable
             lock (_verrou)
             {
                 RafraichirInjoignablesSansVerrou();
+                ActualiserServeurLocalSansVerrou();
                 if (!_changementEnAttente)
                 {
                     continue;
@@ -303,6 +310,30 @@ public sealed class HubPresence : ISourcePresenceLocale, IDisposable
         entree.DernierContact = _horloge.GetUtcNow();
         entree.VersionVigie = VersionVigie.Courante;
         entree.Role = "serveur";
+
+        // Même détecteur que ClientPresence : sessions WTS, compatible Session 0.
+        var (ouverte, nomSession) = LireSessionServeur();
+        var nom = ouverte ? nomSession : null;
+        if (entree.SessionOuverte != ouverte
+            || !string.Equals(entree.NomSession, nom, StringComparison.Ordinal))
+        {
+            _changementEnAttente = true;
+        }
+
+        entree.SessionOuverte = ouverte;
+        entree.NomSession = nom;
+    }
+
+    private (bool Ouverte, string? Nom) LireSessionServeur()
+    {
+        try
+        {
+            return _sessionInteractive.Lire();
+        }
+        catch (Exception)
+        {
+            return (false, null);
+        }
     }
 
     private void RafraichirInjoignablesSansVerrou()

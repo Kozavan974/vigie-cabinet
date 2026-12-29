@@ -37,6 +37,8 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
     private string _codeSaisi = "";
     private string _codeAffiche = "";
     private string _resumeVerification = "";
+    private IReadOnlyList<string> _lignesVerification = [];
+    private bool _afficherVersionTest;
     private string _details = "";
     private string _detailsErreur = "";
     private string _champACorriger = "";
@@ -259,6 +261,22 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
     public string RappelCode => Textes.Lire("install.code.rappel");
 
     public string LibelleCopier => Textes.Lire("install.code.copier");
+
+    public string LibelleCodeCabinet => Textes.Lire("relier.code");
+
+    public string TitreVerification => Textes.Lire("verif.titre_ok");
+
+    public IReadOnlyList<string> LignesVerification => _lignesVerification;
+
+    public bool AfficherVersionTest => _afficherVersionTest;
+
+    public string TexteVersionTest => Textes.Lire("verif.version_test");
+
+    public bool AfficherListeVerification =>
+        AfficherVerificationLocale && _lignesVerification.Count > 0;
+
+    public bool AfficherResumeVerification =>
+        AfficherVerificationLocale && _lignesVerification.Count == 0;
 
     public string LibelleInstaller => Textes.Lire("install.installer");
 
@@ -564,6 +582,8 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             OnPropertyChanged(nameof(AfficherCodeMasque));
             OnPropertyChanged(nameof(AfficherCodeClair));
             OnPropertyChanged(nameof(AfficherVerificationLocale));
+            OnPropertyChanged(nameof(AfficherListeVerification));
+            OnPropertyChanged(nameof(AfficherResumeVerification));
             OnPropertyChanged(nameof(TitreEtape));
             OnPropertyChanged(nameof(LibelleContinuer));
             OnPropertyChanged(nameof(AfficherCodeServeur));
@@ -829,7 +849,7 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             CodeAffiche = resultat.CodeCabinet;
             if (resultat.Ok)
             {
-                Message = string.Format(Textes.Lire("install.code_cabinet"), resultat.CodeCabinet);
+                Message = Textes.Lire("install.fin.serveur");
             }
             else
             {
@@ -991,15 +1011,74 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
             return;
         }
 
-        var lignes = resultat.Verification.Points
-            .Where(p => p.Niveau != Vigie.Core.Niveau.SansObjet)
-            .Select(p => Textes.Existe(p.Cle) ? Textes.Lire(p.Cle) : p.Cle)
-            .ToArray();
-        ResumeVerification = (resultat.Ok ? Textes.Lire("verif.titre_ok") : Textes.Lire("verif.titre_probleme"))
-            + Environment.NewLine
-            + string.Join(Environment.NewLine, lignes);
         Details = Textes.Lire("verif.details.technique");
-        Message = resultat.Ok ? Textes.Lire("verif.titre_ok") : Textes.Lire("verif.titre_probleme");
+        if (resultat.Ok)
+        {
+            _lignesVerification = ConstruireLignesVerification(resultat.Verification);
+            _afficherVersionTest = resultat.Verification.Points.Any(p =>
+                p.Cle == "verif.version_test" && p.Niveau == Vigie.Core.Niveau.Information);
+            ResumeVerification = Textes.Lire("verif.titre_ok");
+            Message = Textes.Lire("verif.titre_ok");
+        }
+        else
+        {
+            _lignesVerification = [];
+            _afficherVersionTest = false;
+            var lignes = resultat.Verification.Points
+                .Where(p => p.Niveau != Vigie.Core.Niveau.SansObjet)
+                .Select(p => Textes.Existe(p.Cle) ? Textes.Lire(p.Cle) : p.Cle)
+                .ToArray();
+            ResumeVerification = Textes.Lire("verif.titre_probleme")
+                + Environment.NewLine
+                + string.Join(Environment.NewLine, lignes);
+            Message = Textes.Lire("verif.titre_probleme");
+        }
+
+        OnPropertyChanged(nameof(LignesVerification));
+        OnPropertyChanged(nameof(AfficherVersionTest));
+        OnPropertyChanged(nameof(AfficherListeVerification));
+        OnPropertyChanged(nameof(AfficherResumeVerification));
+    }
+
+    private static IReadOnlyList<string> ConstruireLignesVerification(ResultatVerificationInstallation verification)
+    {
+        var points = verification.Points;
+        var lignes = new List<string>();
+        var veilleOk = points.Any(p => p.Cle == "verif.veille" && p.Niveau == Vigie.Core.Niveau.EnOrdre);
+        var demarrageOk = points.Any(p => p.Cle == "verif.demarrage" && p.Niveau == Vigie.Core.Niveau.EnOrdre);
+        if (veilleOk && demarrageOk)
+        {
+            lignes.Add(Textes.Lire("verif.veille_demarrage"));
+        }
+        else
+        {
+            if (veilleOk)
+            {
+                lignes.Add(Textes.Lire("verif.veille"));
+            }
+
+            if (demarrageOk)
+            {
+                lignes.Add(Textes.Lire("verif.demarrage"));
+            }
+        }
+
+        if (points.Any(p => p.Cle == "verif.protege" && p.Niveau == Vigie.Core.Niveau.EnOrdre))
+        {
+            lignes.Add(Textes.Lire("verif.protege"));
+        }
+
+        if (points.Any(p => p.Cle == "verif.reseau_serveur" && p.Niveau == Vigie.Core.Niveau.EnOrdre))
+        {
+            lignes.Add(Textes.Lire("verif.reseau_serveur"));
+        }
+
+        if (points.Any(p => p.Cle == "verif.icone" && p.Niveau == Vigie.Core.Niveau.EnOrdre))
+        {
+            lignes.Add(Textes.Lire("verif.icone"));
+        }
+
+        return lignes;
     }
 
     public void AppliquerVerificationPourEssai(ResultatInstallation resultat) => AfficherVerification(resultat);
@@ -1095,6 +1174,8 @@ public sealed class FenetreInstallationVueModele : INotifyPropertyChanged
         OnPropertyChanged(nameof(AfficherCodeClair));
         OnPropertyChanged(nameof(AfficherAdresse));
         OnPropertyChanged(nameof(AfficherVerificationLocale));
+        OnPropertyChanged(nameof(AfficherListeVerification));
+        OnPropertyChanged(nameof(AfficherResumeVerification));
         OnPropertyChanged(nameof(LibelleContinuer));
         OnPropertyChanged(nameof(TitreEtape));
         OnPropertyChanged(nameof(LibelleProgression));

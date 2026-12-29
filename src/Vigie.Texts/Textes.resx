@@ -205,6 +205,9 @@
   <data name="verif.demarrage" xml:space="preserve">
     <value>Vigie démarre tout seul avec Windows.</value>
   </data>
+  <data name="verif.veille_demarrage" xml:space="preserve">
+    <value>Vigie veille sur ce poste, même quand personne n'est connecté, et démarre tout seul avec Windows.</value>
+  </data>
   <data name="verif.protege" xml:space="preserve">
     <value>Les fichiers de Vigie sont protégés contre les modifications.</value>
   </data>
@@ -367,6 +370,9 @@
   <data name="install.adresse_serveur" xml:space="preserve">
     <value>Indiquez l'adresse du serveur du cabinet, si Vigie ne le trouve pas tout seul.</value>
   </data>
+  <data name="install.fin.serveur" xml:space="preserve">
+    <value>Vigie est installé et prêt sur ce serveur.</value>
+  </data>
   <data name="install.code_cabinet" xml:space="preserve">
     <value>Voici le code cabinet : {0}. Notez-le ou imprimez-le : il servira à relier chaque poste du cabinet. Il est valable pour relier des postes pendant 1 heure. Plus tard, cliquez sur « Ajouter un poste » ici.</value>
   </data>
@@ -377,7 +383,7 @@
     <value>Vigie a trouvé une installation commencée, mais le code cabinet n'est plus lisible. Aucun nouveau code n'a été créé. Votre maintenance peut vous aider.</value>
   </data>
   <data name="install.code.rappel" xml:space="preserve">
-    <value>Ne communiquez ce code qu'aux personnes du cabinet qui installent Vigie.</value>
+    <value>Valable 1 heure pour relier les autres postes. Ne le partagez qu'au cabinet. Plus tard : « Ajouter un poste » dans Vigie.</value>
   </data>
   <data name="install.code.copier" xml:space="preserve">
     <value>Copier le code</value>

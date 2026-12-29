@@ -243,25 +243,56 @@
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding AfficherResultat, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <TextBlock Text="{Binding ResumeVerification}" Style="{StaticResource TexteCourant}" Margin="0,0,0,12"
-                                   Visibility="{Binding AfficherVerificationLocale, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                        <StackPanel Visibility="{Binding AfficherCodeServeur, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <StackPanel Visibility="{Binding AfficherCodeServeur, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    Margin="0,0,0,12">
                             <Border Background="#F4F7FB"
                                     BorderBrush="#D5DEEA"
                                     BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="14,12">
                                 <StackPanel>
-                                    <TextBlock Text="{Binding CodeAffiche}" FontSize="28" FontWeight="SemiBold" Margin="0,0,0,8"
-                                               AutomationProperties.Name="{Binding CodeAffiche}" />
-                                    <TextBlock Text="{Binding RappelCode}" TextWrapping="Wrap" FontSize="13" />
-                                    <Button Style="{StaticResource BoutonContour}" Content="{Binding LibelleCopier}"
-                                            Command="{Binding CopierCode}" HorizontalAlignment="Left" Margin="0,8,0,0"
-                                            AutomationProperties.Name="{Binding LibelleCopier}" />
+                                    <TextBlock Text="{Binding LibelleCodeCabinet}" FontSize="13" FontWeight="SemiBold"
+                                               Foreground="{StaticResource BrosseTexteSecondaire}" Margin="0,0,0,4" />
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right"
+                                                Style="{StaticResource BoutonContour}"
+                                                Content="{Binding LibelleCopier}"
+                                                Command="{Binding CopierCode}"
+                                                Margin="12,0,0,0"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.Name="{Binding LibelleCopier}" />
+                                        <TextBlock Text="{Binding CodeAffiche}" FontSize="28" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   AutomationProperties.Name="{Binding CodeAffiche}" />
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding RappelCode}" TextWrapping="Wrap" FontSize="13" Margin="0,8,0,0" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
+                        <TextBlock Text="{Binding ResumeVerification}" Style="{StaticResource TexteCourant}" Margin="0,0,0,12"
+                                   Visibility="{Binding AfficherResumeVerification, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <StackPanel Visibility="{Binding AfficherListeVerification, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    Margin="0,0,0,8">
+                            <TextBlock Text="{Binding TitreVerification}" Style="{StaticResource Intertitre}" />
+                            <ItemsControl ItemsSource="{Binding LignesVerification}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,0,0,4">
+                                            <TextBlock Text="✓" Foreground="#1E7B45" FontWeight="SemiBold"
+                                                       Margin="0,0,8,0" VerticalAlignment="Top" />
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="13" LineHeight="20" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding TexteVersionTest}"
+                                       FontSize="12"
+                                       Foreground="{StaticResource BrosseTexteSecondaire}"
+                                       Margin="0,6,0,0"
+                                       Visibility="{Binding AfficherVersionTest, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        </StackPanel>
                         <Expander Header="{Binding LibelleDetails}"
+                                  IsExpanded="False"
                                   Visibility="{Binding AfficherDetailsResultat, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <TextBlock Text="{Binding Details}" TextWrapping="Wrap" FontSize="12" />
                         </Expander>
@@ -295,10 +326,12 @@
                         Command="{Binding ContinuerSansRelier}"
                         Visibility="{Binding AfficherRelier, Converter={StaticResource BooleanToVisibilityConverter}}"
                         AutomationProperties.Name="{Binding LibelleContinuerSans}" />
-                <Button Style="{StaticResource BoutonPlein}"
+                <Button x:Name="BoutonContinuer"
+                        Style="{StaticResource BoutonPlein}"
                         Content="{Binding LibelleContinuer}"
                         Command="{Binding Continuer}"
                         HorizontalAlignment="Right"
+                        Foreground="White"
                         Background="#1F4E8C"
                         AutomationProperties.Name="{Binding LibelleContinuer}"
                         MinWidth="180" />

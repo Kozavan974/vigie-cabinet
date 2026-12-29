@@ -113,8 +113,15 @@ public sealed class FenetreDesinstallationVueModeleTests
         Assert.Contains("/SILENT", iss, StringComparison.Ordinal);
         Assert.Contains("/VERYSILENT", iss, StringComparison.Ordinal);
         Assert.Contains("{uninstallexe}", iss, StringComparison.Ordinal);
+        Assert.Contains("ewNoWait", iss, StringComparison.Ordinal);
+        Assert.Contains("n''a pas pu lancer la fin du retrait", iss, StringComparison.Ordinal);
         Assert.Contains("ResultCode = 1", iss, StringComparison.Ordinal);
-        Assert.Contains("(ResultCode <> 0)", iss, StringComparison.Ordinal);
+        Assert.Contains("ResultCode <> 0", iss, StringComparison.Ordinal);
+        Assert.Contains("IntToStr(ResultCode)", iss, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0)",
+            iss,
+            StringComparison.Ordinal);
     }
 
     private static string TrouverRacine()

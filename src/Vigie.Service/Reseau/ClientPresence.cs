@@ -35,6 +35,7 @@ public sealed class ClientPresence : ISourcePresenceLocale, IDisposable
     private DateTimeOffset _dernierContactServeur = DateTimeOffset.MinValue;
     private TimeSpan _delaiReconnexion = LimitesProtocole.DelaiReconnexionInitial;
     private int _dernierIndexObservateur;
+    private readonly Dictionary<string, long> _dernierJournalParMotif = new(StringComparer.Ordinal);
     private bool _dispose;
 
     public ClientPresence(
@@ -143,8 +144,9 @@ public sealed class ClientPresence : ISourcePresenceLocale, IDisposable
             {
                 return;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                NoterEchec("boucle", ex, "connexion");
             }
 
             FermerSsl();
@@ -155,26 +157,43 @@ public sealed class ClientPresence : ISourcePresenceLocale, IDisposable
     private async Task SessionAsync(string hote, CancellationToken annulation)
     {
         using var tcp = new TcpClient();
-        await tcp.ConnectAsync(hote, _portTcp, annulation).ConfigureAwait(false);
-        await using var reseau = tcp.GetStream();
-        var autorite = _certificatAutorite;
-        await using var ssl = new SslStream(reseau, leaveInnerStreamOpen: false, (_, cert, chain, errors) =>
-            ValidationCertificatCabinet.Valider(cert, chain, errors, autorite, revocation: null));
-
-        await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
+        var etape = "connexion";
+        try
         {
-            TargetHost = hote,
-            ClientCertificates = new X509CertificateCollection { _certificatPoste },
-            EnabledSslProtocols = LiaisonCanalTls.Protocoles,
-            CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
-            LocalCertificateSelectionCallback = (_, _, locaux, _, _) =>
-                locaux.Count > 0 ? locaux[0] : _certificatPoste,
-        }, annulation).ConfigureAwait(false);
+            await tcp.ConnectAsync(hote, _portTcp, annulation).ConfigureAwait(false);
+            await using var reseau = tcp.GetStream();
+            var autorite = _certificatAutorite;
+            await using var ssl = new SslStream(reseau, leaveInnerStreamOpen: false, (_, cert, chain, errors) =>
+                ValidationCertificatCabinet.Valider(cert, chain, errors, autorite, revocation: null));
 
-        if (!ssl.IsMutuallyAuthenticated)
-        {
-            return;
+            etape = "poigneeTls";
+            await ssl.AuthenticateAsClientAsync(
+                LiaisonCanalTls.OptionsClientMutuel(hote, _certificatPoste, _certificatAutorite),
+                annulation).ConfigureAwait(false);
+
+            if (!ssl.IsMutuallyAuthenticated)
+            {
+                NoterEchec(etape, typeErreur: "pasMutuel", motif: "certificat");
+                return;
+            }
+
+            await SessionOuverteAsync(ssl, hote, annulation).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (annulation.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            var motif = ex is AuthenticationException
+                ? "certificat"
+                : ExceptionReseau.EstErreurReseau(ex) ? "reseau" : "technique";
+            NoterEchec(etape, ex, motif);
+        }
+    }
+
+    private async Task SessionOuverteAsync(SslStream ssl, string hote, CancellationToken annulation)
+    {
 
         lock (_verrou)
         {
@@ -492,6 +511,28 @@ public sealed class ClientPresence : ISourcePresenceLocale, IDisposable
             _delaiReconnexion.Ticks * 2,
             LimitesProtocole.DelaiReconnexionPlafond.Ticks));
         _delaiReconnexion = prochain;
+    }
+
+    private void NoterEchec(string etape, Exception ex, string motif) =>
+        NoterEchec(etape, ex.GetType().Name, motif);
+
+    private void NoterEchec(string etape, string typeErreur, string motif)
+    {
+        var cle = etape + ";" + typeErreur + ";" + motif;
+        var maintenant = Environment.TickCount64;
+        lock (_verrou)
+        {
+            if (_dernierJournalParMotif.TryGetValue(cle, out var dernier)
+                && maintenant - dernier < 5_000)
+            {
+                return;
+            }
+
+            _dernierJournalParMotif[cle] = maintenant;
+        }
+
+        _magasin.Journal.Noter(
+            "Presence mTLS ; " + etape + " ; " + typeErreur + " ; " + motif + ".");
     }
 
     private void FermerSsl()

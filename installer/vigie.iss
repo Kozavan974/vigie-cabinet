@@ -169,15 +169,18 @@ begin
   else if ResultCode <> 0 then
   begin
     if not UninstallSilent then
-      MsgBox('Le retrait de Vigie ne s''est pas terminé. Votre maintenance peut vous aider.', mbError, MB_OK);
+      MsgBox('Le retrait de Vigie ne s''est pas terminé (code ' + IntToStr(ResultCode) + '). Votre maintenance peut vous aider.', mbError, MB_OK);
     Result := False;
   end
   else if not UninstallSilent then
   begin
     // La fenêtre Vigie a déjà confirmé : terminer sans seconde fenêtre ni question.
-    if (not Exec(ExpandConstant('{uninstallexe}'), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0) then
+    // ewNoWait : le désinstalleur parent est encore actif ; attendre le fils
+    // bloquerait les deux processus. Avec ewNoWait, ResultCode est l'identifiant
+    // du processus lancé, pas un code de sortie : seul l'échec de Exec compte.
+    if not Exec(ExpandConstant('{uninstallexe}'), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewNoWait, ResultCode) then
     begin
-      MsgBox('Vigie n''a pas pu terminer le retrait. Votre maintenance peut vous aider.', mbError, MB_OK);
+      MsgBox('Vigie n''a pas pu lancer la fin du retrait. Votre maintenance peut vous aider.', mbError, MB_OK);
     end;
     Result := False;
   end;

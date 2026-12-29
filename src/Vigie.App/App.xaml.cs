@@ -214,6 +214,14 @@ public partial class App : Application
             return 2;
         }
 
+        // Second passage silencieux : ne pas ouvrir le magasin, cela recréerait
+        // ProgramData\Vigie avant EstDejaRetire.
+        if (arguments.Silencieux
+            && EntreeDesinstallation.DejaRetireSansOuvrir(MagasinVigie.RacineParDefaut, fabrique.Service))
+        {
+            return 0;
+        }
+
         var modele = FenetreDesinstallationVueModele.CreerProduction(fabrique, arguments);
         if (arguments.Silencieux)
         {

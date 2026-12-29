@@ -51,7 +51,21 @@ public sealed class ServeurTcpCabinet : IDisposable
 
     public void Dispose()
     {
-        _arret?.Cancel();
+        var arret = _arret;
+        if (arret is null)
+        {
+            return;
+        }
+
+        _arret = null;
+        try
+        {
+            arret.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+
         try
         {
             _ecoute?.Stop();
@@ -74,7 +88,7 @@ public sealed class ServeurTcpCabinet : IDisposable
             _sessions.Clear();
         }
 
-        _arret?.Dispose();
+        arret.Dispose();
         _ecoute = null;
     }
 
@@ -115,6 +129,7 @@ public sealed class ServeurTcpCabinet : IDisposable
         using (client)
         {
             var etape = "chargementCertificat";
+            bool? certClient = null;
             try
             {
                 await using var reseau = client.GetStream();
@@ -132,9 +147,9 @@ public sealed class ServeurTcpCabinet : IDisposable
                         certServeur,
                         chaineServeur,
                         offline: true),
-                    // Toujours demander un certificat (pour le TLS mutuel) ; l'absence
-                    // n'est tolérée que si la fenêtre d'appairage est ouverte.
-                    ClientCertificateRequired = !fenetreOuverteAuHandshake,
+                    // Toujours demander le certificat dès la poignée (TLS 1.3).
+                    // L'absence n'est tolérée que pendant la fenêtre d'appairage.
+                    ClientCertificateRequired = true,
                     EnabledSslProtocols = LiaisonCanalTls.Protocoles,
                     CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
                     RemoteCertificateValidationCallback = (sender, cert, chain, errors) =>
@@ -157,6 +172,7 @@ public sealed class ServeurTcpCabinet : IDisposable
                 await ssl.AuthenticateAsServerAsync(optionsServeur, annulation).ConfigureAwait(false);
 
                 var aCertClient = ssl.RemoteCertificate is not null;
+                certClient = aCertClient;
                 var mode = aCertClient ? ModeLiaison.Cabinet : ModeLiaison.Appairage;
 
                 // Vigilance : hors fenêtre, une liaison sans cert client est refusée.
@@ -192,7 +208,7 @@ public sealed class ServeurTcpCabinet : IDisposable
             }
             catch (IOException)
             {
-                NoterIoInterrompue(etape);
+                NoterIoInterrompue(etape, certClient);
             }
             catch (OperationCanceledException)
             {
@@ -205,7 +221,9 @@ public sealed class ServeurTcpCabinet : IDisposable
         }
     }
 
-    internal void NoterIoInterrompue(string etape)
+    internal void NoterIoInterrompue(string etape) => NoterIoInterrompue(etape, certClient: null);
+
+    internal void NoterIoInterrompue(string etape, bool? certClient)
     {
         var maintenant = Environment.TickCount64;
         lock (_verrou)
@@ -219,7 +237,11 @@ public sealed class ServeurTcpCabinet : IDisposable
             _dernierJournalIoParEtape[etape] = maintenant;
         }
 
-        _options.Noter?.Invoke("Session reseau interrompue ; " + etape + " ; IOException.");
+        var cert = certClient is true ? "oui" : certClient is false ? "non" : null;
+        var message = cert is null
+            ? "Session reseau interrompue ; " + etape + " ; IOException."
+            : "Session reseau interrompue ; " + etape + " ; IOException ; certClient=" + cert + ".";
+        _options.Noter?.Invoke(message);
     }
 
     private async Task SessionAppairageAsync(SslStream ssl, CompteurRejetsLiaison rejets, CancellationToken annulation)

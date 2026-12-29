@@ -34,9 +34,8 @@ public sealed class AppairageTlsTests
         Assert.NotNull(client.CertificatPoste);
         Assert.NotNull(client.CertificatAutorite);
 
-        // Après appairage, la fenêtre peut rester ouverte : on la ferme pour forcer
-        // le TLS mutuel (certificat client exigé).
-        env.Fenetre.Fermer();
+        // La fenêtre peut rester ouverte : le certificat client est demandé dès la poignée.
+        Assert.True(env.Fenetre.EstOuverte);
         var mutuel = await client.ConnecterMutuelAsync("127.0.0.1", serveur.PortLocal);
         Assert.True(mutuel, client.MotifRefus ?? "mutuel sans motif");
     }
@@ -207,7 +206,7 @@ public sealed class AppairageTlsTests
         Assert.Contains(
             lignes,
             l => l.StartsWith("Session reseau interrompue ; ", StringComparison.Ordinal)
-                && l.EndsWith(" ; IOException.", StringComparison.Ordinal));
+                && l.Contains(" ; IOException", StringComparison.Ordinal));
         Assert.DoesNotContain(lignes, l => l.Contains(env.CodeCabinet, StringComparison.Ordinal));
         Assert.Equal(0, env.Magasin.Etat.FenetreAppairage.Essais);
     }

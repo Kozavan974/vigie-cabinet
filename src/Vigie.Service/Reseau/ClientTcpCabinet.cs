@@ -398,16 +398,9 @@ public sealed class ClientTcpCabinet : IDisposable
             await using var ssl = new SslStream(reseau, leaveInnerStreamOpen: false, (_, cert, chain, errors) =>
                 ValidationCertificatCabinet.Valider(cert, chain, errors, autorite, revocation: null));
 
-            var clientCerts = new X509CertificateCollection { CertificatPoste };
-            await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
-            {
-                TargetHost = hote,
-                ClientCertificates = clientCerts,
-                EnabledSslProtocols = LiaisonCanalTls.Protocoles,
-                CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
-                LocalCertificateSelectionCallback = (_, _, locaux, _, _) =>
-                    locaux.Count > 0 ? locaux[0] : CertificatPoste,
-            }, annulation).ConfigureAwait(false);
+            await ssl.AuthenticateAsClientAsync(
+                LiaisonCanalTls.OptionsClientMutuel(hote, CertificatPoste, autorite),
+                annulation).ConfigureAwait(false);
 
             if (ssl.RemoteCertificate is null)
             {
@@ -501,14 +494,9 @@ public sealed class ClientTcpCabinet : IDisposable
             var autorite = CertificatAutorite!;
             await using var ssl = new SslStream(reseau, leaveInnerStreamOpen: false, (_, cert, chain, errors) =>
                 ValidationCertificatCabinet.Valider(cert, chain, errors, autorite, revocation: null));
-            var clientCerts = new X509CertificateCollection { CertificatPoste! };
-            await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
-            {
-                TargetHost = hote,
-                ClientCertificates = clientCerts,
-                EnabledSslProtocols = LiaisonCanalTls.Protocoles,
-                CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
-            }, annulation).ConfigureAwait(false);
+            await ssl.AuthenticateAsClientAsync(
+                LiaisonCanalTls.OptionsClientMutuel(hote, CertificatPoste!, autorite),
+                annulation).ConfigureAwait(false);
 
             var ouverture = EnveloppeCanal.Demande(
                 TypesProtocole.Ouverture,

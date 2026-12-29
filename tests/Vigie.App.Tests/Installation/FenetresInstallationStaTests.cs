@@ -55,6 +55,92 @@ public sealed class FenetresInstallationStaTests
     }
 
     [Fact]
+    public void Fenetre_desinstallation_serveur_place_avertissement_avant_ce_qui_sera_retire()
+    {
+        FilSta.Executer(() =>
+        {
+            var modele = new FenetreDesinstallationVueModele(
+                new ArgumentsLancement { Mode = ModeLancement.Desinstaller },
+                aDesFichiers: false,
+                estServeur: true);
+            var fenetre = new FenetreDesinstallation(modele);
+            try
+            {
+                fenetre.Show();
+                fenetre.UpdateLayout();
+                var serveur = Assert.IsType<Border>(fenetre.FindName("EncadreServeur"));
+                var retire = Assert.IsType<Border>(fenetre.FindName("EncadreRetire"));
+                var reste = Assert.IsType<Border>(fenetre.FindName("EncadreReste"));
+                var defilement = Assert.IsType<ScrollViewer>(fenetre.FindName("DefilementContenu"));
+                Assert.Equal(Visibility.Visible, serveur.Visibility);
+                Assert.True(serveur.IsVisible);
+                var yServeur = serveur.TransformToAncestor(fenetre).Transform(new Point(0, 0)).Y;
+                var yRetire = retire.TransformToAncestor(fenetre).Transform(new Point(0, 0)).Y;
+                var yReste = reste.TransformToAncestor(fenetre).Transform(new Point(0, 0)).Y;
+                Assert.True(yServeur < yRetire, "L'avertissement serveur doit précéder « Ce qui sera retiré ».");
+                Assert.True(yRetire < yReste, "« Ce qui sera retiré » doit précéder « Ce qui reste en sécurité ».");
+                Assert.Equal(0, defilement.ScrollableHeight);
+                Assert.DoesNotContain("découverte du réseau", TexteVisible(reste), StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("exclusions de l'antivirus", TexteVisible(reste), StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("heure locale du cabinet", TexteVisible(reste), StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("réseau Privé", TexteVisible(reste), StringComparison.Ordinal);
+                Assert.Contains("autorisations d'AlmaPro", TexteVisible(reste), StringComparison.Ordinal);
+            }
+            finally
+            {
+                fenetre.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void Fenetre_desinstallation_client_masque_l_avertissement_serveur()
+    {
+        FilSta.Executer(() =>
+        {
+            var modele = new FenetreDesinstallationVueModele(
+                new ArgumentsLancement { Mode = ModeLancement.Desinstaller },
+                aDesFichiers: false,
+                estServeur: false);
+            var fenetre = new FenetreDesinstallation(modele);
+            try
+            {
+                fenetre.Show();
+                fenetre.UpdateLayout();
+                var serveur = Assert.IsType<Border>(fenetre.FindName("EncadreServeur"));
+                Assert.Equal(Visibility.Collapsed, serveur.Visibility);
+                Assert.False(serveur.IsVisible);
+            }
+            finally
+            {
+                fenetre.Close();
+            }
+        });
+    }
+
+    private static string TexteVisible(DependencyObject racine)
+    {
+        var textes = new System.Text.StringBuilder();
+        CollecterTextes(racine, textes);
+        return textes.ToString();
+    }
+
+    private static void CollecterTextes(DependencyObject racine, System.Text.StringBuilder textes)
+    {
+        if (racine is TextBlock bloc && !string.IsNullOrEmpty(bloc.Text))
+        {
+            textes.Append(bloc.Text);
+            textes.Append(' ');
+        }
+
+        var n = System.Windows.Media.VisualTreeHelper.GetChildrenCount(racine);
+        for (var i = 0; i < n; i++)
+        {
+            CollecterTextes(System.Windows.Media.VisualTreeHelper.GetChild(racine, i), textes);
+        }
+    }
+
+    [Fact]
     public void Fenetre_installation_active_les_liaisons_sans_exception()
     {
         FilSta.Executer(() =>

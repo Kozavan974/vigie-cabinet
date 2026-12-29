@@ -25,6 +25,42 @@ public sealed class FenetreDesinstallationVueModeleTests
     }
 
     [Fact]
+    public void Liste_reste_en_securite_est_allegee()
+    {
+        var modele = new FenetreDesinstallationVueModele(
+            new ArgumentsLancement { Mode = ModeLancement.Desinstaller },
+            aDesFichiers: false,
+            estServeur: false);
+
+        Assert.Equal(Textes.Lire("desinstall.rapports"), modele.Rapports);
+        Assert.Equal(Textes.Lire("desinstall.reste.reseau"), modele.ReglageReseau);
+        Assert.Equal(Textes.Lire("desinstall.reste.almapro"), modele.ReglageAlmapro);
+        Assert.False(Textes.Existe("desinstall.reste.decouverte"));
+        Assert.False(Textes.Existe("desinstall.reste.antivirus"));
+        Assert.False(Textes.Existe("desinstall.reste.heure"));
+        Assert.DoesNotContain("découverte du réseau", modele.Rapports + modele.ReglageReseau + modele.ReglageAlmapro, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("exclusions de l'antivirus", modele.Rapports + modele.ReglageReseau + modele.ReglageAlmapro, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("heure locale du cabinet", modele.Rapports + modele.ReglageReseau + modele.ReglageAlmapro, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Avertissement_serveur_seulement_si_le_poste_est_serveur()
+    {
+        var serveur = new FenetreDesinstallationVueModele(
+            new ArgumentsLancement { Mode = ModeLancement.Desinstaller },
+            aDesFichiers: false,
+            estServeur: true);
+        var client = new FenetreDesinstallationVueModele(
+            new ArgumentsLancement { Mode = ModeLancement.Desinstaller },
+            aDesFichiers: false,
+            estServeur: false);
+
+        Assert.True(serveur.AfficherServeur);
+        Assert.False(client.AfficherServeur);
+        Assert.Equal(Textes.Lire("desinstall.titre_serveur"), serveur.TitreServeur);
+    }
+
+    [Fact]
     public void Apres_validation_masque_les_boutons_avant_et_n_annonce_pas_un_retrait_termine()
     {
         var modele = new FenetreDesinstallationVueModele(

@@ -87,13 +87,7 @@ public sealed class FenetreDesinstallationVueModele : INotifyPropertyChanged
 
     public string ReglageReseau => Textes.Lire("desinstall.reste.reseau");
 
-    public string ReglageDecouverte => Textes.Lire("desinstall.reste.decouverte");
-
     public string ReglageAlmapro => Textes.Lire("desinstall.reste.almapro");
-
-    public string ReglageAntivirus => Textes.Lire("desinstall.reste.antivirus");
-
-    public string ReglageHeure => Textes.Lire("desinstall.reste.heure");
 
     public string TitreServeur => Textes.Lire("desinstall.titre_serveur");
 

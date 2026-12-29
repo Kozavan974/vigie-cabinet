@@ -303,10 +303,7 @@ dossiers protégés, règles de pare-feu, canal nommé) est dans « Détails tec
 | `desinstall.titre_reste` | Ce qui reste en sécurité |
 | `desinstall.rapports` | Vos rapports, dans Documents › Vigie › Rapports |
 | `desinstall.reste.reseau` | Le réseau Privé, utile à AlmaPro |
-| `desinstall.reste.decouverte` | La découverte du réseau |
 | `desinstall.reste.almapro` | Les autorisations d'AlmaPro |
-| `desinstall.reste.antivirus` | Les exclusions de l'antivirus |
-| `desinstall.reste.heure` | L'heure locale du cabinet |
 | `desinstall.titre_serveur` | Attention : ce poste est le serveur du cabinet |
 | `desinstall.serveur` | Si vous retirez Vigie ici, les autres postes ne seront plus reliés. Il faudra retirer Vigie partout, ou l'installer sur un nouveau serveur et relier à nouveau les postes. |
 | `desinstall.fichiers_origine` | Ces fichiers ont été mis de côté par Vigie. Ils restent ici, accessibles aux seuls administrateurs, pour que votre maintenance puisse les remettre si besoin. |

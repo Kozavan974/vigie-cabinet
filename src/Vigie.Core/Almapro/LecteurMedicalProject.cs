@@ -1,52 +1,48 @@
 using System.Net;
-using System.Text;
 
 namespace Vigie.Core.Almapro;
 
 /// <summary>
-/// Lecteur unique de MedicalProject.ini (règle 14). Liste blanche stricte.
+/// Lecteur de MedicalProject.ini (règle 14). S’appuie sur le lecteur commun.
 /// </summary>
 public sealed class LecteurMedicalProject
 {
-    public const int TailleMaxOctets = 64 * 1024;
+    public const int TailleMaxOctets = LectureOctets.TailleIni;
 
     public static readonly TimeSpan DelaiResolution = TimeSpan.FromSeconds(2);
-
-    private static readonly HashSet<string> ClesAutorisees = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "ALMAPRO/VERSION",
-        "CHEMIN/SERVERNAME",
-        "CHEMIN/REP_ALMAPRO_PARTAGE",
-        "Sauvegarde/Path",
-    };
 
     private readonly IResolveurNom _resolveur;
     private readonly Func<IReadOnlyList<IPAddress>> _adressesLocales;
     private readonly Func<string> _nomMachine;
+    private readonly LecteurFichiersAlmaPro _lecteur;
 
     public LecteurMedicalProject(
         IResolveurNom? resolveur = null,
         Func<IReadOnlyList<IPAddress>>? adressesLocales = null,
-        Func<string>? nomMachine = null)
+        Func<string>? nomMachine = null,
+        LecteurFichiersAlmaPro? lecteur = null)
     {
         _resolveur = resolveur ?? new ResolveurNomSysteme();
         _adressesLocales = adressesLocales ?? LireAdressesLocales;
         _nomMachine = nomMachine ?? (() => Environment.MachineName);
+        _lecteur = lecteur ?? new LecteurFichiersAlmaPro();
     }
 
     public LectureMedicalProject LireDepuisDossierWindows(string? dossierWindows = null)
     {
         var dossier = dossierWindows ?? Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         var principal = Path.Combine(dossier, "MedicalProject.ini");
-        if (FichierPresent(principal))
+        var lecture = LireFichier(principal, nomDeRepli: false);
+        if (lecture.FichierPresent || lecture.FichierIllisible)
         {
-            return LireFichier(principal, nomDeRepli: false);
+            return lecture;
         }
 
         var repli = Path.Combine(dossier, "medicalprojet.ini");
-        if (FichierPresent(repli))
+        var lectureRepli = LireFichier(repli, nomDeRepli: true);
+        if (lectureRepli.FichierPresent || lectureRepli.FichierIllisible)
         {
-            return LireFichier(repli, nomDeRepli: true);
+            return lectureRepli;
         }
 
         return LectureMedicalProject.Absent();
@@ -54,137 +50,73 @@ public sealed class LecteurMedicalProject
 
     public LectureMedicalProject LireFichier(string chemin, bool nomDeRepli = false)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(chemin);
-        if (!FichierPresent(chemin))
-        {
-            return LectureMedicalProject.Absent();
-        }
-
-        byte[] octets;
-        try
-        {
-            using var flux = new FileStream(
-                chemin,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.ReadWrite | FileShare.Delete);
-            if (flux.Length > TailleMaxOctets)
-            {
-                return LectureMedicalProject.Illisible();
-            }
-
-            octets = new byte[flux.Length];
-            var lus = 0;
-            while (lus < octets.Length)
-            {
-                var n = flux.Read(octets, lus, octets.Length - lus);
-                if (n == 0)
-                {
-                    break;
-                }
-
-                lus += n;
-            }
-
-            if (lus != octets.Length)
-            {
-                Array.Resize(ref octets, lus);
-            }
-        }
-        catch (Exception)
+        if (string.IsNullOrWhiteSpace(chemin))
         {
             return LectureMedicalProject.Illisible();
         }
 
-        return Analyser(octets, nomDeRepli);
+        var ini = _lecteur.LireIniMedicalProject(chemin);
+        if (ini.Statut == StatutLecture.Absent)
+        {
+            return LectureMedicalProject.Absent();
+        }
+
+        if (ini.Statut != StatutLecture.Lu || ini.Valeur is null)
+        {
+            var illisible = LectureMedicalProject.Illisible(ini.Motif ?? MotifLecture.ErreurLecture);
+            if (ini.Statut == StatutLecture.Refuse)
+            {
+                return new LectureMedicalProject
+                {
+                    FichierPresent = true,
+                    FichierIllisible = true,
+                    Motif = ini.Motif,
+                    BaseIci = false,
+                };
+            }
+
+            return illisible;
+        }
+
+        return Completer(ini.Valeur, ini.CleEnDouble, nomDeRepli);
     }
 
     public LectureMedicalProject Analyser(ReadOnlySpan<byte> octets, bool nomDeRepli = false)
     {
         if (octets.Length > TailleMaxOctets)
         {
-            return LectureMedicalProject.Illisible();
+            return LectureMedicalProject.Illisible(MotifLecture.TropGros);
         }
 
-        var texte = Decoder(octets);
-        string? version = null;
-        string? serverName = null;
-        var serverNameVu = false;
-        var serverNameDouble = false;
-        bool? partage = null;
-        var partageVu = false;
-        string? sauvegarde = null;
-        var sauvegardeVue = false;
-        var section = "";
-
-        using var lecteur = new StringReader(texte);
-        while (lecteur.ReadLine() is { } ligneBrute)
-        {
-            var ligne = ligneBrute.Trim();
-            if (ligne.Length == 0 || ligne[0] == ';')
-            {
-                continue;
-            }
-
-            if (ligne[0] == '[' && ligne[^1] == ']')
-            {
-                section = ligne[1..^1].Trim();
-                continue;
-            }
-
-            var egal = ligne.IndexOf('=');
-            if (egal <= 0)
-            {
-                continue;
-            }
-
-            var cle = ligne[..egal].Trim();
-            var valeur = ligne[(egal + 1)..].Trim();
-            var identite = section + "/" + cle;
-            if (!EstAutorisee(identite))
-            {
-                continue;
-            }
-
-            if (CleEgale(section, "ALMAPRO") && CleEgale(cle, "VERSION") && version is null)
-            {
-                version = valeur;
-            }
-            else if (CleEgale(section, "CHEMIN") && CleEgale(cle, "SERVERNAME"))
-            {
-                if (serverNameVu)
-                {
-                    serverNameDouble = true;
-                }
-                else
-                {
-                    serverName = valeur;
-                    serverNameVu = true;
-                }
-            }
-            else if (CleEgale(section, "CHEMIN") && CleEgale(cle, "REP_ALMAPRO_PARTAGE") && !partageVu)
-            {
-                partage = LireBooleen(valeur);
-                partageVu = true;
-            }
-            else if (CleEgale(section, "Sauvegarde") && CleEgale(cle, "Path") && !sauvegardeVue)
-            {
-                sauvegarde = valeur;
-                sauvegardeVue = true;
-            }
-        }
-
-        return Completer(version, serverName, serverNameDouble, partage, sauvegarde, nomDeRepli);
+        var texte = DecodeurTexte.Decoder(octets);
+        var ini = LecteurIni.Analyser(
+            texte,
+            (s, c) =>
+                (LecteurIni.CleEgale(s, "ALMAPRO") && LecteurIni.CleEgale(c, "VERSION"))
+                || (LecteurIni.CleEgale(s, "CHEMIN")
+                    && (LecteurIni.CleEgale(c, "SERVERNAME")
+                        || LecteurIni.CleEgale(c, "CHEMIN_RESEAU")
+                        || LecteurIni.CleEgale(c, "NOM_PARTAGE_DISQUE_SERVEUR")
+                        || LecteurIni.CleEgale(c, "REP_ALMAPRO_PARTAGE")
+                        || LecteurIni.CleEgale(c, "REP_BDMED_PARTAGE")))
+                || (LecteurIni.CleEgale(s, "Sauvegarde") && LecteurIni.CleEgale(c, "Path"))
+                || (LecteurIni.CleEgale(s, "ACCES_DISTANT") && LecteurIni.CleEgale(c, "RECONNEXION_AUTOMATIQUE"))
+                || (LecteurIni.CleEgale(s, "DMP") && LecteurIni.CleEgale(c, "NIVEAUERREUR")));
+        return Completer(ini, ini.CleEnDouble, nomDeRepli);
     }
 
-    private LectureMedicalProject Completer(
-        string? version,
-        string? serverName,
-        bool serverNameDouble,
-        bool? partage,
-        string? sauvegarde,
-        bool nomDeRepli)
+    private LectureMedicalProject Completer(ResultatIni ini, bool cleEnDouble, bool nomDeRepli)
     {
+        var version = LecteurIni.Valeur(ini, "ALMAPRO", "VERSION");
+        var serverName = LecteurIni.Valeur(ini, "CHEMIN", "SERVERNAME");
+        var partage = LecteurIni.Booleen(LecteurIni.Valeur(ini, "CHEMIN", "REP_ALMAPRO_PARTAGE"));
+        var partageBdmed = LecteurIni.Booleen(LecteurIni.Valeur(ini, "CHEMIN", "REP_BDMED_PARTAGE"));
+        var sauvegarde = LecteurIni.Valeur(ini, "Sauvegarde", "Path");
+        var reconnexion = LecteurIni.Booleen(LecteurIni.Valeur(ini, "ACCES_DISTANT", "RECONNEXION_AUTOMATIQUE"));
+        var niveau = LecteurIni.Valeur(ini, "DMP", "NIVEAUERREUR");
+        var cheminReseau = LecteurIni.Valeur(ini, "CHEMIN", "CHEMIN_RESEAU");
+        var nomPartage = LecteurIni.Valeur(ini, "CHEMIN", "NOM_PARTAGE_DISQUE_SERVEUR");
+
         var nom = serverName?.Trim() ?? "";
         var baseIci = false;
         var tailscale = false;
@@ -246,9 +178,15 @@ public sealed class LecteurMedicalProject
             NomDeRepli = nomDeRepli,
             Version = version,
             ServerName = string.IsNullOrWhiteSpace(serverName) ? null : serverName.Trim(),
-            CleServerNameEnDouble = serverNameDouble,
+            CleServerNameEnDouble = ini.Doubles.Contains("CHEMIN/SERVERNAME"),
+            CleEnDouble = cleEnDouble,
+            CheminReseau = string.IsNullOrWhiteSpace(cheminReseau) ? null : cheminReseau,
+            NomPartageDisqueServeur = string.IsNullOrWhiteSpace(nomPartage) ? null : nomPartage,
             RepAlmaproPartage = partage,
+            RepBdmedPartage = partageBdmed,
             CheminSauvegarde = string.IsNullOrWhiteSpace(sauvegarde) ? null : sauvegarde,
+            ReconnexionAutomatique = reconnexion,
+            NiveauErreur = string.IsNullOrWhiteSpace(niveau) ? null : niveau,
             BaseIci = baseIci,
             AdresseTailscale = tailscale,
             AdressePublique = publique,
@@ -273,68 +211,6 @@ public sealed class LecteurMedicalProject
         }
 
         return false;
-    }
-
-    private static bool EstAutorisee(string identite)
-    {
-        foreach (var autorisee in ClesAutorisees)
-        {
-            if (string.Equals(autorisee, identite, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool CleEgale(string a, string b) =>
-        string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
-
-    private static bool? LireBooleen(string valeur)
-    {
-        if (valeur.Equals("TRUE", StringComparison.OrdinalIgnoreCase) || valeur == "1")
-        {
-            return true;
-        }
-
-        if (valeur.Equals("FALSE", StringComparison.OrdinalIgnoreCase) || valeur == "0")
-        {
-            return false;
-        }
-
-        return null;
-    }
-
-    private static string Decoder(ReadOnlySpan<byte> octets)
-    {
-        if (octets.Length >= 3 && octets[0] == 0xEF && octets[1] == 0xBB && octets[2] == 0xBF)
-        {
-            return Encoding.UTF8.GetString(octets[3..]);
-        }
-
-        var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-        try
-        {
-            return utf8.GetString(octets);
-        }
-        catch (DecoderFallbackException)
-        {
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-            return Encoding.GetEncoding(1252).GetString(octets);
-        }
-    }
-
-    private static bool FichierPresent(string chemin)
-    {
-        try
-        {
-            return File.Exists(chemin);
-        }
-        catch (Exception)
-        {
-            return false;
-        }
     }
 
     private static IReadOnlyList<IPAddress> LireAdressesLocales()

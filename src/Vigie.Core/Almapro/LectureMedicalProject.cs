@@ -9,6 +9,8 @@ public sealed class LectureMedicalProject
 
     public bool FichierIllisible { get; init; }
 
+    public MotifLecture? Motif { get; init; }
+
     /// <summary>Vrai si le nom de repli <c>medicalprojet.ini</c> a été lu.</summary>
     public bool NomDeRepli { get; init; }
 
@@ -18,9 +20,21 @@ public sealed class LectureMedicalProject
 
     public bool CleServerNameEnDouble { get; init; }
 
+    public bool CleEnDouble { get; init; }
+
+    public string? CheminReseau { get; init; }
+
+    public string? NomPartageDisqueServeur { get; init; }
+
     public bool? RepAlmaproPartage { get; init; }
 
+    public bool? RepBdmedPartage { get; init; }
+
     public string? CheminSauvegarde { get; init; }
+
+    public bool? ReconnexionAutomatique { get; init; }
+
+    public string? NiveauErreur { get; init; }
 
     /// <summary>Base AlmaPro sur ce poste selon les règles de fichiers-almapro.md §4.</summary>
     public bool BaseIci { get; init; }
@@ -39,10 +53,11 @@ public sealed class LectureMedicalProject
         BaseIci = false,
     };
 
-    public static LectureMedicalProject Illisible() => new()
+    public static LectureMedicalProject Illisible(MotifLecture motif = MotifLecture.ErreurLecture) => new()
     {
         FichierPresent = true,
         FichierIllisible = true,
+        Motif = motif,
         BaseIci = false,
     };
 }

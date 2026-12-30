@@ -86,7 +86,11 @@ public sealed class LecteurMedicalProjectTests
         Assert.DoesNotContain("PREFERENCE", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("USERNAME", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("FILTRE_ATCD", json, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("CHEMIN_RESEAU", json, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(@"\\100.64.12.34\almapro", lecture.CheminReseau);
+        Assert.Equal("C", lecture.NomPartageDisqueServeur);
+        Assert.True(lecture.RepBdmedPartage);
+        Assert.False(lecture.ReconnexionAutomatique);
+        Assert.Null(lecture.NiveauErreur);
     }
 
     [Fact]

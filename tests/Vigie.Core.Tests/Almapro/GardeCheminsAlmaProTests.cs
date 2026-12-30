@@ -67,7 +67,7 @@ public sealed class GardeCheminsAlmaProTests
         var dossier = Path.Combine(Path.GetTempPath(), "vigie-bcbupd-" + Guid.NewGuid().ToString("N"), "BCBUpdate");
         Directory.CreateDirectory(dossier);
         var cible = Path.Combine(dossier, "20261212.log");
-        File.Copy(RacineFixtures.FichierBcb("bcbupdate-20261212.log"), cible);
+        File.WriteAllText(cible, "trace");
         try
         {
             var lecture = _lecteur.LireAlmaver(cible);

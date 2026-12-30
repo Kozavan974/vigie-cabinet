@@ -300,6 +300,13 @@
         "resolved": "10.0.16",
         "contentHash": "EWa8OLhEQfLMfAfPlGvZZeahZCmNB4FMbXf75gpsZO1QX9w3V2v0sNujKkFB4Kh20qmhGCU0OeY4Vt4BqeMcMA=="
       },
+      "vigie.checks": {
+        "type": "Project",
+        "dependencies": {
+          "Vigie.Core": "[0.1.0, )",
+          "Vigie.Texts": "[0.1.0, )"
+        }
+      },
       "vigie.core": {
         "type": "Project",
         "dependencies": {
@@ -311,8 +318,9 @@
         "dependencies": {
           "Microsoft.Extensions.Hosting": "[10.0.16, )",
           "Microsoft.Extensions.Hosting.WindowsServices": "[10.0.16, )",
-          "Vigie.Core": "[1.0.0, )",
-          "Vigie.Texts": "[1.0.0, )"
+          "Vigie.Checks": "[0.1.0, )",
+          "Vigie.Core": "[0.1.0, )",
+          "Vigie.Texts": "[0.1.0, )"
         }
       },
       "vigie.texts": {

@@ -74,8 +74,35 @@ internal sealed class CheminsStockage
         return !identite.IsSystem;
     }
 
-    public string ResultatsDuPoste(string nomPoste) =>
-        Path.Combine(Resultats, AssainirNom(nomPoste));
+    public string ResultatsDuPoste(string nomPoste)
+    {
+        if (!NomDossierResultatValide(nomPoste))
+        {
+            throw new ArgumentException("Nom de poste invalide.", nameof(nomPoste));
+        }
+
+        return Path.Combine(Resultats, nomPoste.Trim());
+    }
+
+    public static bool NomDossierResultatValide(string? nomPoste)
+    {
+        if (string.IsNullOrWhiteSpace(nomPoste))
+        {
+            return false;
+        }
+
+        var nom = nomPoste.Trim();
+        if (nom is "." or ".." ||
+            nom.Contains("..", StringComparison.Ordinal) ||
+            nom.Contains('/') ||
+            nom.Contains('\\') ||
+            nom.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        {
+            return false;
+        }
+
+        return string.Equals(Path.GetFileName(nom), nom, StringComparison.Ordinal);
+    }
 
     public static string AssainirNom(string nom)
     {

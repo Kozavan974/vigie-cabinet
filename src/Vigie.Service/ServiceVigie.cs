@@ -29,6 +29,7 @@ public sealed class ServiceVigie : BackgroundService
                 () => _coordinateur.Presence,
                 () => _coordinateur.DernierReleveBudget);
             canal.Demarrer();
+            _coordinateur.BrancherCanal(canal);
             _coordinateur.Demarrer();
             await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken).ConfigureAwait(false);
         }

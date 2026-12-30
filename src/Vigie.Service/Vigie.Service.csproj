@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Vigie.Checks\Vigie.Checks.csproj" />
     <ProjectReference Include="..\Vigie.Core\Vigie.Core.csproj" />
     <ProjectReference Include="..\Vigie.Texts\Vigie.Texts.csproj" />
   </ItemGroup>

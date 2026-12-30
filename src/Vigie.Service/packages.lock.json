@@ -345,6 +345,13 @@
           "System.Diagnostics.EventLog": "10.0.16"
         }
       },
+      "vigie.checks": {
+        "type": "Project",
+        "dependencies": {
+          "Vigie.Core": "[0.1.0, )",
+          "Vigie.Texts": "[0.1.0, )"
+        }
+      },
       "vigie.core": {
         "type": "Project",
         "dependencies": {

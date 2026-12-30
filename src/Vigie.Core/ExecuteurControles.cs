@@ -11,13 +11,45 @@ public sealed class ExecuteurControles
         _horloge = horloge ?? TimeProvider.System;
     }
 
-    public async Task<ResultatControle> ExecuterAsync(IControle controle, CancellationToken jeton = default)
+    public Task<ResultatControle> ExecuterAsync(IControle controle, CancellationToken jeton = default) =>
+        ExecuterAsync(controle, ContexteExecution.Defaut, jeton, CancellationToken.None);
+
+    public async Task<ResultatControle> ExecuterAsync(
+        IControle controle,
+        ContexteExecution contexte,
+        CancellationToken jetonArret,
+        CancellationToken jetonMomentCalme = default)
     {
         ArgumentNullException.ThrowIfNull(controle);
+        ArgumentNullException.ThrowIfNull(contexte);
+
+        jetonArret.ThrowIfCancellationRequested();
+        if (jetonMomentCalme.IsCancellationRequested)
+        {
+            throw new PerteMomentCalmeException(jetonMomentCalme);
+        }
+
+        if (!RoleApplicable(controle.Roles, contexte.Role))
+        {
+            return ResultatControle.SansObjet(controle.Code, controle.Contexte, Maintenant());
+        }
+
+        if (controle.Contexte == Contexte.Session && contexte.LanceADistance)
+        {
+            return ResultatControle.CreerAVerifierSurLePoste(controle.Code, controle.Contexte, Maintenant());
+        }
+
+        if (controle.Contexte == Contexte.Session && !contexte.SessionOuverte)
+        {
+            return NonVerifie(controle);
+        }
 
         var delai = _delais(controle.Cout);
         using var delaiCts = new CancellationTokenSource(delai, _horloge);
-        using var lie = CancellationTokenSource.CreateLinkedTokenSource(jeton, delaiCts.Token);
+        using var lie = CancellationTokenSource.CreateLinkedTokenSource(
+            jetonArret,
+            jetonMomentCalme,
+            delaiCts.Token);
 
         Task<ResultatControle> tache;
         try
@@ -31,17 +63,23 @@ public sealed class ExecuteurControles
 
         try
         {
-            return await tache.WaitAsync(delai, _horloge, jeton).ConfigureAwait(false);
+            var brut = await tache.WaitAsync(delai, _horloge, lie.Token).ConfigureAwait(false);
+            return Normaliser(controle, brut);
         }
         catch (TimeoutException)
         {
             await AnnulerEtAttendreAsync(lie, tache).ConfigureAwait(false);
             return NonVerifie(controle);
         }
-        catch (OperationCanceledException) when (jeton.IsCancellationRequested)
+        catch (OperationCanceledException) when (jetonArret.IsCancellationRequested)
         {
             await AnnulerEtAttendreAsync(lie, tache).ConfigureAwait(false);
             throw;
+        }
+        catch (OperationCanceledException) when (jetonMomentCalme.IsCancellationRequested)
+        {
+            await AnnulerEtAttendreAsync(lie, tache).ConfigureAwait(false);
+            throw new PerteMomentCalmeException(jetonMomentCalme);
         }
         catch (OperationCanceledException)
         {
@@ -55,24 +93,63 @@ public sealed class ExecuteurControles
         }
     }
 
+    public Task<IReadOnlyList<ResultatControle>> ExecuterLotAsync(
+        IReadOnlyList<IControle> controles,
+        CancellationToken jeton = default) =>
+        ExecuterLotAsync(controles, ContexteExecution.Defaut, jeton, CancellationToken.None);
+
     public async Task<IReadOnlyList<ResultatControle>> ExecuterLotAsync(
         IReadOnlyList<IControle> controles,
-        CancellationToken jeton = default)
+        ContexteExecution contexte,
+        CancellationToken jetonArret,
+        CancellationToken jetonMomentCalme = default)
     {
         ArgumentNullException.ThrowIfNull(controles);
+        ArgumentNullException.ThrowIfNull(contexte);
 
         var resultats = new List<ResultatControle>(controles.Count);
         foreach (var controle in controles)
         {
-            jeton.ThrowIfCancellationRequested();
-            resultats.Add(await ExecuterAsync(controle, jeton).ConfigureAwait(false));
+            jetonArret.ThrowIfCancellationRequested();
+            if (jetonMomentCalme.IsCancellationRequested)
+            {
+                throw new PerteMomentCalmeException(jetonMomentCalme);
+            }
+
+            resultats.Add(await ExecuterAsync(controle, contexte, jetonArret, jetonMomentCalme).ConfigureAwait(false));
         }
 
         return resultats;
     }
 
+    public static bool RoleApplicable(RolePoste rolesControle, RolePoste rolePoste)
+    {
+        if (rolePoste == RolePoste.Tous || rolePoste == RolePoste.Aucun)
+        {
+            return rolePoste == RolePoste.Tous;
+        }
+
+        return (rolesControle & rolePoste) != 0;
+    }
+
+    private ResultatControle Normaliser(IControle controle, ResultatControle brut)
+    {
+        var niveau = brut.Niveau;
+        var details = FiltreDetails.Filtrer(brut.Details);
+        return new ResultatControle(
+            controle.Code,
+            niveau,
+            brut.MesureLe == default ? Maintenant() : brut.MesureLe,
+            controle.Contexte,
+            aVerifierSurLePoste: niveau == Niveau.AVerifierSurLePoste,
+            details,
+            brut.NomPoste);
+    }
+
     private ResultatControle NonVerifie(IControle controle) =>
-        ResultatControle.NonVerifie(controle.Code, controle.Contexte, _horloge.GetLocalNow());
+        ResultatControle.NonVerifie(controle.Code, controle.Contexte, Maintenant());
+
+    private DateTimeOffset Maintenant() => _horloge.GetUtcNow();
 
     private async Task AnnulerEtAttendreAsync(CancellationTokenSource source, Task tache)
     {

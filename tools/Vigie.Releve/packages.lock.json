@@ -314,6 +314,13 @@
           "System.Diagnostics.EventLog": "10.0.16"
         }
       },
+      "vigie.checks": {
+        "type": "Project",
+        "dependencies": {
+          "Vigie.Core": "[0.1.0, )",
+          "Vigie.Texts": "[0.1.0, )"
+        }
+      },
       "vigie.core": {
         "type": "Project",
         "dependencies": {
@@ -326,6 +333,7 @@
         "dependencies": {
           "Microsoft.Extensions.Hosting": "[10.0.16, )",
           "Microsoft.Extensions.Hosting.WindowsServices": "[10.0.16, )",
+          "Vigie.Checks": "[0.1.0, )",
           "Vigie.Core": "[0.1.0, )",
           "Vigie.Texts": "[0.1.0, )"
         }

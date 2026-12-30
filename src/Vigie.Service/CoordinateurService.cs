@@ -4,6 +4,9 @@ using Vigie.Core.Budget;
 using Vigie.Core.Securite;
 using Vigie.Core.Stockage;
 using Vigie.Service.Budget;
+using Vigie.Service.Calme;
+using Vigie.Service.Canal;
+using Vigie.Service.Controles;
 using Vigie.Service.Installation;
 using Vigie.Service.Reseau;
 
@@ -40,6 +43,15 @@ public sealed class CoordinateurService : IDisposable
     private CancellationTokenSource? _annulationVerification;
     private Task? _tacheVerification;
     private CollecteurBudget? _collecteurBudget;
+    private readonly IInactiviteSessions? _inactivite;
+    private readonly IOccupationProcesseur? _processeur;
+    private readonly IPleinEcran? _pleinEcran;
+    private readonly IAlimentationSecteur? _alimentation;
+    private readonly IReadOnlyList<IControle>? _controles;
+    private readonly PontSessionsTenu _pontSessions;
+    private readonly ILecteurSessionInteractive _sessions;
+    private PlanificateurControles? _planificateur;
+    private SondeProcesseurWindows? _sondeProcesseur;
     private bool _demarre;
     private bool _dispose;
 
@@ -52,7 +64,13 @@ public sealed class CoordinateurService : IDisposable
         ObservateurAlimentation observateur,
         VerificationInstallation? verification = null,
         ISondeMetriquesBudget? sondeBudget = null,
-        TimeSpan? intervalleBudget = null)
+        TimeSpan? intervalleBudget = null,
+        IInactiviteSessions? inactivite = null,
+        IOccupationProcesseur? processeur = null,
+        IPleinEcran? pleinEcran = null,
+        IAlimentationSecteur? alimentation = null,
+        IReadOnlyList<IControle>? controles = null,
+        ILecteurSessionInteractive? sessions = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(racine);
         _racine = racine;
@@ -64,6 +82,13 @@ public sealed class CoordinateurService : IDisposable
         _verification = verification;
         _sondeBudget = sondeBudget;
         _intervalleBudget = intervalleBudget ?? LimitesBudget.IntervalleService;
+        _inactivite = inactivite;
+        _processeur = processeur;
+        _pleinEcran = pleinEcran;
+        _alimentation = alimentation;
+        _controles = controles;
+        _sessions = sessions ?? new LecteurSessionInteractiveWindows();
+        _pontSessions = new PontSessionsTenu(_sessions);
     }
 
     public MagasinVigie? Magasin { get; private set; }
@@ -75,6 +100,14 @@ public sealed class CoordinateurService : IDisposable
     public TypeDemarrage TypeDemarrageAuLancement { get; private set; } = TypeDemarrage.Inconnu;
 
     public ObservateurAlimentation Observateur => _observateur;
+
+    public PlanificateurControles? Planificateur => _planificateur;
+
+    public void BrancherCanal(ServeurCanal canal)
+    {
+        ArgumentNullException.ThrowIfNull(canal);
+        _pontSessions.Brancher(new PontSessionsCanal(canal, _sessions));
+    }
 
     public ISourcePresenceLocale? Presence { get; private set; }
 
@@ -117,6 +150,7 @@ public sealed class CoordinateurService : IDisposable
             DemarrerVerificationQuotidienne();
             DemarrerDelai();
             DemarrerCollecteurBudget();
+            DemarrerPlanificateur();
         }
         catch (Exception)
         {
@@ -131,6 +165,8 @@ public sealed class CoordinateurService : IDisposable
             _annulationDelai?.Cancel();
             _annulationVerification?.Cancel();
             TravailLourdAutorise = false;
+            _planificateur?.Dispose();
+            _planificateur = null;
         }
 
         try
@@ -165,6 +201,8 @@ public sealed class CoordinateurService : IDisposable
         _annulationVerification?.Cancel();
         _annulationVerification?.Dispose();
         _collecteurBudget?.Dispose();
+        _planificateur?.Dispose();
+        _sondeProcesseur?.Dispose();
         try
         {
             _clientPresence?.Dispose();
@@ -462,6 +500,59 @@ public sealed class CoordinateurService : IDisposable
         {
             Magasin.Journal.Noter("Collecteur budget non demarre.");
         }
+    }
+
+    private void DemarrerPlanificateur()
+    {
+        if (Magasin is null)
+        {
+            return;
+        }
+
+        try
+        {
+            IOccupationProcesseur processeur;
+            if (_processeur is not null)
+            {
+                processeur = _processeur;
+            }
+            else
+            {
+                _sondeProcesseur = new SondeProcesseurWindows(_horloge);
+                _sondeProcesseur.Demarrer();
+                processeur = _sondeProcesseur;
+            }
+
+            var inactivite = _inactivite ?? new InactiviteDepuisPont(_pontSessions);
+            var pleinEcran = _pleinEcran ?? new PleinEcranDepuisPont(_pontSessions);
+            var alimentation = _alimentation ?? new SondeAlimentationWindows();
+            var calme = new DetecteurCalme(inactivite, processeur, pleinEcran, alimentation);
+            _planificateur = new PlanificateurControles(
+                Magasin,
+                calme,
+                _horloge,
+                _delaiTravailLourd,
+                () => TravailLourdAutorise,
+                LireContexteExecution,
+                _controles);
+            _planificateur.Demarrer();
+        }
+        catch (Exception)
+        {
+            Magasin.Journal.Noter("Planificateur de controles non demarre.");
+        }
+    }
+
+    private ContexteExecution LireContexteExecution()
+    {
+        var role = RolePoste.PosteCabinet;
+        if (Magasin is not null && NomsSchema.TryRole(Magasin.Etat.Role, out var lu))
+        {
+            role = lu;
+        }
+
+        var (ouverte, _) = _sessions.Lire();
+        return new ContexteExecution(role, ouverte, lanceADistance: false);
     }
 
     private void DemarrerDelai()

@@ -1,7 +1,7 @@
 namespace Vigie.Core.Canal;
 
 /// <summary>
-/// Types branchés aux jalons 1.3 et 1.4. Les autres types de canal-local.md restent inconnus.
+/// Types branchés aux jalons 1.3, 1.4 et 2.2. Les autres types de canal-local.md restent inconnus.
 /// </summary>
 public static class TypesCanal
 {
@@ -25,8 +25,15 @@ public static class TypesCanal
 
     public const string ExtinctionDecisionReponse = "extinction.decision.reponse";
 
+    public const string SessionInactiviteLire = "session.inactivite.lire";
+
+    public const string SessionInactiviteLireReponse = "session.inactivite.lire.reponse";
+
     public static bool EstDemandeJ13(string? type) => type is
         EtatLire or PostesLire or VerificationLancer or ReparationAdmin or ExtinctionDecision;
+
+    public static bool EstReponseSessionInactivite(string? type) =>
+        type is SessionInactiviteLireReponse;
 
     public static bool EstNiveau3(string? type) => type is ReparationAdmin;
 

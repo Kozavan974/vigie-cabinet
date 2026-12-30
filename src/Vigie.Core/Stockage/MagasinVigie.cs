@@ -70,7 +70,12 @@ public sealed class MagasinVigie
         var magasinEtat = new MagasinEtat(chemins, limitesEffectives, journal);
         magasinEtat.Charger();
         var historique = new MagasinHistorique(chemins, limitesEffectives, journal, horlogeEffective);
-        var resultats = new MagasinResultats(chemins, limitesEffectives, journal, horlogeEffective);
+        var resultats = new MagasinResultats(
+            chemins,
+            limitesEffectives,
+            journal,
+            horlogeEffective,
+            () => magasinEtat.Etat.Cabinet.Fuseau);
         var registre = new MagasinRegistre(chemins, limitesEffectives, journal, horlogeEffective);
         registre.Charger();
         var copies = new MagasinCopies(chemins, limitesEffectives, journal, horlogeEffective, secrets, magasinEtat);
@@ -115,11 +120,17 @@ public sealed class MagasinVigie
 
     public ResultatStocke EnregistrerResultat(ResultatStocke resultat) => _resultats.Enregistrer(resultat);
 
+    public IReadOnlyList<ResultatStocke> EnregistrerResultats(IReadOnlyList<ResultatStocke> resultats) =>
+        _resultats.EnregistrerLot(resultats);
+
     public ResultatStocke LireDernierResultat(string nomPoste, string code) =>
         _resultats.LireDernier(nomPoste, code);
 
     public IReadOnlyList<ResultatStocke> LireDerniersResultats(string nomPoste) =>
         _resultats.LireDerniers(nomPoste);
+
+    public IReadOnlyList<ResultatStocke> LireLignesResultats(string nomPoste, string jour) =>
+        _resultats.LireLignesDatees(nomPoste, jour);
 
     public bool EcrireRegistre(RegistreRapports registre) => _registre.Ecrire(registre);
 

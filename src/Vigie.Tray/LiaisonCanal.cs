@@ -111,6 +111,25 @@ internal sealed class LiaisonCanal : IDisposable
                 attente.TrySetResult(message);
                 continue;
             }
+
+            if (message.ReponseA is null && message.Type == TypesCanal.SessionInactiviteLire)
+            {
+                RepondreInactivite(message);
+            }
+        }
+    }
+
+    private void RepondreInactivite(EnveloppeCanal demande)
+    {
+        var donnees = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+        {
+            ["inactifDepuisSecondes"] = MesureSession.InactifDepuisSecondes(),
+            ["pleinEcran"] = MesureSession.PleinEcran(),
+        });
+        var reponse = EnveloppeCanal.Reponse(TypesCanal.SessionInactiviteLireReponse, demande.Id, donnees);
+        lock (_envoi)
+        {
+            _client.Envoyer(reponse);
         }
     }
 

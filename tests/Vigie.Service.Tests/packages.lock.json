@@ -405,6 +405,13 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
+      "vigie.checks": {
+        "type": "Project",
+        "dependencies": {
+          "Vigie.Core": "[0.1.0, )",
+          "Vigie.Texts": "[0.1.0, )"
+        }
+      },
       "vigie.core": {
         "type": "Project",
         "dependencies": {
@@ -417,8 +424,9 @@
         "dependencies": {
           "Microsoft.Extensions.Hosting": "[10.0.16, )",
           "Microsoft.Extensions.Hosting.WindowsServices": "[10.0.16, )",
-          "Vigie.Core": "[1.0.0, )",
-          "Vigie.Texts": "[1.0.0, )"
+          "Vigie.Checks": "[0.1.0, )",
+          "Vigie.Core": "[0.1.0, )",
+          "Vigie.Texts": "[0.1.0, )"
         }
       },
       "vigie.texts": {

@@ -1,8 +1,11 @@
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using Microsoft.Win32.SafeHandles;
 using Vigie.Core.Budget;
 using Vigie.Core.Canal;
 using Vigie.Core.Stockage;
+using Vigie.Service.Calme;
 using Vigie.Service.Reseau;
 using Windows.Win32;
 using Windows.Win32.Security;
@@ -35,9 +38,11 @@ public sealed class ServeurCanal : IDisposable
     private readonly CompteurRejets _rejets;
     private readonly CancellationTokenSource _arret = new();
     private readonly object _verrou = new();
+    private readonly ConcurrentDictionary<int, ConnexionIcone> _icones = new();
     private Thread? _ecoute;
     private uint _idFilEcoute;
     private SafeFileHandle? _tuyauEcoute;
+    private int _prochaineConnexion;
     private bool _dispose;
 
     public ServeurCanal(
@@ -247,56 +252,185 @@ public sealed class ServeurCanal : IDisposable
 
             var sessionConnexion = identite.Session;
             var tampon = new byte[LimitesCanal.TailleMaxMessage + 1];
-
-            while (!_arret.IsCancellationRequested)
+            ConnexionIcone? icone = null;
+            var idConnexion = 0;
+            if (identite.EstIcone)
             {
-                if (!LireMessage(tuyau, tampon, out var longueur, out var tropLong))
-                {
-                    return;
-                }
+                idConnexion = Interlocked.Increment(ref _prochaineConnexion);
+                icone = new ConnexionIcone(tuyau, sessionConnexion);
+                _icones[idConnexion] = icone;
+            }
 
-                if (tropLong)
+            try
+            {
+                while (!_arret.IsCancellationRequested)
                 {
-                    if (CompterRejet(processus))
+                    if (!LireMessage(tuyau, tampon, out var longueur, out var tropLong))
                     {
                         return;
                     }
 
-                    continue;
-                }
+                    if (tropLong)
+                    {
+                        if (CompterRejet(processus))
+                        {
+                            return;
+                        }
 
-                var issue = LecteurEnveloppe.Lire(tampon.AsSpan(0, longueur), out var demande);
-                if (issue != IssueLectureCanal.Ok || demande is null || !TypesCanal.EstDemandeJ13(demande.Type) || !TraitementDemandes.SchemaValide(demande))
-                {
-                    if (CompterRejet(processus))
+                        continue;
+                    }
+
+                    var issue = LecteurEnveloppe.Lire(tampon.AsSpan(0, longueur), out var demande);
+                    if (issue != IssueLectureCanal.Ok || demande is null)
+                    {
+                        if (CompterRejet(processus))
+                        {
+                            return;
+                        }
+
+                        continue;
+                    }
+
+                    if (icone is not null &&
+                        demande.ReponseA is { } reponseA &&
+                        TypesCanal.EstReponseSessionInactivite(demande.Type) &&
+                        icone.Attentes.TryRemove(reponseA, out var attente))
+                    {
+                        attente.TrySetResult(demande);
+                        continue;
+                    }
+
+                    if (!TypesCanal.EstDemandeJ13(demande.Type) || !TraitementDemandes.SchemaValide(demande))
+                    {
+                        if (CompterRejet(processus))
+                        {
+                            return;
+                        }
+
+                        continue;
+                    }
+
+                    var identiteCourante = _identite.Lire(tuyau.DangerousGetHandle()) ?? identite;
+                    var reponse = TraitementDemandes.Repondre(
+                        demande,
+                        identiteCourante,
+                        sessionConnexion,
+                        _elevation,
+                        tuyau.DangerousGetHandle(),
+                        _lireEtat(),
+                        _lirePresence(),
+                        _horloge,
+                        _lireBudget());
+                    if (!EcrireVers(tuyau, icone, LecteurEnveloppe.Ecrire(reponse)))
                     {
                         return;
                     }
-
-                    continue;
                 }
-
-                var identiteCourante = _identite.Lire(tuyau.DangerousGetHandle()) ?? identite;
-                var reponse = TraitementDemandes.Repondre(
-                    demande,
-                    identiteCourante,
-                    sessionConnexion,
-                    _elevation,
-                    tuyau.DangerousGetHandle(),
-                    _lireEtat(),
-                    _lirePresence(),
-                    _horloge,
-                    _lireBudget());
-                if (!EcrireMessage(tuyau, LecteurEnveloppe.Ecrire(reponse)))
+            }
+            finally
+            {
+                if (idConnexion != 0)
                 {
-                    return;
+                    _icones.TryRemove(idConnexion, out _);
                 }
+
+                icone?.AbandonnerAttentes();
             }
         }
         finally
         {
             PInvoke.DisconnectNamedPipe(tuyau);
             tuyau.Dispose();
+        }
+    }
+
+    public MesureInactivite LireInactiviteSessions(bool sessionOuverte)
+    {
+        if (!sessionOuverte)
+        {
+            return MesureInactivite.AucuneSession;
+        }
+
+        var icones = _icones.Values.ToArray();
+        if (icones.Length == 0)
+        {
+            return MesureInactivite.SansReponse;
+        }
+
+        var inactifs = new List<int>();
+        var pleinEcran = false;
+        foreach (var icone in icones)
+        {
+            if (!EssayerLireIcone(icone, out var secondes, out var plein))
+            {
+                return MesureInactivite.SansReponse;
+            }
+
+            inactifs.Add(secondes);
+            pleinEcran |= plein;
+        }
+
+        return new MesureInactivite(true, true, inactifs, pleinEcran);
+    }
+
+    private bool EssayerLireIcone(ConnexionIcone icone, out int secondes, out bool pleinEcran)
+    {
+        secondes = 0;
+        pleinEcran = false;
+        var demande = EnveloppeCanal.Demande(
+            TypesCanal.SessionInactiviteLire,
+            JsonSerializer.SerializeToElement(new Dictionary<string, object?>()));
+        var attente = new TaskCompletionSource<EnveloppeCanal>(TaskCreationOptions.RunContinuationsAsynchronously);
+        icone.Attentes[demande.Id] = attente;
+        try
+        {
+            if (!EcrireVers(icone.Tuyau, icone, LecteurEnveloppe.Ecrire(demande)))
+            {
+                return false;
+            }
+
+            if (!attente.Task.Wait(TimeSpan.FromSeconds(2)))
+            {
+                return false;
+            }
+
+            var reponse = attente.Task.Result;
+            if (!reponse.Donnees.TryGetProperty("inactifDepuisSecondes", out var inactif) ||
+                inactif.ValueKind != JsonValueKind.Number ||
+                !inactif.TryGetInt32(out secondes) ||
+                secondes < 0)
+            {
+                return false;
+            }
+
+            if (reponse.Donnees.TryGetProperty("pleinEcran", out var plein) &&
+                plein.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                pleinEcran = plein.GetBoolean();
+            }
+
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+        finally
+        {
+            icone.Attentes.TryRemove(demande.Id, out _);
+        }
+    }
+
+    private static bool EcrireVers(SafeFileHandle tuyau, ConnexionIcone? icone, byte[] octets)
+    {
+        if (icone is null)
+        {
+            return EcrireMessage(tuyau, octets);
+        }
+
+        lock (icone.VerrouEcriture)
+        {
+            return EcrireMessage(tuyau, octets);
         }
     }
 
@@ -406,6 +540,35 @@ public sealed class ServeurCanal : IDisposable
         finally
         {
             PInvoke.CloseHandle(fil);
+        }
+    }
+
+    private sealed class ConnexionIcone
+    {
+        public ConnexionIcone(SafeFileHandle tuyau, uint session)
+        {
+            Tuyau = tuyau;
+            Session = session;
+        }
+
+        public SafeFileHandle Tuyau { get; }
+
+        public uint Session { get; }
+
+        public object VerrouEcriture { get; } = new();
+
+        public ConcurrentDictionary<string, TaskCompletionSource<EnveloppeCanal>> Attentes { get; } =
+            new(StringComparer.Ordinal);
+
+        public void AbandonnerAttentes()
+        {
+            foreach (var paire in Attentes)
+            {
+                if (Attentes.TryRemove(paire.Key, out var attente))
+                {
+                    attente.TrySetCanceled();
+                }
+            }
         }
     }
 }

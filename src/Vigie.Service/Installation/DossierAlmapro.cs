@@ -31,4 +31,33 @@ internal static class DossierAlmapro
 
         return @"C:\almapro";
     }
+
+    /// <summary>
+    /// Même ordre que <see cref="Trouver"/>, sans exiger que le dossier existe.
+    /// Sert aux contrôles qui doivent distinguer un dossier manquant.
+    /// </summary>
+    public static string TrouverOuDefaut()
+    {
+        foreach (var chemin in new[]
+                 {
+                     @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AlmaProWD",
+                     @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\AlmaProWD",
+                 })
+        {
+            try
+            {
+                using var cle = Registry.LocalMachine.OpenSubKey(chemin, writable: false);
+                var lieu = cle?.GetValue("InstallLocation") as string;
+                if (!string.IsNullOrWhiteSpace(lieu))
+                {
+                    return Path.TrimEndingDirectorySeparator(Path.GetFullPath(lieu.Trim()));
+                }
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        return Path.TrimEndingDirectorySeparator(@"C:\almapro");
+    }
 }

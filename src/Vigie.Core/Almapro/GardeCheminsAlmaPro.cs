@@ -235,7 +235,7 @@ public sealed class GardeCheminsAlmaPro
         return segment[7] is >= '1' and <= '7';
     }
 
-    internal static bool EstSousOuEgal(string chemin, string dossier)
+    public static bool EstSousOuEgal(string chemin, string dossier)
     {
         if (string.Equals(chemin, dossier, StringComparison.OrdinalIgnoreCase))
         {

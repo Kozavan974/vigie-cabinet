@@ -1,3 +1,4 @@
+using Vigie.Checks.Almapro;
 using Vigie.Checks.Sauvegarde;
 using Vigie.Core;
 using Vigie.Core.Faits;
@@ -26,6 +27,26 @@ public static class CatalogueControles
             new Sav04DossierConnu(source),
             new Sav06EmplacementSauvegarde(source),
             new Sav11ModuleAutonome(source),
+        ];
+    }
+
+    public static IReadOnlyList<IControle> Creer(FaitsSauvegarde sauvegarde, FaitsAlmaPro almapro) =>
+        Creer(new SourceFaitsSauvegardeFixe(sauvegarde), new SourceFaitsAlmaProFixe(almapro));
+
+    public static IReadOnlyList<IControle> Creer(ISourceFaitsSauvegarde sauvegarde, ISourceFaitsAlmaPro almapro)
+    {
+        ArgumentNullException.ThrowIfNull(sauvegarde);
+        ArgumentNullException.ThrowIfNull(almapro);
+        return
+        [
+            .. Creer(sauvegarde),
+            new Alm01BaseDemarree(almapro),
+            new Alm02PareFeu(almapro),
+            new Alm03PartageAlmapro(almapro),
+            new Alm04PartageBdmed(almapro),
+            new Alm06Antivirus(almapro),
+            new Alm07Version(almapro),
+            new Alm11Bibliotheques(almapro),
         ];
     }
 }

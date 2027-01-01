@@ -563,6 +563,7 @@ public sealed class CoordinateurService : IDisposable
         _observateurActivite.Demarrer();
 
         var module = new ModuleSauvegardeAutonomeWindows(_sessions);
+        var mysql = new ServiceMysqlWindows();
         var collecteur = new CollecteurFaitsSauvegarde(
             new MetadonneesSauvegardeLecteur(),
             new ActiviteAlmaProDepuisMagasin(_joursOuverture),
@@ -571,9 +572,21 @@ public sealed class CoordinateurService : IDisposable
             new RacinesSynchronisationWindows(),
             module,
             () => Magasin?.Etat ?? new EtatPoste(),
-            DossierAlmapro.Trouver,
-            _horloge);
-        return CatalogueControles.Creer(collecteur);
+            DossierAlmapro.TrouverOuDefaut,
+            _horloge,
+            repliMyIni: () => mysql.Lire(null).CheminMyIni);
+        var almapro = new CollecteurFaitsAlmaPro(
+            mysql,
+            new PareFeuAlmaproWindows(),
+            new PartagesAlmaproWindows(),
+            new DroitsNtfsWindows(),
+            new DefenderDetectionsWindows(),
+            new BibliothequesAlmaproWindows(),
+            new CopieProfilWindows(),
+            new ResolveurDossierBdmedWindows(),
+            DossierAlmapro.TrouverOuDefaut,
+            horloge: _horloge);
+        return CatalogueControles.Creer(collecteur, almapro);
     }
 
     private ContexteExecution LireContexteExecution()

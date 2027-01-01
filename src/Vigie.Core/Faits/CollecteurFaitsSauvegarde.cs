@@ -19,6 +19,7 @@ public sealed class CollecteurFaitsSauvegarde : ISourceFaitsSauvegarde
     private readonly Func<EtatPoste> _lireEtat;
     private readonly Func<string> _dossierAlmapro;
     private readonly Func<string?> _dossierWindows;
+    private readonly Func<string?>? _repliMyIni;
     private readonly TimeProvider _horloge;
     private readonly bool _horsPoste;
 
@@ -35,7 +36,8 @@ public sealed class CollecteurFaitsSauvegarde : ISourceFaitsSauvegarde
         LecteurFichiersAlmaPro? lecteur = null,
         LecteurMedicalProject? medical = null,
         Func<string?>? dossierWindows = null,
-        bool horsPoste = false)
+        bool horsPoste = false,
+        Func<string?>? repliMyIni = null)
     {
         _metadonnees = metadonnees;
         _activite = activite;
@@ -50,6 +52,7 @@ public sealed class CollecteurFaitsSauvegarde : ISourceFaitsSauvegarde
         _medical = medical ?? new LecteurMedicalProject(lecteur: _lecteur);
         _dossierWindows = dossierWindows ?? (() => null);
         _horsPoste = horsPoste;
+        _repliMyIni = repliMyIni;
     }
 
     public FaitsSauvegarde Lire()
@@ -169,11 +172,20 @@ public sealed class CollecteurFaitsSauvegarde : ISourceFaitsSauvegarde
         {
             foreach (var candidat in lectureUninstall.Valeur.CheminsMyIni)
             {
-                if (File.Exists(candidat))
+                if (MyIniLisible(candidat))
                 {
                     myIni = candidat;
                     break;
                 }
+            }
+        }
+
+        if (myIni is null)
+        {
+            var repli = _repliMyIni?.Invoke();
+            if (MyIniLisible(repli))
+            {
+                myIni = repli;
             }
         }
 
@@ -320,6 +332,16 @@ public sealed class CollecteurFaitsSauvegarde : ISourceFaitsSauvegarde
             locale.Second,
             DateTimeKind.Unspecified);
         return new DateTimeOffset(combine, fuseau.GetUtcOffset(combine));
+    }
+
+    private bool MyIniLisible(string? chemin)
+    {
+        if (string.IsNullOrWhiteSpace(chemin) || !File.Exists(chemin))
+        {
+            return false;
+        }
+
+        return _lecteur.LireMyIni(chemin).EstLu;
     }
 
     private static DateTimeOffset VersCabinet(DateTime modification, TimeZoneInfo fuseau)

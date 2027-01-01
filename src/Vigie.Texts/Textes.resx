@@ -742,4 +742,235 @@
   <data name="SAV-11.technique" xml:space="preserve">
     <value>Présent : {present}. En cours : {processus}. Inscrit au démarrage : {inscrit}. Session ouverte : {session}.</value>
   </data>
+  <data name="ALM-01.constat" xml:space="preserve">
+    <value>La base AlmaPro est arrêtée.</value>
+  </data>
+  <data name="ALM-01.pourquoi" xml:space="preserve">
+    <value>Aucun poste ne peut ouvrir de dossier patient.</value>
+  </data>
+  <data name="ALM-01.etapes.1" xml:space="preserve">
+    <value>Cliquez sur « Démarrer la base AlmaPro ».</value>
+  </data>
+  <data name="ALM-01.etapes.2" xml:space="preserve">
+    <value>Attendez quelques instants, puis cliquez sur « Vérifier à nouveau ».</value>
+  </data>
+  <data name="ALM-01.etapes.3" xml:space="preserve">
+    <value>Si la base ne démarre pas, appelez la maintenance.</value>
+  </data>
+  <data name="ALM-01.absente.constat" xml:space="preserve">
+    <value>La base AlmaPro n'est pas installée sur ce serveur.</value>
+  </data>
+  <data name="ALM-01.absente.pourquoi" xml:space="preserve">
+    <value>Aucun poste ne peut ouvrir de dossier patient.</value>
+  </data>
+  <data name="ALM-01.absente.etapes.1" xml:space="preserve">
+    <value>Appelez la maintenance.</value>
+  </data>
+  <data name="ALM-01.manuel.constat" xml:space="preserve">
+    <value>La base AlmaPro tourne, mais elle ne démarre pas toute seule.</value>
+  </data>
+  <data name="ALM-01.manuel.pourquoi" xml:space="preserve">
+    <value>Après un redémarrage du serveur, les autres postes ne pourront plus ouvrir de dossier patient.</value>
+  </data>
+  <data name="ALM-01.manuel.etapes.1" xml:space="preserve">
+    <value>Demandez à la maintenance de la faire démarrer toute seule.</value>
+  </data>
+  <data name="ALM-01.demarrage.constat" xml:space="preserve">
+    <value>La base AlmaPro est en train de démarrer.</value>
+  </data>
+  <data name="ALM-01.demarrage.pourquoi" xml:space="preserve">
+    <value>Les dossiers patients seront de nouveau disponibles dans un instant.</value>
+  </data>
+  <data name="ALM-01.demarrage.etapes.1" xml:space="preserve">
+    <value>Attendez un moment, puis vérifiez à nouveau.</value>
+  </data>
+  <data name="ALM-01.ok" xml:space="preserve">
+    <value>La base AlmaPro tourne sur le serveur.</value>
+  </data>
+  <data name="ALM-01.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="ALM-01.technique" xml:space="preserve">
+    <value>Service : {service}. État : {etat}. Démarrage : {demarrage}. Cas : {cas}.</value>
+  </data>
+  <data name="ALM-02.constat" xml:space="preserve">
+    <value>Le pare-feu du serveur empêche les autres postes de joindre la base AlmaPro.</value>
+  </data>
+  <data name="ALM-02.pourquoi" xml:space="preserve">
+    <value>Les autres postes ne peuvent pas ouvrir AlmaPro.</value>
+  </data>
+  <data name="ALM-02.etapes.1" xml:space="preserve">
+    <value>Cliquez sur « Autoriser AlmaPro dans le pare-feu ».</value>
+  </data>
+  <data name="ALM-02.etapes.2" xml:space="preserve">
+    <value>Une fenêtre de Windows va s'ouvrir : c'est normal. Cliquez sur « Oui ».</value>
+  </data>
+  <data name="ALM-02.etapes.3" xml:space="preserve">
+    <value>Si un autre pare-feu est installé, demandez à la maintenance de le vérifier.</value>
+  </data>
+  <data name="ALM-02.tiers.constat" xml:space="preserve">
+    <value>Un autre pare-feu est actif sur ce serveur.</value>
+  </data>
+  <data name="ALM-02.tiers.pourquoi" xml:space="preserve">
+    <value>Vigie n'a pas pu vérifier s'il laisse passer AlmaPro. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="ALM-02.tiers.etapes.1" xml:space="preserve">
+    <value>Demandez à la maintenance de vérifier ce pare-feu.</value>
+  </data>
+  <data name="ALM-02.ok" xml:space="preserve">
+    <value>Le pare-feu du serveur laisse les autres postes joindre la base AlmaPro.</value>
+  </data>
+  <data name="ALM-02.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="ALM-02.technique" xml:space="preserve">
+    <value>Port : {port}. Cas : {cas}. Indice : {indice}.</value>
+  </data>
+  <data name="ALM-03.constat" xml:space="preserve">
+    <value>Le dossier AlmaPro du serveur n'est pas partagé comme AlmaPro le demande.</value>
+  </data>
+  <data name="ALM-03.pourquoi" xml:space="preserve">
+    <value>Sur les autres postes, les en-têtes et les documents scannés n'apparaissent pas.</value>
+  </data>
+  <data name="ALM-03.etapes.1" xml:space="preserve">
+    <value>Suivez le guide pas à pas.</value>
+  </data>
+  <data name="ALM-03.etapes.2" xml:space="preserve">
+    <value>Suivez les étapes pour partager le dossier AlmaPro, sans changer les autres dossiers.</value>
+  </data>
+  <data name="ALM-03.etapes.3" xml:space="preserve">
+    <value>Cliquez sur « Vérifier à nouveau ». Si le message reste, appelez la maintenance.</value>
+  </data>
+  <data name="ALM-03.ok" xml:space="preserve">
+    <value>Le dossier AlmaPro du serveur est partagé comme AlmaPro le demande.</value>
+  </data>
+  <data name="ALM-03.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="ALM-03.technique" xml:space="preserve">
+    <value>Partage : {partage}. Droits du partage : {droits_partage}. Droits du dossier : {droits_dossier}. Nom : {nom}.</value>
+  </data>
+  <data name="ALM-04.constat" xml:space="preserve">
+    <value>Le dossier des posologies du serveur n'est pas partagé, ou n'existe pas.</value>
+  </data>
+  <data name="ALM-04.pourquoi" xml:space="preserve">
+    <value>Sur les autres postes, les posologies personnelles n'apparaissent pas.</value>
+  </data>
+  <data name="ALM-04.etapes.1" xml:space="preserve">
+    <value>Suivez le guide pas à pas.</value>
+  </data>
+  <data name="ALM-04.etapes.2" xml:space="preserve">
+    <value>Vérifiez que le dossier des posologies existe, puis suivez les étapes pour le partager.</value>
+  </data>
+  <data name="ALM-04.etapes.3" xml:space="preserve">
+    <value>Cliquez sur « Vérifier à nouveau ». Si le message reste, appelez la maintenance.</value>
+  </data>
+  <data name="ALM-04.absent.constat" xml:space="preserve">
+    <value>Le dossier des posologies du serveur n'existe pas.</value>
+  </data>
+  <data name="ALM-04.absent.pourquoi" xml:space="preserve">
+    <value>Sur les autres postes, les posologies personnelles n'apparaissent pas.</value>
+  </data>
+  <data name="ALM-04.absent.etapes.1" xml:space="preserve">
+    <value>Suivez le guide pas à pas.</value>
+  </data>
+  <data name="ALM-04.ok" xml:space="preserve">
+    <value>Le dossier des posologies du serveur est partagé.</value>
+  </data>
+  <data name="ALM-04.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="ALM-04.technique" xml:space="preserve">
+    <value>Partage : {partage}. Droits du partage : {droits_partage}. Droits du dossier : {droits_dossier}. Nom : {nom}. Cas : {cas}.</value>
+  </data>
+  <data name="ALM-06.constat" xml:space="preserve">
+    <value>Un fichier d'AlmaPro est introuvable, ou l'antivirus l'a mis de côté.</value>
+  </data>
+  <data name="ALM-06.pourquoi" xml:space="preserve">
+    <value>AlmaPro peut ne pas démarrer, ou s'arrêter.</value>
+  </data>
+  <data name="ALM-06.etapes.1" xml:space="preserve">
+    <value>Suivez le guide : autoriser AlmaPro dans l'antivirus, puis récupérer le fichier.</value>
+  </data>
+  <data name="ALM-06.etapes.2" xml:space="preserve">
+    <value>Autorisez AlmaPro, puis récupérez le fichier mis de côté s'il est proposé.</value>
+  </data>
+  <data name="ALM-06.etapes.3" xml:space="preserve">
+    <value>Relancez AlmaPro. Si le message reste, appelez la maintenance.</value>
+  </data>
+  <data name="ALM-06.absent.constat" xml:space="preserve">
+    <value>Le programme AlmaPro est introuvable sur ce poste.</value>
+  </data>
+  <data name="ALM-06.absent.pourquoi" xml:space="preserve">
+    <value>AlmaPro peut ne pas démarrer, ou s'arrêter.</value>
+  </data>
+  <data name="ALM-06.absent.etapes.1" xml:space="preserve">
+    <value>Suivez le guide : autoriser AlmaPro dans l'antivirus, puis récupérer le fichier.</value>
+  </data>
+  <data name="ALM-06.quarantaine.constat" xml:space="preserve">
+    <value>L'antivirus a mis de côté un fichier d'AlmaPro.</value>
+  </data>
+  <data name="ALM-06.quarantaine.pourquoi" xml:space="preserve">
+    <value>AlmaPro peut ne pas démarrer, ou s'arrêter.</value>
+  </data>
+  <data name="ALM-06.quarantaine.etapes.1" xml:space="preserve">
+    <value>Suivez le guide : autoriser AlmaPro dans l'antivirus, puis récupérer le fichier.</value>
+  </data>
+  <data name="ALM-06.ok" xml:space="preserve">
+    <value>Le programme AlmaPro est présent, et l'antivirus ne l'a pas mis de côté.</value>
+  </data>
+  <data name="ALM-06.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="ALM-06.technique" xml:space="preserve">
+    <value>Menace : {menace}. Date : {date}. Programme présent : {programme}. Cas : {cas}.</value>
+  </data>
+  <data name="ALM-07.constat" xml:space="preserve">
+    <value>AlmaPro {version} est installé sur ce poste.</value>
+  </data>
+  <data name="ALM-07.pourquoi" xml:space="preserve">
+    <value>Rien à faire.</value>
+  </data>
+  <data name="ALM-07.etapes.1" xml:space="preserve">
+    <value>Rien à faire.</value>
+  </data>
+  <data name="ALM-07.ok" xml:space="preserve">
+    <value>AlmaPro {version} est installé sur ce poste.</value>
+  </data>
+  <data name="ALM-07.technique" xml:space="preserve">
+    <value>Version : {version}. Almaver : {almaver}. Medical : {medical}. Écart : {ecart}. Copie : {copie}.</value>
+  </data>
+  <data name="ALM-11.constat" xml:space="preserve">
+    <value>Un fichier d'AlmaPro manque, ou ne correspond pas au reste du programme.</value>
+  </data>
+  <data name="ALM-11.pourquoi" xml:space="preserve">
+    <value>AlmaPro peut refuser de démarrer ou s'arrêter.</value>
+  </data>
+  <data name="ALM-11.etapes.1" xml:space="preserve">
+    <value>Réinstallez la même version d'AlmaPro par-dessus : vos données ne sont pas touchées.</value>
+  </data>
+  <data name="ALM-11.etapes.2" xml:space="preserve">
+    <value>Fermez AlmaPro sur ce poste, puis réinstallez la même version par-dessus.</value>
+  </data>
+  <data name="ALM-11.etapes.3" xml:space="preserve">
+    <value>Relancez AlmaPro. Si le message reste, appelez la maintenance.</value>
+  </data>
+  <data name="ALM-11.famille.constat" xml:space="preserve">
+    <value>Un fichier d'AlmaPro manque sur ce poste.</value>
+  </data>
+  <data name="ALM-11.famille.pourquoi" xml:space="preserve">
+    <value>AlmaPro peut refuser de démarrer ou s'arrêter.</value>
+  </data>
+  <data name="ALM-11.famille.etapes.1" xml:space="preserve">
+    <value>Réinstallez la même version d'AlmaPro par-dessus : vos données ne sont pas touchées.</value>
+  </data>
+  <data name="ALM-11.ok" xml:space="preserve">
+    <value>Les fichiers d'AlmaPro sont présents et de la même version.</value>
+  </data>
+  <data name="ALM-11.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="ALM-11.technique" xml:space="preserve">
+    <value>Famille : {famille}. Manquants : {manquants}. Versions : {versions}. Dmp : {dmp}. Mss : {mss}.</value>
+  </data>
 </root>

@@ -556,6 +556,71 @@ public sealed class LecteurFichiersAlmaPro
         });
     }
 
+    /// <summary>
+    /// Métadonnées seules (nom, date, taille) du dossier de sauvegarde et de ses
+    /// sous-dossiers directs. N’ouvre aucun fichier, ne suit aucun lien ni jonction.
+    /// </summary>
+    public LectureFichier<LectureMetadonneesSauvegarde> ListerMetadonneesSauvegarde(string dossier)
+    {
+        if (string.IsNullOrWhiteSpace(dossier))
+        {
+            return LectureFichier<LectureMetadonneesSauvegarde>.Illisible(MotifLecture.ErreurLecture);
+        }
+
+        var normalise = _garde.Normaliser(dossier);
+        if (normalise is null)
+        {
+            return LectureFichier<LectureMetadonneesSauvegarde>.Illisible(MotifLecture.ErreurLecture);
+        }
+
+        try
+        {
+            if (!Directory.Exists(normalise))
+            {
+                return LectureFichier<LectureMetadonneesSauvegarde>.Absent();
+            }
+
+            if (EstLienOuJonction(normalise))
+            {
+                return LectureFichier<LectureMetadonneesSauvegarde>.Illisible(MotifLecture.ErreurLecture);
+            }
+
+            var fichiers = new List<MetadonneeFichierSauvegarde>();
+            AjouterFichiersDirects(normalise, fichiers);
+            foreach (var sous in Directory.EnumerateDirectories(normalise))
+            {
+                if (EstLienOuJonction(sous))
+                {
+                    continue;
+                }
+
+                AjouterFichiersDirects(sous, fichiers);
+            }
+
+            return LectureFichier<LectureMetadonneesSauvegarde>.Ok(new LectureMetadonneesSauvegarde
+            {
+                Dossier = normalise,
+                Fichiers = fichiers,
+            });
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return LectureFichier<LectureMetadonneesSauvegarde>.Illisible(MotifLecture.ErreurLecture);
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return LectureFichier<LectureMetadonneesSauvegarde>.Absent();
+        }
+        catch (IOException)
+        {
+            return LectureFichier<LectureMetadonneesSauvegarde>.Illisible(MotifLecture.ErreurLecture);
+        }
+        catch (Exception)
+        {
+            return LectureFichier<LectureMetadonneesSauvegarde>.Illisible(MotifLecture.ErreurLecture);
+        }
+    }
+
     public LectureFichier<LectureBcbVersions> LireBcbVersions(string chemin)
     {
         var octets = LectureOctets.Lire(chemin, LectureOctets.TailleBinaireBcb, _garde);
@@ -990,6 +1055,39 @@ public sealed class LecteurFichiersAlmaPro
 
         normalise = candidat;
         return true;
+    }
+
+    private static void AjouterFichiersDirects(string dossier, List<MetadonneeFichierSauvegarde> fichiers)
+    {
+        foreach (var chemin in Directory.EnumerateFiles(dossier))
+        {
+            if (EstLienOuJonction(chemin))
+            {
+                continue;
+            }
+
+            var info = new FileInfo(chemin);
+            fichiers.Add(new MetadonneeFichierSauvegarde
+            {
+                Nom = info.Name,
+                Chemin = info.FullName,
+                DateModification = info.LastWriteTime,
+                Taille = info.Length,
+            });
+        }
+    }
+
+    private static bool EstLienOuJonction(string chemin)
+    {
+        try
+        {
+            var attributs = File.GetAttributes(chemin);
+            return (attributs & FileAttributes.ReparsePoint) != 0;
+        }
+        catch (Exception)
+        {
+            return true;
+        }
     }
 
     private static bool EstEchecUtf8(Exception ex) =>

@@ -1,12 +1,15 @@
 using System.Security.Cryptography.X509Certificates;
+using Vigie.Checks;
 using Vigie.Core;
 using Vigie.Core.Budget;
+using Vigie.Core.Faits;
 using Vigie.Core.Securite;
 using Vigie.Core.Stockage;
 using Vigie.Service.Budget;
 using Vigie.Service.Calme;
 using Vigie.Service.Canal;
 using Vigie.Service.Controles;
+using Vigie.Service.Faits;
 using Vigie.Service.Installation;
 using Vigie.Service.Reseau;
 
@@ -52,6 +55,8 @@ public sealed class CoordinateurService : IDisposable
     private readonly ILecteurSessionInteractive _sessions;
     private PlanificateurControles? _planificateur;
     private SondeProcesseurWindows? _sondeProcesseur;
+    private ObservateurActiviteAlmaPro? _observateurActivite;
+    private MagasinJoursOuverture? _joursOuverture;
     private bool _demarre;
     private bool _dispose;
 
@@ -167,6 +172,8 @@ public sealed class CoordinateurService : IDisposable
             TravailLourdAutorise = false;
             _planificateur?.Dispose();
             _planificateur = null;
+            _observateurActivite?.Dispose();
+            _observateurActivite = null;
         }
 
         try
@@ -202,6 +209,7 @@ public sealed class CoordinateurService : IDisposable
         _annulationVerification?.Dispose();
         _collecteurBudget?.Dispose();
         _planificateur?.Dispose();
+        _observateurActivite?.Dispose();
         _sondeProcesseur?.Dispose();
         try
         {
@@ -527,6 +535,7 @@ public sealed class CoordinateurService : IDisposable
             var pleinEcran = _pleinEcran ?? new PleinEcranDepuisPont(_pontSessions);
             var alimentation = _alimentation ?? new SondeAlimentationWindows();
             var calme = new DetecteurCalme(inactivite, processeur, pleinEcran, alimentation);
+            var controles = _controles ?? CreerControlesSauvegarde();
             _planificateur = new PlanificateurControles(
                 Magasin,
                 calme,
@@ -534,13 +543,37 @@ public sealed class CoordinateurService : IDisposable
                 _delaiTravailLourd,
                 () => TravailLourdAutorise,
                 LireContexteExecution,
-                _controles);
+                controles);
             _planificateur.Demarrer();
         }
         catch (Exception)
         {
             Magasin.Journal.Noter("Planificateur de controles non demarre.");
         }
+    }
+
+    private IReadOnlyList<IControle> CreerControlesSauvegarde()
+    {
+        _joursOuverture = new MagasinJoursOuverture(_racine, Magasin!.Journal);
+        _observateurActivite = new ObservateurActiviteAlmaPro(
+            _joursOuverture,
+            _horloge,
+            () => Magasin?.Etat.Cabinet.Fuseau ?? TimeZoneInfo.Local.Id,
+            () => Magasin);
+        _observateurActivite.Demarrer();
+
+        var module = new ModuleSauvegardeAutonomeWindows(_sessions);
+        var collecteur = new CollecteurFaitsSauvegarde(
+            new MetadonneesSauvegardeLecteur(),
+            new ActiviteAlmaProDepuisMagasin(_joursOuverture),
+            new EspaceVolumeWindows(),
+            new DisquePhysiqueWindows(),
+            new RacinesSynchronisationWindows(),
+            module,
+            () => Magasin?.Etat ?? new EtatPoste(),
+            DossierAlmapro.Trouver,
+            _horloge);
+        return CatalogueControles.Creer(collecteur);
     }
 
     private ContexteExecution LireContexteExecution()

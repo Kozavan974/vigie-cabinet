@@ -589,4 +589,157 @@
   <data name="a_propos.depot" xml:space="preserve">
     <value>Code source : github.com/Kozavan974/vigie-cabinet</value>
   </data>
+  <data name="SAV-01.constat" xml:space="preserve">
+    <value>Aucune sauvegarde d'AlmaPro depuis {n} jours de travail.</value>
+  </data>
+  <data name="SAV-01.pourquoi" xml:space="preserve">
+    <value>En cas de panne, de vol ou de virus, tout ce qui a été saisi depuis serait perdu.</value>
+  </data>
+  <data name="SAV-01.etapes.1" xml:space="preserve">
+    <value>Vérifiez que le disque de sauvegarde est branché.</value>
+  </data>
+  <data name="SAV-01.etapes.2" xml:space="preserve">
+    <value>Lancez une sauvegarde depuis AlmaPro.</value>
+  </data>
+  <data name="SAV-01.etapes.3" xml:space="preserve">
+    <value>Appelez la maintenance si cela recommence.</value>
+  </data>
+  <data name="SAV-01.ok" xml:space="preserve">
+    <value>La dernière sauvegarde d'AlmaPro est récente.</value>
+  </data>
+  <data name="SAV-01.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu dater la dernière sauvegarde. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="SAV-01.technique" xml:space="preserve">
+    <value>Dernière sauvegarde : {date}. Jours : {jours}. Version sauvegardée : {version_sauvee}. Version du serveur : {version_serveur}.</value>
+  </data>
+  <data name="SAV-02.constat" xml:space="preserve">
+    <value>Le disque de sauvegarde n'est pas branché, ou Windows ne le voit pas.</value>
+  </data>
+  <data name="SAV-02.pourquoi" xml:space="preserve">
+    <value>La prochaine sauvegarde ne pourra pas se faire.</value>
+  </data>
+  <data name="SAV-02.etapes.1" xml:space="preserve">
+    <value>Branchez le disque de sauvegarde sur le serveur.</value>
+  </data>
+  <data name="SAV-02.etapes.2" xml:space="preserve">
+    <value>Attendez qu'il apparaisse.</value>
+  </data>
+  <data name="SAV-02.etapes.3" xml:space="preserve">
+    <value>Cliquez sur « Vérifier à nouveau ».</value>
+  </data>
+  <data name="SAV-02.ok" xml:space="preserve">
+    <value>Le dossier des sauvegardes est accessible.</value>
+  </data>
+  <data name="SAV-02.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu ouvrir le dossier de sauvegarde sur le réseau. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="SAV-02.technique" xml:space="preserve">
+    <value>Sources : {sources}. Accès local : {acces_local}. Accès réseau : {acces_unc}.</value>
+  </data>
+  <data name="SAV-03.constat" xml:space="preserve">
+    <value>Il reste peu de place sur le disque de sauvegarde.</value>
+  </data>
+  <data name="SAV-03.pourquoi" xml:space="preserve">
+    <value>Bientôt, la sauvegarde ne pourra plus s'y faire.</value>
+  </data>
+  <data name="SAV-03.etapes.1" xml:space="preserve">
+    <value>Demandez à la maintenance de libérer de la place ou de prévoir un disque plus grand.</value>
+  </data>
+  <data name="SAV-03.ok" xml:space="preserve">
+    <value>Il reste assez de place pour la prochaine sauvegarde.</value>
+  </data>
+  <data name="SAV-03.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu mesurer la place restante. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="SAV-03.technique" xml:space="preserve">
+    <value>Espace libre : {libre} octets. Taille de la dernière sauvegarde : {taille} octets.</value>
+  </data>
+  <data name="SAV-04.constat" xml:space="preserve">
+    <value>Vigie ne sait pas où AlmaPro range ses sauvegardes.</value>
+  </data>
+  <data name="SAV-04.pourquoi" xml:space="preserve">
+    <value>Vigie ne peut donc pas vérifier qu'elles existent.</value>
+  </data>
+  <data name="SAV-04.etapes.1" xml:space="preserve">
+    <value>Choisissez le dossier proposé, ou demandez à la maintenance de l'indiquer.</value>
+  </data>
+  <data name="SAV-04.ok" xml:space="preserve">
+    <value>Vigie sait où sont les sauvegardes d'AlmaPro.</value>
+  </data>
+  <data name="SAV-04.technique" xml:space="preserve">
+    <value>Dossiers proposés : {dossiers}.</value>
+  </data>
+  <data name="SAV-06.meme_disque.constat" xml:space="preserve">
+    <value>La sauvegarde est sur le même disque que la base AlmaPro.</value>
+  </data>
+  <data name="SAV-06.meme_disque.pourquoi" xml:space="preserve">
+    <value>Si ce disque tombe en panne, la base et la sauvegarde disparaissent ensemble.</value>
+  </data>
+  <data name="SAV-06.meme_disque.etapes.1" xml:space="preserve">
+    <value>Sauvegardez sur un disque externe ou un appareil réseau.</value>
+  </data>
+  <data name="SAV-06.meme_disque.etapes.2" xml:space="preserve">
+    <value>Parlez-en à la maintenance.</value>
+  </data>
+  <data name="SAV-06.cloud.constat" xml:space="preserve">
+    <value>Le dossier de sauvegarde est copié automatiquement sur un service en ligne ({service}).</value>
+  </data>
+  <data name="SAV-06.cloud.pourquoi" xml:space="preserve">
+    <value>Des données de santé partent chez un hébergeur qui n'est peut-être pas autorisé à les garder.</value>
+  </data>
+  <data name="SAV-06.cloud.etapes.1" xml:space="preserve">
+    <value>Choisissez un autre dossier pour les sauvegardes.</value>
+  </data>
+  <data name="SAV-06.cloud.etapes.2" xml:space="preserve">
+    <value>Parlez-en à la maintenance.</value>
+  </data>
+  <data name="SAV-06.ok" xml:space="preserve">
+    <value>La sauvegarde n'est pas sur le même disque que la base, et elle n'est pas copiée vers un service en ligne.</value>
+  </data>
+  <data name="SAV-06.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu comparer les disques. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="SAV-06.technique" xml:space="preserve">
+    <value>Dossier : {dossier}. Données : {datadir}. Service : {service}. Note : {note}.</value>
+  </data>
+  <data name="SAV-11.absent.constat" xml:space="preserve">
+    <value>La sauvegarde automatique d'AlmaPro n'est pas installée sur ce serveur.</value>
+  </data>
+  <data name="SAV-11.absent.pourquoi" xml:space="preserve">
+    <value>Sans elle, la sauvegarde dépend de quelqu'un qui pense à la lancer.</value>
+  </data>
+  <data name="SAV-11.absent.etapes.1" xml:space="preserve">
+    <value>Demandez à la maintenance ou à l'assistance AlmaPro de l'installer.</value>
+  </data>
+  <data name="SAV-11.arrete.constat" xml:space="preserve">
+    <value>La sauvegarde automatique d'AlmaPro ne tourne pas.</value>
+  </data>
+  <data name="SAV-11.arrete.pourquoi" xml:space="preserve">
+    <value>Aucune sauvegarde ne sera faite cette nuit.</value>
+  </data>
+  <data name="SAV-11.arrete.etapes.1" xml:space="preserve">
+    <value>Connectez-vous à Windows sur le serveur.</value>
+  </data>
+  <data name="SAV-11.arrete.etapes.2" xml:space="preserve">
+    <value>Si elle ne repart pas, appelez la maintenance.</value>
+  </data>
+  <data name="SAV-11.personne_connecte.constat" xml:space="preserve">
+    <value>La sauvegarde automatique ne tourne que si quelqu'un est connecté à Windows sur le serveur.</value>
+  </data>
+  <data name="SAV-11.personne_connecte.pourquoi" xml:space="preserve">
+    <value>Après une mise à jour de Windows la nuit, la sauvegarde ne se fait pas.</value>
+  </data>
+  <data name="SAV-11.personne_connecte.etapes.1" xml:space="preserve">
+    <value>Laissez une session ouverte sur le serveur, verrouillée.</value>
+  </data>
+  <data name="SAV-11.personne_connecte.etapes.2" xml:space="preserve">
+    <value>Parlez-en à la maintenance.</value>
+  </data>
+  <data name="SAV-11.ok" xml:space="preserve">
+    <value>La sauvegarde automatique d'AlmaPro tourne sur le serveur.</value>
+  </data>
+  <data name="SAV-11.technique" xml:space="preserve">
+    <value>Présent : {present}. En cours : {processus}. Inscrit au démarrage : {inscrit}. Session ouverte : {session}.</value>
+  </data>
 </root>

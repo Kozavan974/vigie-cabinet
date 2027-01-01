@@ -154,6 +154,24 @@ public sealed class LectureSauvegardeTxt
     public DateTime DateModification { get; init; }
 }
 
+public sealed class MetadonneeFichierSauvegarde
+{
+    public required string Nom { get; init; }
+
+    public required string Chemin { get; init; }
+
+    public DateTime DateModification { get; init; }
+
+    public long Taille { get; init; }
+}
+
+public sealed class LectureMetadonneesSauvegarde
+{
+    public required string Dossier { get; init; }
+
+    public IReadOnlyList<MetadonneeFichierSauvegarde> Fichiers { get; init; } = [];
+}
+
 public sealed class LectureBcbVersions
 {
     public string? DateExpiration { get; init; }

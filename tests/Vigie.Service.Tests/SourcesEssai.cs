@@ -112,7 +112,8 @@ internal static class FabriqueService
             lecteurEffectif,
             capacites ?? new CapacitesFixes(false),
             observateurEffectif,
-            sondeBudget: new SondeBudgetCalme());
+            sondeBudget: new SondeBudgetCalme(),
+            controles: []);
     }
 
     public static IReadOnlyList<LigneHistorique> Historique(string racine)

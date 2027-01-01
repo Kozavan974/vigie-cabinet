@@ -52,6 +52,7 @@ public sealed class CoordinateurService : IDisposable
     private readonly IAlimentationSecteur? _alimentation;
     private readonly IReadOnlyList<IControle>? _controles;
     private readonly PontSessionsTenu _pontSessions;
+    private ServeurCanal? _canal;
     private readonly ILecteurSessionInteractive _sessions;
     private PlanificateurControles? _planificateur;
     private SondeProcesseurWindows? _sondeProcesseur;
@@ -111,6 +112,7 @@ public sealed class CoordinateurService : IDisposable
     public void BrancherCanal(ServeurCanal canal)
     {
         ArgumentNullException.ThrowIfNull(canal);
+        _canal = canal;
         _pontSessions.Brancher(new PontSessionsCanal(canal, _sessions));
     }
 
@@ -586,7 +588,20 @@ public sealed class CoordinateurService : IDisposable
             new ResolveurDossierBdmedWindows(),
             DossierAlmapro.TrouverOuDefaut,
             horloge: _horloge);
-        return CatalogueControles.Creer(collecteur, almapro);
+        var reseau = new CollecteurFaitsReseau(
+            new CarteReseauWindows(),
+            new ProfilConnexionWindows(),
+            new GroupesPareFeuWindows(),
+            new ServicesDecouverteWindows(),
+            new SondeTcpSysteme(),
+            new PresenceVigieLocale(() => Presence),
+            new VirtualisationAlmaProWindows(),
+            new SondeSessionControleCanal(() => _canal, () => Magasin?.Etat ?? new EtatPoste()),
+            () => Magasin?.Etat ?? new EtatPoste(),
+            () => _sessions.Lire().Ouverte,
+            () => almapro.Lire(Cout.Leger).PortMysql,
+            horloge: _horloge);
+        return CatalogueControles.Creer(collecteur, almapro, reseau);
     }
 
     private ContexteExecution LireContexteExecution()

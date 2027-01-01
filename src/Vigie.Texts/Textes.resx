@@ -973,4 +973,196 @@
   <data name="ALM-11.technique" xml:space="preserve">
     <value>Famille : {famille}. Manquants : {manquants}. Versions : {versions}. Dmp : {dmp}. Mss : {mss}.</value>
   </data>
+  <data name="NET-01.constat" xml:space="preserve">
+    <value>Le réseau de ce poste est réglé sur « Public ».</value>
+  </data>
+  <data name="NET-01.pourquoi" xml:space="preserve">
+    <value>Windows bloque alors le partage de dossiers dont AlmaPro a besoin.</value>
+  </data>
+  <data name="NET-01.etapes.1" xml:space="preserve">
+    <value>Cliquez sur « Passer en réseau Privé ».</value>
+  </data>
+  <data name="NET-01.etapes.2" xml:space="preserve">
+    <value>Une fenêtre de Windows va s'ouvrir : c'est normal. Cliquez sur « Oui ».</value>
+  </data>
+  <data name="NET-01.etapes.3" xml:space="preserve">
+    <value>Cliquez sur « Vérifier à nouveau ». Si le message reste, appelez votre maintenance.</value>
+  </data>
+  <data name="NET-01.ok" xml:space="preserve">
+    <value>Le réseau de ce poste est réglé pour le cabinet.</value>
+  </data>
+  <data name="NET-01.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="NET-01.technique" xml:space="preserve">
+    <value>Catégorie : {categorie}. Masque : {masque}. Cas : {cas}.</value>
+  </data>
+  <data name="NET-02.constat" xml:space="preserve">
+    <value>Ce poste est réglé pour ne pas voir les autres postes du cabinet.</value>
+  </data>
+  <data name="NET-02.pourquoi" xml:space="preserve">
+    <value>Les postes ne se trouvent plus entre eux sur le réseau.</value>
+  </data>
+  <data name="NET-02.etapes.1" xml:space="preserve">
+    <value>Cliquez sur « Activer la découverte du réseau ».</value>
+  </data>
+  <data name="NET-02.etapes.2" xml:space="preserve">
+    <value>Une fenêtre de Windows va s'ouvrir : c'est normal. Cliquez sur « Oui ».</value>
+  </data>
+  <data name="NET-02.etapes.3" xml:space="preserve">
+    <value>Cliquez sur « Vérifier à nouveau ». Si le message reste, appelez votre maintenance.</value>
+  </data>
+  <data name="NET-02.ok" xml:space="preserve">
+    <value>Ce poste peut voir les autres postes du cabinet.</value>
+  </data>
+  <data name="NET-02.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="NET-02.technique" xml:space="preserve">
+    <value>Groupe : {groupe}. Actif : {groupeActif}. FDResPub : {fdResPub}. SSDPSRV : {ssdpSrv}. Cas : {cas}.</value>
+  </data>
+  <data name="NET-05.constat" xml:space="preserve">
+    <value>Le pare-feu de ce poste bloque le partage de dossiers.</value>
+  </data>
+  <data name="NET-05.pourquoi" xml:space="preserve">
+    <value>Sur le serveur, les autres postes ne peuvent pas ouvrir ses dossiers.</value>
+  </data>
+  <data name="NET-05.etapes.1" xml:space="preserve">
+    <value>Cliquez sur « Autoriser le partage de dossiers ».</value>
+  </data>
+  <data name="NET-05.etapes.2" xml:space="preserve">
+    <value>Une fenêtre de Windows va s'ouvrir : c'est normal. Cliquez sur « Oui ».</value>
+  </data>
+  <data name="NET-05.etapes.3" xml:space="preserve">
+    <value>Cliquez sur « Vérifier à nouveau ». Si le message reste, appelez votre maintenance.</value>
+  </data>
+  <data name="NET-05.information.constat" xml:space="preserve">
+    <value>Le partage de dossiers n'est pas autorisé sur ce poste.</value>
+  </data>
+  <data name="NET-05.information.pourquoi" xml:space="preserve">
+    <value>Ce poste n'a pas besoin de recevoir de connexions des autres postes.</value>
+  </data>
+  <data name="NET-05.ok" xml:space="preserve">
+    <value>Le pare-feu de ce poste autorise le partage de dossiers.</value>
+  </data>
+  <data name="NET-05.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="NET-05.technique" xml:space="preserve">
+    <value>Groupe : {groupe}. Actif : {groupeActif}. Cas : {cas}.</value>
+  </data>
+  <data name="NET-06.constat" xml:space="preserve">
+    <value>Le serveur ne répond pas.</value>
+  </data>
+  <data name="NET-06.pourquoi" xml:space="preserve">
+    <value>Ce poste ne peut pas utiliser AlmaPro.</value>
+  </data>
+  <data name="NET-06.etapes.1" xml:space="preserve">
+    <value>Vérifiez que le serveur est allumé.</value>
+  </data>
+  <data name="NET-06.etapes.2" xml:space="preserve">
+    <value>Vérifiez que le câble réseau de ce poste est branché.</value>
+  </data>
+  <data name="NET-06.etapes.3" xml:space="preserve">
+    <value>Cliquez sur « Vérifier à nouveau ». Si le serveur ne répond toujours pas, appelez votre maintenance.</value>
+  </data>
+  <data name="NET-06.nom.constat" xml:space="preserve">
+    <value>Ce poste ne trouve pas le nom du serveur.</value>
+  </data>
+  <data name="NET-06.nom.pourquoi" xml:space="preserve">
+    <value>Sans ce nom, ce poste ne peut pas joindre le serveur.</value>
+  </data>
+  <data name="NET-06.ok" xml:space="preserve">
+    <value>Le serveur répond.</value>
+  </data>
+  <data name="NET-06.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="NET-06.technique" xml:space="preserve">
+    <value>Cas : {cas}.</value>
+  </data>
+  <data name="NET-07.constat" xml:space="preserve">
+    <value>Le serveur répond, mais pas sa base AlmaPro.</value>
+  </data>
+  <data name="NET-07.pourquoi" xml:space="preserve">
+    <value>Ce poste ne peut pas ouvrir AlmaPro.</value>
+  </data>
+  <data name="NET-07.etapes.1" xml:space="preserve">
+    <value>Regardez Vigie sur le serveur : il indique la cause.</value>
+  </data>
+  <data name="NET-07.etapes.2" xml:space="preserve">
+    <value>Si le message reste, appelez votre maintenance.</value>
+  </data>
+  <data name="NET-07.ok" xml:space="preserve">
+    <value>La base AlmaPro du serveur répond.</value>
+  </data>
+  <data name="NET-07.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="NET-07.technique" xml:space="preserve">
+    <value>Port MySQL : {portMysql}. Défaut : {portDefaut}. Cas : {cas}.</value>
+  </data>
+  <data name="NET-08.constat" xml:space="preserve">
+    <value>Ce poste n'arrive pas à ouvrir les dossiers AlmaPro du serveur.</value>
+  </data>
+  <data name="NET-08.pourquoi" xml:space="preserve">
+    <value>Les en-têtes, les documents scannés et les posologies n'apparaissent pas.</value>
+  </data>
+  <data name="NET-08.etapes.1" xml:space="preserve">
+    <value>Suivez le guide pas à pas.</value>
+  </data>
+  <data name="NET-08.etapes.2" xml:space="preserve">
+    <value>Cliquez sur « Vérifier à nouveau ». Si le message reste, appelez votre maintenance.</value>
+  </data>
+  <data name="NET-08.ok" xml:space="preserve">
+    <value>Ce poste ouvre les dossiers AlmaPro du serveur.</value>
+  </data>
+  <data name="NET-08.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="NET-08.technique" xml:space="preserve">
+    <value>Code Windows : {codeWindows}. CheminMED absent : {cheminMedAbsent}. Cas : {cas}.</value>
+  </data>
+  <data name="NET-09.ancienne.constat" xml:space="preserve">
+    <value>AlmaPro cherche le serveur à une ancienne adresse.</value>
+  </data>
+  <data name="NET-09.ancienne.pourquoi" xml:space="preserve">
+    <value>AlmaPro ne trouve pas le serveur depuis ce poste.</value>
+  </data>
+  <data name="NET-09.ancienne.etapes.1" xml:space="preserve">
+    <value>Corrigez la configuration du réseau d'AlmaPro, en ouvrant AlmaPro avec un clic droit, « Exécuter en tant qu'administrateur ».</value>
+  </data>
+  <data name="NET-09.local.constat" xml:space="preserve">
+    <value>Sur ce poste, AlmaPro n'est pas réglé pour utiliser le serveur.</value>
+  </data>
+  <data name="NET-09.local.pourquoi" xml:space="preserve">
+    <value>AlmaPro y affiche une base vide, sans les dossiers du cabinet.</value>
+  </data>
+  <data name="NET-09.local.etapes.1" xml:space="preserve">
+    <value>Ouvrez AlmaPro avec un clic droit, « Exécuter en tant qu'administrateur », puis réglez la configuration du réseau.</value>
+  </data>
+  <data name="NET-09.copie.constat" xml:space="preserve">
+    <value>Pour votre compte Windows, AlmaPro lit une ancienne copie de ses réglages.</value>
+  </data>
+  <data name="NET-09.copie.pourquoi" xml:space="preserve">
+    <value>AlmaPro peut chercher le serveur au mauvais endroit, seulement pour vous.</value>
+  </data>
+  <data name="NET-09.copie.etapes.1" xml:space="preserve">
+    <value>Suivez le guide, ou appelez votre maintenance.</value>
+  </data>
+  <data name="NET-09.etapes.2" xml:space="preserve">
+    <value>Ne saisissez rien dans AlmaPro tant que ce n'est pas réglé : ce serait gardé sur ce poste, pas sur le serveur.</value>
+  </data>
+  <data name="NET-09.etapes.3" xml:space="preserve">
+    <value>Cliquez sur « Vérifier à nouveau ». Si le message reste, appelez votre maintenance.</value>
+  </data>
+  <data name="NET-09.ok" xml:space="preserve">
+    <value>AlmaPro de ce poste désigne le serveur du cabinet.</value>
+  </data>
+  <data name="NET-09.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="NET-09.technique" xml:space="preserve">
+    <value>SERVERNAME : {serverName}. Copie : {copie}. Virtualisation : {virtualisation}. Cas : {cas}.</value>
+  </data>
 </root>

@@ -1,4 +1,5 @@
 using Vigie.Checks.Almapro;
+using Vigie.Checks.Reseau;
 using Vigie.Checks.Sauvegarde;
 using Vigie.Core;
 using Vigie.Core.Faits;
@@ -47,6 +48,36 @@ public static class CatalogueControles
             new Alm06Antivirus(almapro),
             new Alm07Version(almapro),
             new Alm11Bibliotheques(almapro),
+        ];
+    }
+
+    public static IReadOnlyList<IControle> Creer(
+        FaitsSauvegarde sauvegarde,
+        FaitsAlmaPro almapro,
+        FaitsReseau reseau) =>
+        Creer(
+            new SourceFaitsSauvegardeFixe(sauvegarde),
+            new SourceFaitsAlmaProFixe(almapro),
+            new SourceFaitsReseauFixe(reseau));
+
+    public static IReadOnlyList<IControle> Creer(
+        ISourceFaitsSauvegarde sauvegarde,
+        ISourceFaitsAlmaPro almapro,
+        ISourceFaitsReseau reseau)
+    {
+        ArgumentNullException.ThrowIfNull(sauvegarde);
+        ArgumentNullException.ThrowIfNull(almapro);
+        ArgumentNullException.ThrowIfNull(reseau);
+        return
+        [
+            .. Creer(sauvegarde, almapro),
+            new Net01ProfilReseau(reseau),
+            new Net02DecouverteReseau(reseau),
+            new Net05PartageFichiers(reseau),
+            new Net06ServeurJoignable(reseau),
+            new Net07PortBase(reseau),
+            new Net08AccesDossiers(reseau),
+            new Net09AdresseServeur(reseau),
         ];
     }
 }

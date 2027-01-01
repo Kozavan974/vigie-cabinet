@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Win32.SafeHandles;
+using Vigie.Core;
 using Vigie.Core.Budget;
 using Vigie.Core.Canal;
 using Vigie.Core.Stockage;
@@ -293,7 +294,8 @@ public sealed class ServeurCanal : IDisposable
 
                     if (icone is not null &&
                         demande.ReponseA is { } reponseA &&
-                        TypesCanal.EstReponseSessionInactivite(demande.Type) &&
+                        (TypesCanal.EstReponseSessionInactivite(demande.Type)
+                            || TypesCanal.EstReponseSessionControle(demande.Type)) &&
                         icone.Attentes.TryRemove(reponseA, out var attente))
                     {
                         attente.TrySetResult(demande);
@@ -344,6 +346,32 @@ public sealed class ServeurCanal : IDisposable
         }
     }
 
+    public (Niveau Niveau, Dictionary<string, object?> Details)? DemanderControleSession(string code)
+    {
+        if (!TypesCanal.EstCodeSessionControle(code) || code is not ("NET-08" or "NET-09"))
+        {
+            return null;
+        }
+
+        var icones = _icones.Values.ToArray();
+        if (icones.Length == 0)
+        {
+            return null;
+        }
+
+        foreach (var icone in icones)
+        {
+            var sessionCible = icone.Session;
+            var lu = EssayerControleIcone(icone, code, sessionCible);
+            if (lu is not null)
+            {
+                return lu;
+            }
+        }
+
+        return null;
+    }
+
     public MesureInactivite LireInactiviteSessions(bool sessionOuverte)
     {
         if (!sessionOuverte)
@@ -372,6 +400,89 @@ public sealed class ServeurCanal : IDisposable
 
         return new MesureInactivite(true, true, inactifs, pleinEcran);
     }
+
+    private (Niveau Niveau, Dictionary<string, object?> Details)? EssayerControleIcone(
+        ConnexionIcone icone,
+        string code,
+        uint sessionCible)
+    {
+        if (icone.Session != sessionCible)
+        {
+            return null;
+        }
+
+        var demande = EnveloppeCanal.Demande(
+            TypesCanal.SessionControle,
+            JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+            {
+                ["code"] = code,
+            }));
+        var attente = new TaskCompletionSource<EnveloppeCanal>(TaskCreationOptions.RunContinuationsAsynchronously);
+        icone.Attentes[demande.Id] = attente;
+        try
+        {
+            if (!EcrireVers(icone.Tuyau, icone, LecteurEnveloppe.Ecrire(demande)))
+            {
+                return null;
+            }
+
+            var delai = code == "NET-08" ? TimeSpan.FromSeconds(8) : TimeSpan.FromSeconds(3);
+            if (!attente.Task.Wait(delai))
+            {
+                return null;
+            }
+
+            var reponse = attente.Task.Result;
+            if (icone.Session != sessionCible)
+            {
+                return null;
+            }
+
+            if (!reponse.Donnees.TryGetProperty("code", out var codeEl)
+                || codeEl.ValueKind != JsonValueKind.String
+                || !string.Equals(codeEl.GetString(), code, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            if (!reponse.Donnees.TryGetProperty("niveau", out var niveauEl)
+                || niveauEl.ValueKind != JsonValueKind.String
+                || !NomsSchema.TryNiveau(niveauEl.GetString(), out var niveau))
+            {
+                return null;
+            }
+
+            var details = new Dictionary<string, object?>(StringComparer.Ordinal);
+            if (reponse.Donnees.TryGetProperty("details", out var detailsEl)
+                && detailsEl.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in detailsEl.EnumerateObject())
+                {
+                    details[prop.Name] = LireValeurDetail(prop.Value);
+                }
+            }
+
+            return (niveau, details);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+        finally
+        {
+            icone.Attentes.TryRemove(demande.Id, out _);
+        }
+    }
+
+    private static object? LireValeurDetail(JsonElement valeur) => valeur.ValueKind switch
+    {
+        JsonValueKind.True => true,
+        JsonValueKind.False => false,
+        JsonValueKind.String => valeur.GetString(),
+        JsonValueKind.Number when valeur.TryGetInt32(out var n) => n,
+        JsonValueKind.Null => null,
+        _ => null,
+    };
 
     private bool EssayerLireIcone(ConnexionIcone icone, out int secondes, out bool pleinEcran)
     {

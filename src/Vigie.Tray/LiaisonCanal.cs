@@ -115,7 +115,55 @@ internal sealed class LiaisonCanal : IDisposable
             if (message.ReponseA is null && message.Type == TypesCanal.SessionInactiviteLire)
             {
                 RepondreInactivite(message);
+                continue;
             }
+
+            if (message.ReponseA is null && message.Type == TypesCanal.SessionControle)
+            {
+                var demande = message;
+                _ = Task.Run(() => RepondreControle(demande));
+            }
+        }
+    }
+
+    private void RepondreControle(EnveloppeCanal demande)
+    {
+        Dictionary<string, object?> donnees;
+        try
+        {
+            var code = "";
+            if (demande.Donnees.ValueKind == JsonValueKind.Object
+                && demande.Donnees.TryGetProperty("code", out var codeEl)
+                && codeEl.ValueKind == JsonValueKind.String)
+            {
+                code = codeEl.GetString() ?? "";
+            }
+
+            if (!TypesCanal.EstCodeSessionControle(code))
+            {
+                return;
+            }
+
+            donnees = ControleSession.Executer(code);
+        }
+        catch (Exception)
+        {
+            donnees = new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["code"] = "NET-08",
+                ["niveau"] = "nonVerifie",
+                ["aVerifierSurLePoste"] = false,
+                ["details"] = new Dictionary<string, object?>(StringComparer.Ordinal),
+            };
+        }
+
+        var reponse = EnveloppeCanal.Reponse(
+            TypesCanal.SessionControleReponse,
+            demande.Id,
+            JsonSerializer.SerializeToElement(donnees));
+        lock (_envoi)
+        {
+            _client.Envoyer(reponse);
         }
     }
 

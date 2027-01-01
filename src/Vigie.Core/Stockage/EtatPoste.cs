@@ -34,6 +34,11 @@ public sealed class EtatPoste
 
     public string? DernierServeurHeureNtp { get; set; }
 
+    /// <summary>
+    /// Port MySQL transmis par le serveur. Absent tant qu’aucune valeur n’a été reçue.
+    /// </summary>
+    public int? PortMysqlServeur { get; set; }
+
     public PlanReseauEtat PlanReseau { get; set; } = new();
 
     /// <summary>

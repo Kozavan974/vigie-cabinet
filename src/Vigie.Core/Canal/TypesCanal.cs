@@ -29,11 +29,21 @@ public static class TypesCanal
 
     public const string SessionInactiviteLireReponse = "session.inactivite.lire.reponse";
 
+    public const string SessionControle = "session.controle";
+
+    public const string SessionControleReponse = "session.controle.reponse";
+
     public static bool EstDemandeJ13(string? type) => type is
         EtatLire or PostesLire or VerificationLancer or ReparationAdmin or ExtinctionDecision;
 
     public static bool EstReponseSessionInactivite(string? type) =>
         type is SessionInactiviteLireReponse;
+
+    public static bool EstReponseSessionControle(string? type) =>
+        type is SessionControleReponse;
+
+    public static bool EstCodeSessionControle(string? code) =>
+        code is "NET-08" or "BCB-05" or "NET-09" or "BPR-11" or "BPR-12" or "SYS-15";
 
     public static bool EstNiveau3(string? type) => type is ReparationAdmin;
 

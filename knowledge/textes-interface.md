@@ -362,12 +362,13 @@ Bouton : texte exact du bouton de la carte ; « Voir comment faire » ouvre la f
 
 | Code | Constat | Pourquoi c'est important | Que faire ? (résumé) | Bouton |
 | --- | --- | --- | --- | --- |
-| TEL-01 (pare-feu du poste) | Le pare-feu de ce poste empêche AlmaPro de vérifier la connexion à Internet. | AlmaPro se croit hors ligne : pas de DMP, d'INSi ni de messagerie sécurisée. | Cliquer sur « Autoriser cette vérification ». | Autoriser cette vérification |
+| TEL-01 (pare-feu du poste) | Le pare-feu de ce poste empêche AlmaPro de vérifier la connexion à Internet. | AlmaPro se croit hors ligne : pas de DMP, d'INSi ni de messagerie sécurisée. | Appeler la maintenance : le pare-feu de ce poste bloque la vérification. | Voir comment faire |
 | TEL-01 (box) | Le réseau du cabinet empêche AlmaPro de vérifier la connexion à Internet. | AlmaPro se croit hors ligne : pas de DMP, d'INSi ni de messagerie sécurisée. | Appeler la maintenance : le réglage se fait sur la box ou l'appareil de sécurité du cabinet. | Voir comment faire |
 | TEL-01 (coupé) | Ce poste n'a pas accès à Internet. | AlmaPro fonctionne, mais sans DMP, INSi ni messagerie sécurisée. | Vérifier la box ; si les autres postes ont Internet, vérifier le câble de ce poste. | Voir comment faire |
-| TEL-02 | AlmaPro règle son heure sur des serveurs lointains, lents à joindre d'ici. | Au démarrage, le DMP peut afficher une erreur et ne pas s'ouvrir. | Fermer AlmaPro, puis cliquer sur « Remettre le serveur d'heure » ; rouvrir AlmaPro ensuite. | Remettre le serveur d'heure |
-| TEL-02 (effacé par la mise à jour) | La dernière mise à jour d'AlmaPro a effacé le serveur d'heure que vous aviez indiqué ({ancien}). | Au démarrage, le DMP peut de nouveau afficher une erreur et ne pas s'ouvrir. | Fermer AlmaPro, puis cliquer sur « Remettre le serveur d'heure » : Vigie le remet lui-même. Rouvrir AlmaPro ensuite. | Remettre le serveur d'heure |
-| TEL-03 | Cette version d'AlmaPro est trop ancienne pour la carte Vitale. | La lecture des cartes Vitale peut ne plus fonctionner. | Mettre à jour AlmaPro. | Voir comment faire |
+| TEL-02 | AlmaPro règle son heure sur des serveurs lointains, lents à joindre d'ici. | Au démarrage, le DMP peut afficher une erreur et ne pas s'ouvrir. | Appeler la maintenance pour indiquer un serveur d'heure plus proche. | Voir comment faire |
+| TEL-02 (effacé par la mise à jour) | La dernière mise à jour d'AlmaPro a effacé le serveur d'heure que vous aviez indiqué ({ancien}). | Au démarrage, le DMP peut de nouveau afficher une erreur et ne pas s'ouvrir. | Appeler la maintenance : le serveur d'heure indiqué a disparu après la mise à jour. | Voir comment faire |
+| TEL-02 (ne répond pas) | Le serveur d'heure indiqué pour AlmaPro ne répond pas. | Au démarrage, le DMP peut afficher une erreur et ne pas s'ouvrir. | Appeler la maintenance pour vérifier le serveur d'heure d'AlmaPro. | Voir comment faire |
+| TEL-03 | Cette version d'AlmaPro est trop ancienne pour la carte Vitale. | La lecture des cartes Vitale peut ne plus fonctionner. | Demander à la maintenance de mettre à jour AlmaPro. | Voir comment faire |
 
 ### Cartes Vitale et CPS
 

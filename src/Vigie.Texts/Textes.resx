@@ -1165,4 +1165,112 @@
   <data name="NET-09.technique" xml:space="preserve">
     <value>SERVERNAME : {serverName}. Copie : {copie}. Virtualisation : {virtualisation}. Cas : {cas}.</value>
   </data>
+  <data name="TEL-01.parefeu.constat" xml:space="preserve">
+    <value>Le pare-feu de ce poste empêche AlmaPro de vérifier la connexion à Internet.</value>
+  </data>
+  <data name="TEL-01.parefeu.pourquoi" xml:space="preserve">
+    <value>AlmaPro se croit hors ligne : pas de DMP, d'INSi ni de messagerie sécurisée.</value>
+  </data>
+  <data name="TEL-01.parefeu.etapes.1" xml:space="preserve">
+    <value>Appelez votre maintenance : le pare-feu de ce poste bloque la vérification.</value>
+  </data>
+  <data name="TEL-01.box.constat" xml:space="preserve">
+    <value>Le réseau du cabinet empêche AlmaPro de vérifier la connexion à Internet.</value>
+  </data>
+  <data name="TEL-01.box.pourquoi" xml:space="preserve">
+    <value>AlmaPro se croit hors ligne : pas de DMP, d'INSi ni de messagerie sécurisée.</value>
+  </data>
+  <data name="TEL-01.box.etapes.1" xml:space="preserve">
+    <value>Appelez votre maintenance : le réglage se fait sur la box ou l'appareil de sécurité du cabinet.</value>
+  </data>
+  <data name="TEL-01.coupe.constat" xml:space="preserve">
+    <value>Ce poste n'a pas accès à Internet.</value>
+  </data>
+  <data name="TEL-01.coupe.pourquoi" xml:space="preserve">
+    <value>AlmaPro fonctionne, mais sans DMP, INSi ni messagerie sécurisée.</value>
+  </data>
+  <data name="TEL-01.coupe.etapes.1" xml:space="preserve">
+    <value>Vérifiez la box. Si les autres postes ont Internet, vérifiez le câble de ce poste.</value>
+  </data>
+  <data name="TEL-01.etapes.2" xml:space="preserve">
+    <value>Cliquez sur « Vérifier à nouveau ». Si le message reste, appelez votre maintenance.</value>
+  </data>
+  <data name="TEL-01.ok" xml:space="preserve">
+    <value>Ce poste joint Internet comme AlmaPro le vérifie.</value>
+  </data>
+  <data name="TEL-01.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="TEL-01.technique" xml:space="preserve">
+    <value>Essais : {essais}. Profil : {profil}. Pare-feu actif : {parefeu}. Cas : {cas}.</value>
+  </data>
+  <data name="TEL-02.vide.constat" xml:space="preserve">
+    <value>AlmaPro règle son heure sur des serveurs lointains, lents à joindre d'ici.</value>
+  </data>
+  <data name="TEL-02.vide.pourquoi" xml:space="preserve">
+    <value>Au démarrage, le DMP peut afficher une erreur et ne pas s'ouvrir.</value>
+  </data>
+  <data name="TEL-02.vide.etapes.1" xml:space="preserve">
+    <value>Appelez votre maintenance pour indiquer un serveur d'heure plus proche.</value>
+  </data>
+  <data name="TEL-02.efface.constat" xml:space="preserve">
+    <value>La dernière mise à jour d'AlmaPro a effacé le serveur d'heure que vous aviez indiqué ({ancien}).</value>
+  </data>
+  <data name="TEL-02.efface.pourquoi" xml:space="preserve">
+    <value>Au démarrage, le DMP peut de nouveau afficher une erreur et ne pas s'ouvrir.</value>
+  </data>
+  <data name="TEL-02.efface.etapes.1" xml:space="preserve">
+    <value>Appelez votre maintenance : le serveur d'heure indiqué a disparu après la mise à jour.</value>
+  </data>
+  <data name="TEL-02.muet.constat" xml:space="preserve">
+    <value>Le serveur d'heure indiqué pour AlmaPro ne répond pas.</value>
+  </data>
+  <data name="TEL-02.muet.pourquoi" xml:space="preserve">
+    <value>Au démarrage, le DMP peut afficher une erreur et ne pas s'ouvrir.</value>
+  </data>
+  <data name="TEL-02.muet.etapes.1" xml:space="preserve">
+    <value>Appelez votre maintenance pour vérifier le serveur d'heure d'AlmaPro.</value>
+  </data>
+  <data name="TEL-02.port.constat" xml:space="preserve">
+    <value>Le réglage d'heure d'AlmaPro n'est pas utilisable.</value>
+  </data>
+  <data name="TEL-02.port.pourquoi" xml:space="preserve">
+    <value>Au démarrage, le DMP peut afficher une erreur et ne pas s'ouvrir.</value>
+  </data>
+  <data name="TEL-02.port.etapes.1" xml:space="preserve">
+    <value>Appelez votre maintenance pour corriger le réglage d'heure d'AlmaPro.</value>
+  </data>
+  <data name="TEL-02.etapes.2" xml:space="preserve">
+    <value>Cliquez sur « Vérifier à nouveau ». Si le message reste, appelez votre maintenance.</value>
+  </data>
+  <data name="TEL-02.ok" xml:space="preserve">
+    <value>AlmaPro a un serveur d'heure qui répond.</value>
+  </data>
+  <data name="TEL-02.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="TEL-02.technique" xml:space="preserve">
+    <value>Région : {region}. Serveur : {serveur}. Port : {port}. Conseil : {conseil}. Ancien : {ancien}. Cas : {cas}.</value>
+  </data>
+  <data name="TEL-03.constat" xml:space="preserve">
+    <value>Cette version d'AlmaPro est trop ancienne pour la carte Vitale.</value>
+  </data>
+  <data name="TEL-03.pourquoi" xml:space="preserve">
+    <value>La lecture des cartes Vitale peut ne plus fonctionner.</value>
+  </data>
+  <data name="TEL-03.etapes.1" xml:space="preserve">
+    <value>Demandez à votre maintenance de mettre à jour AlmaPro.</value>
+  </data>
+  <data name="TEL-03.etapes.2" xml:space="preserve">
+    <value>Cliquez sur « Vérifier à nouveau ». Si le message reste, appelez votre maintenance.</value>
+  </data>
+  <data name="TEL-03.ok" xml:space="preserve">
+    <value>La version d'AlmaPro convient pour la carte Vitale.</value>
+  </data>
+  <data name="TEL-03.non_verifie" xml:space="preserve">
+    <value>Vigie n'a pas pu regarder ce point. Ce n'est pas forcément un problème.</value>
+  </data>
+  <data name="TEL-03.technique" xml:space="preserve">
+    <value>Version : {version}. Minimum : {minimum}. Cas : {cas}.</value>
+  </data>
 </root>

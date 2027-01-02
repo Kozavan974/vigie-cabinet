@@ -14,4 +14,10 @@
     <InternalsVisibleTo Include="Vigie.Core.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\knowledge\pannes-connues.json">
+      <LogicalName>Vigie.Core.pannes-connues.json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
 </Project>

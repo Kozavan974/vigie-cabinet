@@ -35,6 +35,12 @@ public sealed class EtatPoste
     public string? DernierServeurHeureNtp { get; set; }
 
     /// <summary>
+    /// Version d’AlmaPro vue en même temps que le dernier <c>ntp/server</c> non vide.
+    /// Absente sur un ancien fichier d’état.
+    /// </summary>
+    public string? DerniereVersionAlmaproNtp { get; set; }
+
+    /// <summary>
     /// Port MySQL transmis par le serveur. Absent tant qu’aucune valeur n’a été reçue.
     /// </summary>
     public int? PortMysqlServeur { get; set; }

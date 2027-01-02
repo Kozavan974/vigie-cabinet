@@ -1,6 +1,7 @@
 using Vigie.Checks.Almapro;
 using Vigie.Checks.Reseau;
 using Vigie.Checks.Sauvegarde;
+using Vigie.Checks.Teleservices;
 using Vigie.Core;
 using Vigie.Core.Faits;
 
@@ -78,6 +79,36 @@ public static class CatalogueControles
             new Net07PortBase(reseau),
             new Net08AccesDossiers(reseau),
             new Net09AdresseServeur(reseau),
+        ];
+    }
+
+    public static IReadOnlyList<IControle> Creer(
+        FaitsSauvegarde sauvegarde,
+        FaitsAlmaPro almapro,
+        FaitsReseau reseau,
+        FaitsTeleservices teleservices) =>
+        Creer(
+            new SourceFaitsSauvegardeFixe(sauvegarde),
+            new SourceFaitsAlmaProFixe(almapro),
+            new SourceFaitsReseauFixe(reseau),
+            new SourceFaitsTeleservicesFixe(teleservices));
+
+    public static IReadOnlyList<IControle> Creer(
+        ISourceFaitsSauvegarde sauvegarde,
+        ISourceFaitsAlmaPro almapro,
+        ISourceFaitsReseau reseau,
+        ISourceFaitsTeleservices teleservices)
+    {
+        ArgumentNullException.ThrowIfNull(sauvegarde);
+        ArgumentNullException.ThrowIfNull(almapro);
+        ArgumentNullException.ThrowIfNull(reseau);
+        ArgumentNullException.ThrowIfNull(teleservices);
+        return
+        [
+            .. Creer(sauvegarde, almapro, reseau),
+            new Tel01Internet(teleservices),
+            new Tel02ServeurHeure(teleservices),
+            new Tel03VersionCarteVitale(teleservices),
         ];
     }
 }

@@ -207,6 +207,7 @@ avec une entropie propre à son usage.
   },
   "derniereVersionAlmaproServeur": null,
   "dernierServeurHeureNtp": null,
+  "derniereVersionAlmaproNtp": null,
   "planReseau": { "appareils": [] },
   "service": { "arretPropre": false },
   "verificationInstallation": {
@@ -248,6 +249,7 @@ Précisions :
 - `derniereVersionAlmaproServeur` : dernière version connue du serveur, pour ALM-14
   d’un portable hors du cabinet.
 - `dernierServeurHeureNtp` : nom du dernier serveur d’heure non vide vu (TEL-02).
+- `derniereVersionAlmaproNtp` : version d’AlmaPro associée à ce nom. Absente sur un ancien fichier ; alors TEL-02 ne conclut pas « effacé ».
 - `service` : absent au premier démarrage (ce n’est pas un plantage). Ensuite
   `arretPropre` vaut `false` tant que le service tourne, et `true` après un arrêt
   ou un arrêt du système notifié. Au démarrage suivant, `arretPropre` à `false`

@@ -601,7 +601,44 @@ public sealed class CoordinateurService : IDisposable
             () => _sessions.Lire().Ouverte,
             () => almapro.Lire(Cout.Leger).PortMysql,
             horloge: _horloge);
-        return CatalogueControles.Creer(collecteur, almapro, reseau);
+        var teleservices = new CollecteurFaitsTeleservices(
+            new SondePingSysteme(),
+            new SondeSntpSysteme(),
+            new PareFeuSortieWindows(new CarteReseauWindows(), new ProfilConnexionWindows()),
+            new CarteReseauWindows(),
+            new PresenceVigieLocale(() => Presence),
+            () => Magasin?.Etat ?? new EtatPoste(),
+            DossierAlmapro.TrouverOuDefaut,
+            memoriserDernierNtp: MemoriserDernierServeurHeureNtp,
+            horloge: _horloge);
+        return CatalogueControles.Creer(collecteur, almapro, reseau, teleservices);
+    }
+
+    private void MemoriserDernierServeurHeureNtp(string nom, string? version)
+    {
+        if (string.IsNullOrWhiteSpace(nom) || Magasin is null)
+        {
+            return;
+        }
+
+        var actuelNom = Magasin.Etat.DernierServeurHeureNtp;
+        var actuelleVersion = Magasin.Etat.DerniereVersionAlmaproNtp;
+        var nomIdentique = string.Equals(actuelNom, nom, StringComparison.Ordinal);
+        var versionIdentique = string.IsNullOrWhiteSpace(version)
+            || string.Equals(actuelleVersion, version, StringComparison.OrdinalIgnoreCase);
+        if (nomIdentique && versionIdentique)
+        {
+            return;
+        }
+
+        Magasin.MettreAJourEtat(etat =>
+        {
+            etat.DernierServeurHeureNtp = nom;
+            if (!string.IsNullOrWhiteSpace(version))
+            {
+                etat.DerniereVersionAlmaproNtp = version;
+            }
+        });
     }
 
     private ContexteExecution LireContexteExecution()

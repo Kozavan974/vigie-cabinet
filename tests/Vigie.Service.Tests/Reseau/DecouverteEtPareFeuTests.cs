@@ -5,6 +5,7 @@ using Vigie.Service.Reseau;
 
 namespace Vigie.Service.Tests.Reseau;
 
+[Collection("ReseauEssai")]
 public sealed class DecouverteEtPareFeuTests
 {
     [Fact]

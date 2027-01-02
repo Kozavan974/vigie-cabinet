@@ -13,6 +13,7 @@ using Vigie.Service.Tests.Canal;
 
 namespace Vigie.Service.Tests.Reseau;
 
+[Collection("ReseauEssai")]
 public sealed class FormatageHorodatageFuseauTests
 {
     [Fact]

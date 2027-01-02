@@ -12,6 +12,7 @@ using Vigie.Service.Tests.Installation;
 
 namespace Vigie.Service.Tests.Reseau;
 
+[Collection("ReseauEssai")]
 public sealed class AppairageTlsTests
 {
     [Fact]
